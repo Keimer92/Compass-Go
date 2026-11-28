@@ -412,3 +412,50 @@ func TestVersionKotlinProjectVersionFallback(t *testing.T) {
 		t.Fatalf("se modifico la version del plugin: %q", got)
 	}
 }
+
+// Tauri repite la version en el package.json, en tauri.conf.json y en cada
+// Cargo.toml del workspace: el versionador tiene que tocarlos todos para que
+// el bundler y los crates no queden desfasados.
+func TestVersionTauriSyncsConfAndCrates(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("package.json", "{\n  \"name\": \"app\",\n  \"version\": \"0.1.62\"\n}\n")
+	write(filepath.Join("src-tauri", "tauri.conf.json"), "{\n  \"productName\": \"app\",\n  \"version\": \"0.1.62\"\n}\n")
+	write(filepath.Join("src-tauri", "Cargo.toml"), "[package]\nname = \"app\"\nversion = \"0.1.62\"\n")
+	write(filepath.Join("crates", "core", "Cargo.toml"), "[package]\nname = \"core\"\nversion = \"0.1.62\"\n")
+
+	ctx := &project.ProjectContext{ScriptDir: root, ProjectType: project.TypeTauri}
+	info, err := VersionInfo(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(info.Files) != 4 {
+		t.Fatalf("se esperaban 4 archivos, hubo %d: %+v", len(info.Files), info.Files)
+	}
+	if _, err := VersionApply(ctx, "0.2.0"); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{
+		"package.json",
+		filepath.Join("src-tauri", "tauri.conf.json"),
+		filepath.Join("src-tauri", "Cargo.toml"),
+		filepath.Join("crates", "core", "Cargo.toml"),
+	} {
+		data, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), `"0.2.0"`) {
+			t.Errorf("%s sin actualizar: %q", rel, data)
+		}
+	}
+}

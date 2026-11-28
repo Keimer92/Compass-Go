@@ -184,6 +184,13 @@ func quickTargets(ctx *project.ProjectContext) map[string]string {
 			"Android app/build": filepath.Join(android, "app", "build"),
 			"Android .gradle":   filepath.Join(android, ".gradle"),
 		}
+	case project.TypeTauri:
+		// Solo lo barato de regenerar: el target/ de Cargo obliga a recompilar
+		// todo y va en la limpieza completa.
+		return map[string]string{
+			"dist/":          filepath.Join(root, "dist"),
+			"src-tauri/gen/": filepath.Join(root, "src-tauri", "gen"),
+		}
 	case project.TypePython:
 		targets := map[string]string{
 			"build/": filepath.Join(root, "build"),
@@ -231,6 +238,14 @@ func fullTargets(ctx *project.ProjectContext) map[string]string {
 			"Android app/build":      filepath.Join(android, "app", "build"),
 			"Android .gradle":        filepath.Join(android, ".gradle"),
 			"frontend/node_modules/": filepath.Join(root, "frontend", "node_modules"),
+		}
+	case project.TypeTauri:
+		return map[string]string{
+			"dist/":            filepath.Join(root, "dist"),
+			"src-tauri/gen/":   filepath.Join(root, "src-tauri", "gen"),
+			"src-tauri/target": filepath.Join(root, "src-tauri", "target"),
+			"target/":          filepath.Join(root, "target"),
+			"node_modules/":    filepath.Join(root, "node_modules"),
 		}
 	case project.TypePython:
 		targets := map[string]string{
@@ -314,6 +329,14 @@ func selectableTargets(ctx *project.ProjectContext) []candidate {
 			c("Android app/build", filepath.Join(android, "app", "build"), false),
 			c("Android .gradle", filepath.Join(android, ".gradle"), false),
 			c("frontend/node_modules/", filepath.Join(root, "frontend", "node_modules"), true),
+		}
+	case project.TypeTauri:
+		return []candidate{
+			c("dist/", filepath.Join(root, "dist"), false),
+			c("src-tauri/gen/", filepath.Join(root, "src-tauri", "gen"), false),
+			c("src-tauri/target", filepath.Join(root, "src-tauri", "target"), false),
+			c("target/", filepath.Join(root, "target"), false),
+			c("node_modules/", filepath.Join(root, "node_modules"), true),
 		}
 	case project.TypePython:
 		var targets []candidate
@@ -464,6 +487,8 @@ func fullClean(ctx *project.ProjectContext) error {
 		return GoClean(ctx)
 	case project.TypeGoWails:
 		return GoWailsClean(ctx)
+	case project.TypeTauri:
+		return TauriClean(ctx)
 	case project.TypePython:
 		return PythonClean(ctx)
 	default:

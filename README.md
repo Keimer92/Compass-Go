@@ -21,8 +21,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   **ConPTY (PowerShell)** dentro de la ventana, renderizada con xterm.js, con
   scrollback, splitter redimensionable y pestañas recordadas por proyecto.
 - **Menú adaptado al proyecto.** Detecta si es Flutter, Kotlin Multiplatform,
-  Go + Wails v3, Go puro, Python o un core kit, y muestra solo las cards
-  válidas (por ejemplo, oculta Android si no hay `gradlew`).
+  Go + Wails v3, Tauri v2, Go puro, Python o un core kit, y muestra solo las
+  cards válidas (por ejemplo, oculta Android si no hay `gradlew`).
 - **Panel Git estilo VSCode.** Explorador / Git / Historial en el lateral
   derecho, con estado en vivo vía `fsnotify`, commits con IA (OpenRouter o
   Copilot CLI), push con barra de progreso, detección de remoto caído con
@@ -45,6 +45,7 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 | Flutter (Dart) | `pubspec.yaml` | host, portable, instalador, Android |
 | Kotlin Multiplatform | `gradlew.bat` + `settings.gradle.kts` | APK / AAB, signing |
 | Go + Wails v3 | `go.mod` con `wailsapp/wails` + Taskfile / `build/config.yml` | Windows (x64/x86), Android |
+| Tauri v2 | `src-tauri/tauri.conf.json` + `src-tauri/Cargo.toml` | dev, build + instaladores MSI/NSIS |
 | Go puro | `go.mod` | Windows, instalador NSIS |
 | Python | `pyproject.toml` con `[project]` o `[tool.poetry]` | tareas y terminal |
 | Core kits | `engine.js`+`bundle.mjs`, o `go/syncengine`+`worker/template` | tareas genéricas |

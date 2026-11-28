@@ -37,7 +37,7 @@ func init() {
 	}
 	for _, pt := range []project.ProjectType{
 		project.TypeFlutter, project.TypeKotlin, project.TypePython,
-		project.TypeGo, project.TypeGoWails,
+		project.TypeGo, project.TypeGoWails, project.TypeTauri,
 	} {
 		Register("vibe", pt, fn)
 	}

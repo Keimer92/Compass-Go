@@ -133,3 +133,32 @@ func TestClassifyWhatsappKitNeedsEngineSource(t *testing.T) {
 		t.Fatalf("ClassifyDir = %v; no queria un kit", pt)
 	}
 }
+
+func TestClassifyTauri(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root,
+		filepath.Join("src-tauri", "tauri.conf.json"),
+		filepath.Join("src-tauri", "Cargo.toml"),
+		"package.json",
+	)
+	pt, ok := ClassifyDir(root)
+	if !ok || pt != TypeTauri {
+		t.Fatalf("ClassifyDir = %v, %v; queria Tauri", pt, ok)
+	}
+	if pt.Label() != "Tauri" {
+		t.Fatalf("Label = %q, queria Tauri", pt.Label())
+	}
+	if pt.IsKit() {
+		t.Fatal("Tauri es una app, no un kit")
+	}
+}
+
+// Un Cargo.toml suelto (sin la config de Tauri) no convierte la carpeta en una
+// app Tauri: podria ser cualquier crate de Rust.
+func TestClassifyTauriNeedsConf(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, filepath.Join("src-tauri", "Cargo.toml"))
+	if pt, ok := ClassifyDir(root); ok {
+		t.Fatalf("ClassifyDir = %v; no queria un proyecto reconocido", pt)
+	}
+}

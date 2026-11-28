@@ -372,6 +372,23 @@ func (m MenuItem) Description(pt project.ProjectType) string {
 		case Environment:
 			return "Backup y restauracion"
 		}
+	case project.TypeTauri:
+		switch m {
+		case WindowsDev:
+			return "npm run tauri dev"
+		case WindowsBuild:
+			return "npm run tauri build"
+		case Clean:
+			return "Limpia target y dist"
+		case Git:
+			return "Init · remoto · estado"
+		case VersionItem:
+			return "package.json + tauri.conf.json"
+		case ConfigureTerminal:
+			return "Autocompletado"
+		case Environment:
+			return "Backup y restauracion"
+		}
 	case project.TypePython:
 		switch m {
 		case WindowsDev:

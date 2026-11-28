@@ -242,6 +242,7 @@ func allTypes() []project.ProjectType {
 		project.TypeGoWails,
 		project.TypeWhatsappKit,
 		project.TypeKitD1,
+		project.TypeTauri,
 	}
 }
 

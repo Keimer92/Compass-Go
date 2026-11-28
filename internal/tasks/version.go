@@ -23,6 +23,9 @@ func init() {
 	// (Node), igual que en un proyecto JS normal.
 	Register("version", project.TypeWhatsappKit, VersionBump)
 	Register("version", project.TypeKitD1, VersionBump)
+	// Tauri: la version vive en el package.json del frontend y en la config
+	// del bundle (tauri.conf.json); los Cargo.toml del workspace la repiten.
+	Register("version", project.TypeTauri, VersionBump)
 }
 
 type versionFormat int
@@ -595,6 +598,25 @@ func versionConfigs(ctx *project.ProjectContext) []sourceFile {
 		// Kit WhatsApp la usa tambien para publicar el motor; Kit D1 la declara
 		// aqui aunque su codigo sea Go + scripts .mjs.
 		return []sourceFile{mk("package.json", fmtJSON, srcRequired)}
+	case project.TypeTauri:
+		// package.json es la fuente canonica del frontend; tauri.conf.json la
+		// repite para el bundler. Los Cargo.toml del workspace tambien declaran
+		// la version de cada crate: se sincronizan para que no queden atras.
+		files := []sourceFile{
+			mk("package.json", fmtJSON, srcRequired),
+			mk("src-tauri/tauri.conf.json", fmtJSON, srcOptional),
+			mk("src-tauri/Cargo.toml", fmtTOML, srcOptional),
+		}
+		for _, pattern := range []string{"crates/*/Cargo.toml", "src-tauri/crates/*/Cargo.toml"} {
+			matches, err := filepath.Glob(filepath.Join(root, pattern))
+			if err != nil {
+				continue
+			}
+			for _, m := range matches {
+				files = append(files, sourceFile{path: m, format: fmtTOML, source: srcOptional})
+			}
+		}
+		return files
 	default: // Go
 		return []sourceFile{mk("go.mod", fmtTOML, srcRequired)}
 	}

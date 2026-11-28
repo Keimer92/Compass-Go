@@ -29,6 +29,9 @@ const (
 	// TypeKitD1 es el kit Cloudflare D1: motor Go + worker + scripts de
 	// aprovisionamiento en un mismo repo.
 	TypeKitD1
+	// TypeTauri es una app de escritorio Tauri v2 (Rust + frontend web).
+	// Se reconoce por src-tauri/tauri.conf.json + src-tauri/Cargo.toml.
+	TypeTauri
 )
 
 func (t ProjectType) Label() string {
@@ -47,6 +50,8 @@ func (t ProjectType) Label() string {
 		return "Kit WhatsApp"
 	case TypeKitD1:
 		return "Kit D1"
+	case TypeTauri:
+		return "Tauri"
 	default:
 		return "Desconocido"
 	}
@@ -194,6 +199,9 @@ func ClassifyDir(d string) (ProjectType, bool) {
 	if isWailsV3(d) {
 		return TypeGoWails, true
 	}
+	if isTauri(d) {
+		return TypeTauri, true
+	}
 	// Kotlin requiere gradlew.bat y settings.gradle.kts.
 	if gradlewAt(d) && fileExists(filepath.Join(d, "settings.gradle.kts")) {
 		return TypeKotlin, true
@@ -250,6 +258,13 @@ func isWailsV3(d string) bool {
 		fileExists(filepath.Join(d, "frontend", "package.json"))
 }
 
+// isTauri reconoce una app Tauri v2 por su layout: la configuracion del
+// bundle (src-tauri/tauri.conf.json) y el manifiesto Rust que la compila.
+func isTauri(d string) bool {
+	return fileExists(filepath.Join(d, "src-tauri", "tauri.conf.json")) &&
+		fileExists(filepath.Join(d, "src-tauri", "Cargo.toml"))
+}
+
 func isPythonProject(d string) bool {
 	data, err := os.ReadFile(filepath.Join(d, "pyproject.toml"))
 	if err != nil {
@@ -277,7 +292,7 @@ func detectProjectRoot(start string) (string, ProjectType, error) {
 		dir = parent
 	}
 	return "", 0, &DetectError{Msg: "No se encontró un proyecto Flutter/Dart, " +
-		"Kotlin Multiplatform, Go, Python, Go + Wails ni un corekit (WhatsApp / Kit D1) " +
+		"Kotlin Multiplatform, Go, Python, Go + Wails, Tauri ni un corekit (WhatsApp / Kit D1) " +
 		"en este directorio ni en sus padres.\n" +
 		"   Usa el selector con 'compass --pick' para elegir la carpeta del proyecto."}
 }

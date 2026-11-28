@@ -611,6 +611,47 @@ Desktop.ini
 *.log
 `
 
+	gitignoreTauri = `# ============================================
+# .gitignore para Tauri v2 (Rust + frontend web)
+# ============================================
+
+# --- Rust ---
+target/
+src-tauri/target/
+**/*.rs.bk
+
+# --- Frontend ---
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# --- Generado por el CLI de Tauri ---
+src-tauri/gen/
+
+# --- Instaladores y firmas de actualizacion ---
+*.msi
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.sig
+
+# --- Environment ---
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+`
+
 	gitignoreGo = `# ============================================
 # .gitignore para Go
 # ============================================
@@ -787,6 +828,8 @@ func gitignoreContent(pt project.ProjectType) string {
 		content = gitignoreWhatsappKit
 	case project.TypeKitD1:
 		content = gitignoreKitD1
+	case project.TypeTauri:
+		content = gitignoreTauri
 	default:
 		content = gitignoreGo
 	}

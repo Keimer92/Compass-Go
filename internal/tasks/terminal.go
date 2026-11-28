@@ -20,6 +20,7 @@ func init() {
 	Register("terminal", project.TypeGoWails, TerminalConfigure)
 	Register("terminal", project.TypeWhatsappKit, TerminalConfigure)
 	Register("terminal", project.TypeKitD1, TerminalConfigure)
+	Register("terminal", project.TypeTauri, TerminalConfigure)
 }
 
 const profilePredictive = `# --- compass: autocompletado (PSReadLine >= 2.2.0) ---

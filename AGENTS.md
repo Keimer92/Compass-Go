@@ -5,7 +5,7 @@
 `Compass Go` es el **port a Go** de *Compass* (originalmente en Rust): una
 **GUI de escritorio para Windows** (Wails v3 + Svelte 5) que automatiza tareas
 de desarrollo, compilación y configuración para proyectos **Flutter (Dart)**,
-**Kotlin Multiplatform (Compose)**, **Go + Wails v3**, **Go puro**,
+**Kotlin Multiplatform (Compose)**, **Go + Wails v3**, **Tauri v2**, **Go puro**,
 **Python** y los **corekits** compartidos (**motor de WhatsApp** y
 **Cloudflare D1**). Detecta el tipo de proyecto y adapta comandos, rutas y
 menús.
@@ -364,6 +364,7 @@ archivos son opcionales: si existen y tienen marcador, se sincronizan.
 | Go puro | `main.go` (o `version.go`) | `const version = "1.2.3"` |
 | Go + Wails v3 | `build/config.yml` y `frontend/package.json` | `info.version: "1.2.3"` y `"version": "1.2.3"` |
 | Kotlin | `build.gradle(.kts)` de la raíz o del módulo | `versionName "1.2.3"` + `versionCode N`, o `version = "1.2.3"` |
+| Tauri v2 | `package.json` | `"version": "1.2.3"` |
 | Python | `pyproject.toml` | `version = "1.2.3"` bajo `[project]` o `[tool.poetry]` |
 | Kit WhatsApp (Node) | `package.json` (raíz del kit) | `"version": "1.2.3"` |
 | Kit D1 (Node + Go) | `package.json` (raíz del kit) | `"version": "1.2.3"` |
@@ -395,6 +396,15 @@ Detalle por tipo (lo que sincroniza además de la fuente obligatoria):
   `versionCode` ni la versión de los plugins.
 - **Python**: solo `pyproject.toml`; con versión dinámica (`dynamic = [...]`) el
   versionador aborta pidiendo actualizarla en el sistema de build.
+- **Tauri v2** (`TypeTauri`): `package.json` (obligatoria) +
+  `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` y cada
+  `crates/*/Cargo.toml` (o `src-tauri/crates/*/Cargo.toml`) que exista. El
+  `Cargo.lock` lo refresca cargo en el siguiente build. Se detecta por
+  `src-tauri/tauri.conf.json` + `src-tauri/Cargo.toml` (un `Cargo.toml` suelto
+  no basta). Las tareas delegan en el CLI del proyecto: `npm run tauri dev`,
+  `npm run tauri build` (copia los instaladores MSI/NSIS a `bin/` con la
+  nomenclatura versionada) y `clean` (`cargo clean` + `dist/`, `src-tauri/gen`,
+  `src-tauri/target`, `target`).
 - **Kit WhatsApp** (`TypeWhatsappKit`) y **Kit D1** (`TypeKitD1`): se versionan
   por el `package.json` de la raíz del kit (`fmtJSON`, obligatorio). Kit D1 no
   tenía ninguno: se añadió uno mínimo (`private: true`) para que el versionador
