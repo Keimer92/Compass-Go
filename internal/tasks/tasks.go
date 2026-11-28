@@ -36,13 +36,9 @@ func Available(task string, pt project.ProjectType) bool {
 // contexto. Devuelve error si la tarea no aplica o no esta implementada.
 //
 // Las tareas globales (context-menu*, opencode*, cline*, kilo*, antigravity*,
-// vibe-setup) y context-gitignore se resuelven antes en cmd/compass-gui/main.go, así
-// que aquí sólo llegan tareas de proyecto.
+// vibe-setup) se resuelven antes en cmd/compass-web/main.go, así que aquí sólo
+// llegan tareas de proyecto.
 func RunTaskDirect(ctx *project.ProjectContext, task string) error {
-	if task == "context-gitignore" {
-		return fmt.Errorf("context-gitignore se gestiona antes de detectar el proyecto (usa --path)")
-	}
-
 	key := fmt.Sprintf("%s|%d", task, ctx.ProjectType)
 	if fn, ok := registry[key]; ok {
 		return fn(ctx)

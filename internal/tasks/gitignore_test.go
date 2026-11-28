@@ -1,11 +1,53 @@
 package tasks
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"compass/internal/project"
 )
+
+func TestEnsureGitignoreCreaYEsIdempotente(t *testing.T) {
+	dir := t.TempDir()
+	changed, err := EnsureGitignore(dir, project.TypeGo)
+	if err != nil || !changed {
+		t.Fatalf("EnsureGitignore = %v, %v; esperaba cambio", changed, err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, ".gitignore"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "\nnode_modules/\n") {
+		t.Fatalf("falta node_modules/:\n%s", data)
+	}
+	changed, err = EnsureGitignore(dir, project.TypeGo)
+	if err != nil || changed {
+		t.Fatalf("la segunda pasada no debe cambiar nada: %v, %v", changed, err)
+	}
+}
+
+func TestEnsureGitignoreConservaLoExistente(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".gitignore")
+	if err := os.WriteFile(path, []byte("# mio\n*.log\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := EnsureGitignore(dir, project.TypeGo); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(data), "# mio\n") {
+		t.Fatalf("se perdio el contenido original:\n%s", data)
+	}
+	if !strings.Contains(string(data), "\nnode_modules/\n") {
+		t.Fatalf("no se anadieron las reglas de la plantilla:\n%s", data)
+	}
+}
 
 func TestGitignoreContentIgnoresTaskChecksums(t *testing.T) {
 	for _, pt := range allTypes() {
@@ -76,9 +118,15 @@ func TestGitignoreKeepsEnvExample(t *testing.T) {
 	}
 }
 
-func TestMergeGitignoreAddsOnlyMissingRules(t *testing.T) {
+func TestMergeGitignoreRulesAddsOnlyMissingRules(t *testing.T) {
 	existing := "# mio\nnode_modules/\n*.log\n"
-	merged := mergeGitignore(existing, gitignoreContentForPlatform(project.TypeGo))
+	var rules []string
+	for _, line := range strings.Split(gitignoreContentForPlatform(project.TypeGo), "\n") {
+		if l := strings.TrimSpace(line); l != "" && !strings.HasPrefix(l, "#") {
+			rules = append(rules, l)
+		}
+	}
+	merged := MergeGitignoreRules(existing, rules, "# Compass project ignore rules")
 	if strings.Count(merged, "\nnode_modules/\n") != 1 {
 		t.Fatalf("node_modules/ se duplico:\n%s", merged)
 	}

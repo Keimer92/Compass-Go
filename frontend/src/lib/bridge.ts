@@ -158,6 +158,9 @@ export interface GitignorePreview {
 export const previewGitignoreAI = () => call<GitignorePreview>(M('PreviewGitignoreAI'))
 export const applyGitignoreAI = (content: string) => call<void>(M('ApplyGitignoreAI'), content)
 export const cancelGitignoreAI = () => call<void>(M('CancelGitignoreAI'))
+// Escribe la plantilla del tipo de proyecto sin IA (sustituye al antiguo
+// "Add gitignore" del menú contextual del Explorador).
+export const ensureGitignore = () => call<string>(M('EnsureGitignore'))
 
 export interface CommitEntry { hash: string; short: string; author: string; date: string; subject: string }
 export const gitLog = () => call<CommitEntry[]>(M('GitLog'))

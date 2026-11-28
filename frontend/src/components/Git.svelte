@@ -12,6 +12,7 @@
     previewGitignoreAI,
     applyGitignoreAI,
     cancelGitignoreAI,
+    ensureGitignore,
     type GitInfo,
     type RemoteStatus,
     type GhInfo,
@@ -79,6 +80,7 @@
   let giOpen = $state(false)
   let giBusy = $state(false)
   let giApplying = $state(false)
+  let giTemplateBusy = $state(false)
   let giError = $state('')
   let gi = $state<GitignorePreview | null>(null)
 
@@ -109,6 +111,23 @@
 
   function cancelGitignore() {
     cancelGitignoreAI().catch(() => {})
+  }
+
+  // Plantilla estatica del tipo de proyecto, sin IA. Es la sustituta del
+  // antiguo "Add gitignore" del menu contextual.
+  async function applyTemplate() {
+    if (giTemplateBusy) return
+    giTemplateBusy = true
+    try {
+      notice = await ensureGitignore()
+      error = ''
+      notifyRepoChanged()
+    } catch (e) {
+      error = (e as Error).message
+      notice = ''
+    } finally {
+      giTemplateBusy = false
+    }
   }
 
   function closeGitignore() {
@@ -517,15 +536,24 @@
     {/if}
   {/if}
 
-  {#if aiGitignore}
-    <div class="section">GITIGNORE</div>
-    <div class="gi-actions">
-      <button class="pill ghost" onclick={openGitignore} disabled={giBusy}>
+  <div class="section">GITIGNORE</div>
+  <div class="gi-actions">
+    {#if aiGitignore}
+      <button class="pill ghost" onclick={openGitignore} disabled={giBusy || giTemplateBusy}>
         {giBusy ? 'Generando…' : 'Generar con IA'}
       </button>
-    </div>
-    <div class="gi-hint">La plantilla del proyecto se mantiene; la IA solo añade reglas que revisas antes de aplicar.</div>
-  {/if}
+    {/if}
+    <button class="pill ghost" onclick={applyTemplate} disabled={giBusy || giTemplateBusy}>
+      {giTemplateBusy ? 'Escribiendo…' : 'Usar plantilla'}
+    </button>
+  </div>
+  <div class="gi-hint">
+    {#if aiGitignore}
+      La plantilla del proyecto se mantiene; la IA solo añade reglas que revisas antes de aplicar.
+    {:else}
+      Añade las reglas del tipo de proyecto. Activa «Generar .gitignore con IA» en Ajustes de Git para reglas extra.
+    {/if}
+  </div>
 
   <div class="commit-box">
     <div class="commit-head">Commit con IA</div>

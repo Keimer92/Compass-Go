@@ -7,7 +7,7 @@ echo   Compass Go - Desinstalador
 echo =============================================
 echo.
 echo Se eliminaran:
-echo   - Los menus contextuales de Compass y .gitignore
+echo   - El menu contextual de Compass
 echo   - La cascada de Vibe Coding
 echo   - compass-go.exe, iconos y corekits de %LOCALAPPDATA%\Programs\Keimer
 echo   - Los accesos directos y la entrada de "Aplicaciones instaladas"

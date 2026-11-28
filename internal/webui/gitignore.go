@@ -128,6 +128,34 @@ func buildGitignorePreview(pt project.ProjectType, existing string, rules []stri
 	}
 }
 
+// EnsureGitignore escribe la plantilla del tipo de proyecto en el .gitignore
+// activo, sin IA. Sustituye a la antigua accion del menu contextual: la card
+// Git es ahora el unico sitio donde se gestiona el .gitignore.
+func (b *Bridge) EnsureGitignore() (string, error) {
+	dir := b.projectDir()
+	if strings.TrimSpace(dir) == "" {
+		return "", errors.New("no hay proyecto activo")
+	}
+	pt, ok := project.ClassifyDir(dir)
+	if !ok {
+		pt = project.TypeGo
+	}
+	changed, err := tasks.EnsureGitignore(dir, pt)
+	if err != nil {
+		return "", err
+	}
+	if !changed {
+		return "El .gitignore ya está al día.", nil
+	}
+	// El Explorador lista los cambios de git: sin este aviso seguiria mostrando
+	// el estado anterior hasta cambiar de pestaña.
+	sig, conflict, _ := autoSig(dir)
+	Emit("git:changed", map[string]any{
+		"dir": dir, "changes": countSig(sig), "conflict": conflict,
+	})
+	return "Se actualizó el .gitignore con la plantilla del proyecto.", nil
+}
+
 // ApplyGitignoreAI escribe el contenido revisado en el .gitignore del proyecto
 // activo. Antes guarda una copia en .gitignore.bak: la operacion es reversible
 // aunque el preview se acepte por error.

@@ -17,15 +17,31 @@ import (
 
 const (
 	ctxCompassKey = "zz_CompassGo"
-	// La clave ordena despues de zz_VibeCoding (Explorer ordena por nombre de
-	// clave), asi que la entrada aparece debajo de Vibe Coding.
-	ctxGitignoreKey = "zz_VibeGitignore"
-	ctxGitignoreOld = "zz_CompassGitignore"
-	ctxGitignoreLbl = "Add gitignore"
-	ctxVibeKey      = "zz_VibeCoding"
-	ctxVibePath     = `Directory\ContextMenus\VibeCoding`
-	ctxMenuStamp    = "CompassStamp"
+	ctxVibeKey    = "zz_VibeCoding"
+	ctxVibePath   = `Directory\ContextMenus\VibeCoding`
+	ctxMenuStamp  = "CompassStamp"
 )
+
+// ctxGitignoreLegacy son las claves del antiguo menu "Add gitignore". La accion
+// se retiro (el .gitignore se gestiona desde la GUI), pero se limpian al
+// instalar y desinstalar para que no queden entradas muertas en el Explorador.
+var ctxGitignoreLegacy = []string{"zz_VibeGitignore", "zz_CompassGitignore"}
+
+// removeGitignoreContextMenu borra las entradas antiguas de .gitignore del menu
+// contextual, en carpetas y en el fondo del Explorador.
+func removeGitignoreContextMenu() {
+	var ps strings.Builder
+	for _, key := range ctxGitignoreLegacy {
+		for _, root := range []string{
+			`HKCU:\Software\Classes\Directory\shell`,
+			`HKCU:\Software\Classes\Directory\Background\shell`,
+		} {
+			ps.WriteString(fmt.Sprintf(
+				`Remove-Item -Path '%s\%s' -Recurse -Force -ErrorAction SilentlyContinue; `, root, key))
+		}
+	}
+	_, _ = shell.RunPS(ps.String())
+}
 
 func init() {
 	// La card "Vibe Coding" se muestra en todos los tipos de proyecto: siempre
@@ -71,12 +87,11 @@ func resolveIcon(name string) string {
 	return icon
 }
 
-// Iconos del menu contextual: la entrada Compass Go, la cascada Vibe Coding y
-// la accion Add gitignore usan cada una su propio .ico (generados desde los
-// .png de assets/icon con packaging/make_icons.ps1).
-func iconPath() string      { return resolveIcon("CompassGo.ico") }
-func vibeIcon() string      { return resolveIcon("VibeCoding.ico") }
-func gitignoreIcon() string { return resolveIcon("Git.ico") }
+// Iconos del menu contextual: la entrada Compass Go y la cascada Vibe Coding
+// usan cada una su propio .ico (generados desde los .png de assets/icon con
+// packaging/make_icons.ps1).
+func iconPath() string { return resolveIcon("CompassGo.ico") }
+func vibeIcon() string { return resolveIcon("VibeCoding.ico") }
 
 func exePath() string {
 	name := "compass-go.exe"
@@ -94,7 +109,6 @@ func exePath() string {
 func refreshContextIcons() {
 	compass := shell.PsQuote(iconPath())
 	vibe := shell.PsQuote(vibeIcon())
-	git := shell.PsQuote(gitignoreIcon())
 
 	setIcon := func(root, key, icon string) string {
 		path := fmt.Sprintf(`%s\shell\%s`, root, key)
@@ -103,12 +117,9 @@ func refreshContextIcons() {
 	}
 
 	var ps strings.Builder
-	for _, key := range []string{ctxCompassKey, ctxGitignoreKey, ctxVibeKey} {
+	for _, key := range []string{ctxCompassKey, ctxVibeKey} {
 		icon := compass
-		switch key {
-		case ctxGitignoreKey:
-			icon = git
-		case ctxVibeKey:
+		if key == ctxVibeKey {
 			icon = vibe
 		}
 		ps.WriteString(setIcon(`HKCU:\Software\Classes\Directory`, key, icon))
@@ -134,9 +145,9 @@ func contextMenuInstall() error {
 	if commandIsCurrent(ctxCompassKey, []string{shellName, exe}) && labelIs(ctxCompassKey, "Compass Go") {
 		fmt.Println("[SKIP] Menu contextual Compass Go ya esta instalado.")
 		fmt.Printf("  Ruta: %s\n", exe)
-		if err := installGitignoreActionWindows(); err != nil {
-			return err
-		}
+		// La entrada "Add gitignore" se retiro: se limpia de instalaciones
+		// anteriores para que no quede una accion muerta en el Explorador.
+		removeGitignoreContextMenu()
 		// Refresca el icono de las entradas existentes (Compass y Vibe Coding)
 		// aunque el comando ya sea el actual: mover la instalacion deja rutas
 		// absolutas obsoletas que el Explorador pinta como "sin icono".
@@ -171,9 +182,7 @@ New-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Force | Out-Null; `+
 		return fmt.Errorf("error al instalar menu contextual:\n%s", string(out))
 	}
 
-	if err := installGitignoreActionWindows(); err != nil {
-		return err
-	}
+	removeGitignoreContextMenu()
 
 	// Deja al dia el icono de las entradas que ya existieran (p.ej. Vibe Coding
 	// con una ruta vieja) sin recrearlas.
@@ -196,36 +205,6 @@ func removeOldCodeRunnerEntry() {
 	_, _ = shell.RunPS(ps)
 }
 
-func installGitignoreActionWindows() error {
-	exe := exePath()
-	icon := gitignoreIcon()
-	shellName := shell.ShellPath()
-	folderCommand := gitignoreContextCommand(shellName, exe, "%1")
-	backgroundCommand := gitignoreContextCommand(shellName, exe, "%V")
-	ps := fmt.Sprintf(`
-Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`New-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Force | Out-Null; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Name '(default)' -Value %s -Force; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Name 'Icon' -Type String -Value %s -Force; `+
-		`New-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s\command' -Force | Out-Null; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\shell\%s\command' -Name '(default)' -Value %s -Force; `+
-		`New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Force | Out-Null; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Name '(default)' -Value %s -Force; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Name 'Icon' -Type String -Value %s -Force; `+
-		`New-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s\command' -Force | Out-Null; `+
-		`Set-ItemProperty -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s\command' -Name '(default)' -Value %s -Force`,
-		ctxGitignoreOld, ctxGitignoreOld,
-		ctxGitignoreKey, ctxGitignoreKey, shell.PsQuote(ctxGitignoreLbl), ctxGitignoreKey, shell.PsQuote(icon),
-		ctxGitignoreKey, ctxGitignoreKey, shell.PsQuote(folderCommand),
-		ctxGitignoreKey, ctxGitignoreKey, shell.PsQuote(ctxGitignoreLbl), ctxGitignoreKey, shell.PsQuote(icon),
-		ctxGitignoreKey, ctxGitignoreKey, shell.PsQuote(backgroundCommand))
-	if out, err := shell.RunPS(ps); err != nil {
-		return fmt.Errorf("error al instalar la accion contextual .gitignore:\n%s", string(out))
-	}
-	return nil
-}
-
 func compassContextCommand(shellName, exe, placeholder string) string {
 	// Llamada directa al exe, sin PowerShell de por medio: el arranque desde
 	// Explorer no depende de quoting de PS ni de su entorno. La GUI oculta su
@@ -234,61 +213,15 @@ func compassContextCommand(shellName, exe, placeholder string) string {
 	return fmt.Sprintf(`"%s" -p "%s"`, exe, placeholder)
 }
 
-// gitignoreNotifyScript devuelve el cuerpo PowerShell que ejecuta la tarea y
-// muestra el aviso.
-//
-// Importante: este texto se inyecta en `-Command "..."`, y cmd.exe NO escapa
-// las comillas internas (a diferencia de PowerShell al lanzar un proceso). Por
-// eso el script no puede contener ningun caracter `"` literal: la comilla que
-// envuelve la ruta se construye con [char]34. Si aparece una comilla suelta,
-// -Command termina ahi y la tarea nunca se ejecuta (el aviso decia "No se pudo
-// crear el .gitignore" sin crear nada).
-func gitignoreNotifyScript(exe, placeholder string) string {
-	// El binario es de subsistema GUI: al lanzarlo con `&` PowerShell NO espera
-	// y $LASTEXITCODE queda vacio, asi que el aviso decia siempre "No se pudo
-	// crear" aunque el .gitignore se hubiera escrito. Start-Process -Wait
-	// devuelve el codigo real del proceso.
-	//
-	// Ojo: -ArgumentList une los elementos sin comillas; se construye a mano la
-	// linea con la ruta entre comillas para que no se parta con espacios.
-	return fmt.Sprintf(`
-$exe = %s
-$path = %s
-$q = [char]34
-$argLine = '--task context-gitignore --path ' + $q + $path + $q
-$p = $null
-try { $p = Start-Process -FilePath $exe -ArgumentList $argLine -Wait -PassThru -WindowStyle Hidden } catch { }
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-$n = New-Object System.Windows.Forms.NotifyIcon
-$n.Icon = [System.Drawing.SystemIcons]::Information
-$n.Visible = $true
-if ($p -ne $null -and $p.ExitCode -eq 0) {
-  $n.ShowBalloonTip(4000, 'Compass Go', '.gitignore creado o actualizado', 'Info')
-} else {
-  $n.ShowBalloonTip(5000, 'Compass Go', 'No se pudo crear el .gitignore', 'Warning')
-}
-Start-Sleep -Seconds 4
-$n.Dispose()`, shell.PsQuote(exe), shell.PsQuote(placeholder))
-}
-
-func gitignoreContextCommand(shellName, exe, placeholder string) string {
-	script := gitignoreNotifyScript(exe, placeholder)
-	return fmt.Sprintf(`"%s" -NoLogo -NoProfile -WindowStyle Hidden -Command "%s"`, shellName, script)
-}
-
 func contextMenuUninstall() error {
 	removeOldCodeRunnerEntry()
+	removeGitignoreContextMenu()
 	ps := fmt.Sprintf(`
 Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
 		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
-		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\%s' -Recurse -Force -ErrorAction SilentlyContinue; `+
 		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\zz_Compass' -Recurse -Force -ErrorAction SilentlyContinue; `+
 		`Remove-Item -Path 'HKCU:\Software\Classes\Directory\Background\shell\zz_Compass' -Recurse -Force -ErrorAction SilentlyContinue`,
-		ctxCompassKey, ctxCompassKey, ctxGitignoreKey, ctxGitignoreKey, ctxGitignoreOld, ctxGitignoreOld)
+		ctxCompassKey, ctxCompassKey)
 	_, _ = shell.RunPS(ps)
 	fmt.Println("[OK] Menu contextual Compass Go eliminado.")
 	return nil

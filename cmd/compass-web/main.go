@@ -86,13 +86,6 @@ func main() {
 		}
 	}
 
-	if t == "context-gitignore" {
-		if err := tasks.AddContextGitignoreFromDir(dir); err != nil {
-			fail(err)
-		}
-		return
-	}
-
 	// Las cards abren este mismo binario con --task dentro de una ConPTY.
 	if t != "" {
 		if err := webui.RunTaskDirect(t, dir); err != nil {

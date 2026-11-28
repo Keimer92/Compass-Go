@@ -138,9 +138,10 @@ install.bat --with-node  # vuelve a empaquetar node.exe (sidecar)
   (`SHChangeNotify` + `ie4uinit -show`). Evita que el acceso del escritorio,
   del menú Inicio o el anclado a la barra de tareas siga pintando el icono
   viejo después de cambiar la imagen.
-- El menú contextual queda en `HKCU\...\shell\zz_CompassGo` y
-  `zz_VibeGitignore` (entrada "Add gitignore"); Vibe Coding en
-  `zz_VibeCoding`.
+- El menú contextual queda en `HKCU\...\shell\zz_CompassGo`; Vibe Coding en
+  `zz_VibeCoding`. La antigua entrada "Add gitignore" (`zz_VibeGitignore`,
+  `zz_CompassGitignore`) se elimina en cada instalación: el `.gitignore` se
+  gestiona desde la GUI.
 - Requiere ejecutarlo **desde la raíz del proyecto** (necesita `go.mod`).
 
 ### 2. `dist.bat` — generar el instalador en `dist\` (tipo: *package*)
@@ -252,9 +253,9 @@ proyecto concreto:
 | Tarea | Qué hace |
 |-------|----------|
 | `context-menu` | Menú interactivo para instalar/desinstalar menús |
-| `context-menu-install` | Registra `zz_CompassGo` + `zz_VibeGitignore` (también limpia la clave antigua `zz_Compass` y la anterior `zz_CompassGitignore`) |
-| `context-menu-uninstall` | Quita las claves de Compass (incluye las antiguas `zz_Compass` / `zz_CompassGitignore`) |
-| `context-gitignore` | Genera/mezcla un `.gitignore` en la carpeta dada (`--path`): plantilla del tipo + reglas extra de IA si están activadas |
+| `context-menu-install` | Registra `zz_CompassGo` (también limpia las claves antiguas `zz_Compass`, `zz_VibeGitignore` y `zz_CompassGitignore`) |
+| `context-menu-uninstall` | Quita las claves de Compass (incluye las antiguas `zz_Compass` / `zz_VibeGitignore` / `zz_CompassGitignore`) |
+| `context-gitignore` | **Retirada**: el `.gitignore` se gestiona desde la card Git de la GUI (`PreviewGitignoreAI` / `ApplyGitignoreAI`) |
 | `vibe-setup` | Configura la cascada Vibe Coding (pregunta por las CLIs que falten) |
 | `opencode` / `opencode-configure` | Menú / configuración de OpenCode |
 | `opencode-install` / `opencode-uninstall` | Alta/baja de la entrada Vibe Coding de OpenCode |
@@ -1488,8 +1489,8 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
     globales, `*.go`/`*.ts`/etc. sin ruta, raíces de código (`src/`, `cmd/`…) y
     carpetas existentes que contienen fuentes; el resto se ve en un preview
     antes de escribir. La GUI usa `PreviewGitignoreAI` / `ApplyGitignoreAI` /
-    `CancelGitignoreAI`; el menú contextual llama a la misma ruta y, si falla la
-    red o no hay modelo, cae a la plantilla sin romper la acción.
+    `CancelGitignoreAI`; `EnsureGitignore` escribe solo la plantilla del tipo
+    (botón «Usar plantilla»). Ya no hay entrada en el menú contextual.
 - **Terminal embebida**: `go-pty` (ConPTY) + `vt10x` (parser VT) en Go, y
   xterm.js en el frontend. La salida se reparte con `container.SpawnTap` entre
   el parser y el evento `pty:data` (nunca dos lectores sobre la misma ConPTY).
@@ -1579,10 +1580,12 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
 - **Color de pestaña** (`tab_accent`): determinista por ruta de proyecto
   (FNV-1a → 12 tonos → rotación áurea por índice de instancia entre Compass
   vivos vía `CreateToolhelp32Snapshot`).
-- **Menú contextual**: claves `zz_CompassGo` / `zz_VibeGitignore` /
-  `zz_VibeCoding` en `HKCU`, gestionadas por PowerShell desde Go. Cada entrada
-  usa su propio `.ico` (`CompassGo.ico`, `VibeCoding.ico`, `Git.ico`) generado
-  desde los `.png` de `assets/icon` con `packaging/make_icons.ps1`.
+- **Menú contextual**: claves `zz_CompassGo` / `zz_VibeCoding` en `HKCU`,
+  gestionadas por PowerShell desde Go. Cada entrada usa su propio `.ico`
+  (`CompassGo.ico`, `VibeCoding.ico`) generado desde los `.png` de
+  `assets/icon` con `packaging/make_icons.ps1`. La entrada "Add gitignore"
+  (`zz_VibeGitignore`) se retiró y se limpia en cada instalación; el
+  `.gitignore` se gestiona desde la GUI.
   `refreshContextIcons` reescribe el `Icon` de las entradas existentes en cada
   `context-menu-install`, de modo que mover la instalación no deja rutas
   absolutas obsoletas (que el Explorador pinta como "sin icono").

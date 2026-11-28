@@ -53,9 +53,6 @@ func RunGlobalTask(task string) error {
 
 // IsGlobalTask indica si la tarea es global (no necesita un proyecto).
 func IsGlobalTask(task string) bool {
-	if task == "context-gitignore" {
-		return false // opera sobre un directorio concreto, no global
-	}
 	switch {
 	case strings.HasPrefix(task, "context-menu"),
 		strings.HasPrefix(task, "opencode"),
