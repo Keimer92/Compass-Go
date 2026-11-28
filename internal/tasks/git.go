@@ -1,16 +1,20 @@
 package tasks
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"compass/internal/aigitignore"
 	"compass/internal/gitmsg"
 	"compass/internal/menu"
 	"compass/internal/project"
 	"compass/internal/prompts"
+	"compass/internal/settings"
 	"compass/internal/shell"
 	"compass/internal/ui"
 )
@@ -918,13 +922,23 @@ func withWindowsRules(content string) string {
 	return content
 }
 
+// GitignoreForType devuelve la plantilla estatica (reglas del tipo + Windows)
+// para el tipo de proyecto. Es la base sobre la que la IA solo anade reglas.
+func GitignoreForType(pt project.ProjectType) string {
+	return gitignoreContentForPlatform(pt)
+}
+
 func gitignoreContentForPlatform(pt project.ProjectType) string {
 	return withWindowsRules(gitignoreContent(pt))
 }
 
-// mergeGitignore conserva el contenido existente y anade solo las reglas que
-// faltan como patrones de ignore exactos.
-func mergeGitignore(existing, required string) string {
+// AIMergeMarker separa las reglas propuestas por la IA del resto del fichero,
+// para poder revisarlas o quitarlas sin tocar lo demas.
+const AIMergeMarker = "# Compass AI ignore rules"
+
+// MergeGitignoreRules anade a existing las reglas que falten, bajo marker.
+// Nunca borra ni reordena lo que ya habia y no repite reglas.
+func MergeGitignoreRules(existing string, rules []string, marker string) string {
 	present := map[string]bool{}
 	for _, line := range strings.Split(existing, "\n") {
 		l := strings.TrimSpace(line)
@@ -933,11 +947,13 @@ func mergeGitignore(existing, required string) string {
 		}
 	}
 	var missing []string
-	for _, line := range strings.Split(required, "\n") {
-		l := strings.TrimSpace(line)
-		if l != "" && !strings.HasPrefix(l, "#") && !present[l] {
-			missing = append(missing, l)
+	for _, rule := range rules {
+		rule = strings.TrimSpace(rule)
+		if rule == "" || strings.HasPrefix(rule, "#") || present[rule] {
+			continue
 		}
+		present[rule] = true
+		missing = append(missing, rule)
 	}
 	if len(missing) == 0 {
 		return existing
@@ -948,8 +964,8 @@ func mergeGitignore(existing, required string) string {
 	}
 	// La cabecera se escribe una sola vez; en actualizaciones posteriores solo
 	// se anaden las reglas nuevas.
-	if merged != "" && !strings.Contains(merged, mergeMarker) {
-		merged += "\n" + mergeMarker + "\n"
+	if merged != "" && marker != "" && !strings.Contains(merged, marker) {
+		merged += "\n" + marker + "\n"
 	}
 	for _, rule := range missing {
 		merged += rule + "\n"
@@ -957,19 +973,41 @@ func mergeGitignore(existing, required string) string {
 	return merged
 }
 
+// mergeGitignore conserva el contenido existente y anade solo las reglas que
+// faltan como patrones de ignore exactos.
+func mergeGitignore(existing, required string) string {
+	var rules []string
+	for _, line := range strings.Split(required, "\n") {
+		l := strings.TrimSpace(line)
+		if l != "" && !strings.HasPrefix(l, "#") {
+			rules = append(rules, l)
+		}
+	}
+	return MergeGitignoreRules(existing, rules, mergeMarker)
+}
+
 // mergeMarker separa las reglas que anade Compass de las que ya tenia el repo.
 const mergeMarker = "# Compass project ignore rules"
 
+func readGitignore(root string) string {
+	if data, err := os.ReadFile(filepath.Join(root, ".gitignore")); err == nil {
+		return string(data)
+	}
+	return ""
+}
+
 func writeContextGitignore(root, required string) error {
 	path := filepath.Join(root, ".gitignore")
-	var existing string
-	if data, err := os.ReadFile(path); err == nil {
-		existing = string(data)
-	}
+	existing := readGitignore(root)
 	content := required
 	if existing != "" {
 		content = mergeGitignore(existing, required)
 	}
+	return saveGitignore(path, existing, content)
+}
+
+// saveGitignore escribe el fichero solo si cambio algo.
+func saveGitignore(path, existing, content string) error {
 	if existing == content {
 		fmt.Printf("[OK] .gitignore ya contiene las reglas necesarias: %s\n", path)
 		return nil
@@ -981,9 +1019,61 @@ func writeContextGitignore(root, required string) error {
 	return nil
 }
 
+// aiGitignoreEnabled indica si el usuario activo la generacion con IA y hay
+// credenciales y modelo para intentarlo.
+func aiGitignoreEnabled(cfg settings.Settings) bool {
+	return cfg.AIGitignore &&
+		strings.TrimSpace(cfg.OpenRouterAPIKey) != "" &&
+		strings.TrimSpace(cfg.OpenRouterModel) != ""
+}
+
+// aiGitignoreRules pide a OpenRouter reglas extra para root. Un fallo de red o
+// de la API no puede dejar el menu contextual sin .gitignore: se avisa y se
+// devuelve nil para seguir con la plantilla estatica.
+func aiGitignoreRules(root string, pt project.ProjectType, existing string) []string {
+	cfg := settings.Load()
+	if !aiGitignoreEnabled(cfg) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	res, err := aigitignore.Generate(ctx, root, aigitignore.Config{
+		Endpoint: cfg.OpenRouterEndpoint,
+		APIKey:   cfg.OpenRouterAPIKey,
+		Model:    cfg.OpenRouterModel,
+		Label:    pt.Label(),
+	}, existing)
+	if err != nil {
+		fmt.Printf("[WARN] no se pudo generar el .gitignore con IA: %v\n", err)
+		fmt.Println("       se usan solo las reglas de la plantilla.")
+		return nil
+	}
+	if len(res.Rejected) > 0 {
+		fmt.Printf("[INFO] %d reglas propuestas por la IA se descartaron por seguridad.\n", len(res.Rejected))
+	}
+	return res.Rules
+}
+
+// writeContextGitignoreAI escribe la plantilla del tipo y, si la IA esta
+// activada, anade sus reglas en un bloque aparte para poder revisarlas.
+func writeContextGitignoreAI(root string, pt project.ProjectType) error {
+	required := gitignoreContentForPlatform(pt)
+	existing := readGitignore(root)
+	rules := aiGitignoreRules(root, pt, existing)
+	if len(rules) == 0 {
+		return writeContextGitignore(root, required)
+	}
+	content := required
+	if existing != "" {
+		content = mergeGitignore(existing, required)
+	}
+	content = MergeGitignoreRules(content, rules, AIMergeMarker)
+	return saveGitignore(filepath.Join(root, ".gitignore"), existing, content)
+}
+
 // addContextGitignore (tarea context-gitignore ya resuelta la carpeta).
 func addContextGitignoreTask(ctx *project.ProjectContext) error {
-	return writeContextGitignore(ctx.ScriptDir, gitignoreContentForPlatform(ctx.ProjectType))
+	return writeContextGitignoreAI(ctx.ScriptDir, ctx.ProjectType)
 }
 
 // AddContextGitignoreFromDir escribe un .gitignore sensato para la carpeta dada
@@ -1000,7 +1090,7 @@ func AddContextGitignoreFromDir(start string) error {
 	dir := start
 	for {
 		if pt, ok := project.ClassifyDir(dir); ok {
-			return writeContextGitignore(dir, gitignoreContentForPlatform(pt))
+			return writeContextGitignoreAI(dir, pt)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -1009,7 +1099,7 @@ func AddContextGitignoreFromDir(start string) error {
 		dir = parent
 	}
 	// No se encontro un proyecto reconocido: .gitignore generico en la carpeta.
-	return writeContextGitignore(start, gitignoreContentForPlatform(project.TypeGo))
+	return writeContextGitignoreAI(start, project.TypeGo)
 }
 
 // ── Menú unificado de Git (submenu de cards) ───────────────────────────────

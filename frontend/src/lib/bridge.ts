@@ -80,6 +80,8 @@ export interface Settings {
   openrouter_endpoint: string
   openrouter_model: string
   openrouter_api_key: string
+  // Reglas extra de .gitignore generadas con OpenRouter (opt-in).
+  ai_gitignore: boolean
   auto_commit_idle_min: number
   sound_presets: Record<string, string>
   terminal_panel_pct: number
@@ -142,6 +144,20 @@ export const fileMove = (paths: string[], dest: string) => call<void>(M('FileMov
 export const generateCommit = (dir: string) => call<string>(M('GenerateCommit'), dir)
 export const cancelCommit = (dir: string) => call<void>(M('CancelCommit'), dir)
 export const commit = (dir: string, message: string) => call<string>(M('Commit'), dir, message)
+
+// .gitignore con IA: el preview no toca el disco; Aplicar escribe el contenido
+// revisado y deja una copia en .gitignore.bak.
+export interface GitignoreRejected { rule: string; reason: string }
+export interface GitignorePreview {
+  existing: string
+  proposed: string
+  added: string[]
+  rejected: GitignoreRejected[]
+  model: string
+}
+export const previewGitignoreAI = () => call<GitignorePreview>(M('PreviewGitignoreAI'))
+export const applyGitignoreAI = (content: string) => call<void>(M('ApplyGitignoreAI'), content)
+export const cancelGitignoreAI = () => call<void>(M('CancelGitignoreAI'))
 
 export interface CommitEntry { hash: string; short: string; author: string; date: string; subject: string }
 export const gitLog = () => call<CommitEntry[]>(M('GitLog'))

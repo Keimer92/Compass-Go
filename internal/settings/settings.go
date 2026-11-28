@@ -33,6 +33,12 @@ type Settings struct {
 
 	// OpenRouterAPIKey es el bearer token de https://openrouter.ai/keys.
 	OpenRouterAPIKey string `json:"openrouter_api_key"`
+
+	// AIGitignore activa la generacion de reglas extra de .gitignore con
+	// OpenRouter. Apagado (por defecto) se usan solo las plantillas estaticas
+	// de cada tipo de proyecto; encendido, la IA propone reglas que pasan por
+	// validacion y por el preview antes de escribirse.
+	AIGitignore bool `json:"ai_gitignore"`
 	// AutoCommitIdleMin son los minutos que el arbol debe quedarse quieto
 	// antes de que el boton "Auto" del panel Git commitee. 0 o negativo se
 	// normaliza al valor por defecto (2).

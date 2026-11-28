@@ -25,6 +25,7 @@
     openrouter_endpoint: 'https://openrouter.ai/api/v1',
     openrouter_model: '',
     openrouter_api_key: '',
+    ai_gitignore: false,
     auto_commit_idle_min: 2,
     sound_presets: {},
     terminal_panel_pct: 60,
@@ -218,6 +219,16 @@
         <span class="set-unit">min sin cambios</span>
       </label>
 
+      <label class="set-check">
+        <input type="checkbox" bind:checked={cfg.ai_gitignore} />
+        <span class="set-check-text">
+          <span class="set-label">Generar .gitignore con IA</span>
+          <small class="set-sub">
+            La plantilla del proyecto se mantiene; la IA solo propone reglas extra que revisas antes de aplicar.
+          </small>
+        </span>
+      </label>
+
       <div>
         <label class="set-col">
           <span class="set-label">Endpoint de OpenRouter</span>
@@ -370,6 +381,14 @@
   .set-input:focus { border-color: var(--accent); }
   .set-input.num { width: 62px; text-align: center; }
   .set-unit { color: var(--muted); font-size: 10px; }
+  .set-check {
+    display: flex; align-items: flex-start; gap: 8px; margin-top: 10px;
+    padding: 8px 9px; border: 1px solid var(--border); border-radius: 7px;
+    background: color-mix(in srgb, var(--panel) 45%, transparent); cursor: pointer;
+  }
+  .set-check input { margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+  .set-check-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .set-sub { color: var(--muted); font-size: 10px; line-height: 1.4; }
   .set-hint, .set-warn { margin: 8px 0 0; font-size: 10px; line-height: 1.4; color: var(--muted); }
   .set-warn { color: var(--yellow); }
   .lnk {

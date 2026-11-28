@@ -36,6 +36,13 @@ type Bridge struct {
 	commitCancels map[string]*commitRun
 	commitSeq     uint64
 
+	// gitignoreMu protege gitignoreRuns: una generacion de reglas de
+	// .gitignore con IA en curso POR PROYECTO, para que Cancelar corte solo
+	// la del proyecto indicado.
+	gitignoreMu   sync.Mutex
+	gitignoreRuns map[string]*commitRun
+	gitignoreSeq  uint64
+
 	// Auto-commit por inactividad (boton "Auto" de cada tarjeta de proyecto). Vive en el
 	// backend y no en la pestana para que siga vigilando aunque el usuario
 	// cambie a Explorador o Historial.
@@ -489,6 +496,7 @@ func (b *Bridge) SetSettings(s settings.Settings) {
 
 	cur.OpenOutputDir = s.OpenOutputDir
 	cur.CloseTabOnBuildEnd = s.CloseTabOnBuildEnd
+	cur.AIGitignore = s.AIGitignore
 	cur.SoundPresets = sound.Normalize(s.SoundPresets)
 	// 0 lo descarta Load al normalizar; el rango util lo acota settings.Load.
 	cur.TerminalPanelPct = s.TerminalPanelPct

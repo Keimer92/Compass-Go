@@ -254,7 +254,7 @@ proyecto concreto:
 | `context-menu` | Menú interactivo para instalar/desinstalar menús |
 | `context-menu-install` | Registra `zz_CompassGo` + `zz_VibeGitignore` (también limpia la clave antigua `zz_Compass` y la anterior `zz_CompassGitignore`) |
 | `context-menu-uninstall` | Quita las claves de Compass (incluye las antiguas `zz_Compass` / `zz_CompassGitignore`) |
-| `context-gitignore` | Genera/mezcla un `.gitignore` en la carpeta dada (`--path`) |
+| `context-gitignore` | Genera/mezcla un `.gitignore` en la carpeta dada (`--path`): plantilla del tipo + reglas extra de IA si están activadas |
 | `vibe-setup` | Configura la cascada Vibe Coding (pregunta por las CLIs que falten) |
 | `opencode` / `opencode-configure` | Menú / configuración de OpenCode |
 | `opencode-install` / `opencode-uninstall` | Alta/baja de la entrada Vibe Coding de OpenCode |
@@ -1481,6 +1481,15 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
     (`*.db`, `*.sqlite*`) y artefactos de Go. Los kits **no** reciben las reglas
     del motor WhatsApp etajado (`resources/whatsapp-engine-bundle/`): esas solo
     aplican a las apps que lo consumen.
+  - `.gitignore` con IA (`internal/aigitignore` + `internal/openrouter`):
+    opt-in con `Settings.AIGitignore` (Ajustes de Git). La plantilla del tipo
+    sigue siendo la base y la IA solo **añade** reglas bajo
+    `# Compass AI ignore rules`. `aigitignore.Validate` descarta comodines
+    globales, `*.go`/`*.ts`/etc. sin ruta, raíces de código (`src/`, `cmd/`…) y
+    carpetas existentes que contienen fuentes; el resto se ve en un preview
+    antes de escribir. La GUI usa `PreviewGitignoreAI` / `ApplyGitignoreAI` /
+    `CancelGitignoreAI`; el menú contextual llama a la misma ruta y, si falla la
+    red o no hay modelo, cae a la plantilla sin romper la acción.
 - **Terminal embebida**: `go-pty` (ConPTY) + `vt10x` (parser VT) en Go, y
   xterm.js en el frontend. La salida se reparte con `container.SpawnTap` entre
   el parser y el evento `pty:data` (nunca dos lectores sobre la misma ConPTY).

@@ -8,10 +8,15 @@
     gitCreateRemote,
     openExternal,
     onPushProgress,
+    getSettings,
+    previewGitignoreAI,
+    applyGitignoreAI,
+    cancelGitignoreAI,
     type GitInfo,
     type RemoteStatus,
     type GhInfo,
     type PushProgress,
+    type GitignorePreview,
   } from '../lib/bridge'
   import { draftFor, runFor, setMessage, generateFor, cancelFor, commitFor } from '../lib/commitStore.svelte'
   import { taskFor as gitTaskFor, runPush } from '../lib/gitTaskStore.svelte'
@@ -66,6 +71,72 @@
   let draft = $derived(draftFor(projectPath))
   let state = $derived(runFor(projectPath))
 
+  // .gitignore con IA: el interruptor vive en Ajustes de Git. Se relee al
+  // abrir el panel y, como mucho, cada 5 s en los refrescos (el modal de
+  // ajustes avisa con notifyRepoChanged al guardar).
+  let aiGitignore = $state(false)
+  let settingsAt = 0
+  let giOpen = $state(false)
+  let giBusy = $state(false)
+  let giApplying = $state(false)
+  let giError = $state('')
+  let gi = $state<GitignorePreview | null>(null)
+
+  async function loadAISetting(force = false) {
+    if (!force && Date.now() - settingsAt < 5000) return
+    settingsAt = Date.now()
+    try {
+      aiGitignore = (await getSettings()).ai_gitignore
+    } catch {
+      /* si falla, se mantiene el valor actual */
+    }
+  }
+
+  async function openGitignore() {
+    if (giBusy) return
+    giOpen = true
+    giBusy = true
+    giError = ''
+    gi = null
+    try {
+      gi = await previewGitignoreAI()
+    } catch (e) {
+      giError = (e as Error).message
+    } finally {
+      giBusy = false
+    }
+  }
+
+  function cancelGitignore() {
+    cancelGitignoreAI().catch(() => {})
+  }
+
+  function closeGitignore() {
+    if (giBusy || giApplying) return
+    giOpen = false
+    gi = null
+    giError = ''
+  }
+
+  async function applyGitignore() {
+    if (!gi || giApplying) return
+    giApplying = true
+    giError = ''
+    try {
+      const n = gi.added.length
+      await applyGitignoreAI(gi.proposed)
+      giOpen = false
+      gi = null
+      notice = `Se añadieron ${n} regla${n === 1 ? '' : 's'} al .gitignore.`
+      error = ''
+      notifyRepoChanged()
+    } catch (e) {
+      giError = (e as Error).message
+    } finally {
+      giApplying = false
+    }
+  }
+
   async function refresh() {
     // Si llega un aviso mientras ya se esta consultando (guardar y guardar
     // otra vez), se encola UNA repeticion: descartarlo dejaria el panel con
@@ -79,6 +150,7 @@
       info = await loadGitInfo(projectPath)
       error = ''
       loaded = true
+      void loadAISetting()
       void checkRemote()
     } catch (e) {
       error = (e as Error).message
@@ -203,6 +275,7 @@
 
   onMount(() => {
     refresh()
+    void loadAISetting(true)
     // App.svelte traduce `git:changed` a notifyRepoChanged, así que este bus
     // cubre tanto los cambios del vigilante como los de un commit o un push.
     const offRepo = onRepoChanged(refresh)
@@ -444,6 +517,16 @@
     {/if}
   {/if}
 
+  {#if aiGitignore}
+    <div class="section">GITIGNORE</div>
+    <div class="gi-actions">
+      <button class="pill ghost" onclick={openGitignore} disabled={giBusy}>
+        {giBusy ? 'Generando…' : 'Generar con IA'}
+      </button>
+    </div>
+    <div class="gi-hint">La plantilla del proyecto se mantiene; la IA solo añade reglas que revisas antes de aplicar.</div>
+  {/if}
+
   <div class="commit-box">
     <div class="commit-head">Commit con IA</div>
     <div class="commit-body">
@@ -602,6 +685,75 @@
   </div>
 {/if}
 
+{#if giOpen}
+  <div class="wiz-backdrop" onclick={closeGitignore} role="presentation">
+    <div
+      class="wiz gi-modal"
+      tabindex="-1"
+      onclick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-label="Generar .gitignore con IA"
+    >
+      <div class="wiz-head">
+        <span>.gitignore con IA</span>
+        <button class="wiz-x" onclick={closeGitignore} disabled={giBusy || giApplying} aria-label="Cerrar">×</button>
+      </div>
+
+      {#if gi}
+        {#if gi.added.length}
+          <div class="gi-block">
+            <div class="gi-title">Reglas nuevas ({gi.added.length})</div>
+            <div class="gi-rules">
+              {#each gi.added as rule (rule)}<code>{rule}</code>{/each}
+            </div>
+          </div>
+        {:else}
+          <p class="wiz-hint">La IA no propuso reglas nuevas: el .gitignore ya cubre lo que encontró.</p>
+        {/if}
+
+        {#if gi.rejected.length}
+          <details class="gi-block">
+            <summary class="gi-title">Descartadas por seguridad ({gi.rejected.length})</summary>
+            {#each gi.rejected as r (r.rule)}
+              <div class="gi-rej">
+                <code>{r.rule}</code>
+                <span>{r.reason}</span>
+              </div>
+            {/each}
+          </details>
+        {/if}
+
+        <details class="gi-block">
+          <summary class="gi-title">Contenido propuesto</summary>
+          <pre class="gi-pre">{gi.proposed}</pre>
+        </details>
+
+        {#if giError}<div class="wiz-err">{giError}</div>{/if}
+
+        <div class="wiz-actions">
+          <button class="pill ghost" onclick={closeGitignore} disabled={giApplying}>Cancelar</button>
+          <button class="pill primary" onclick={applyGitignore} disabled={giApplying || !gi.added.length}>
+            {giApplying ? 'Aplicando…' : 'Aplicar'}
+          </button>
+        </div>
+      {:else if giBusy}
+        <div class="gi-loading">
+          <div class="progress"><div class="bar"></div></div>
+          <p class="wiz-hint">Analizando el proyecto con el modelo de OpenRouter…</p>
+        </div>
+        <div class="wiz-actions">
+          <button class="pill ghost" onclick={cancelGitignore}>Cancelar</button>
+        </div>
+      {:else}
+        {#if giError}<div class="wiz-err">{giError}</div>{/if}
+        <div class="wiz-actions">
+          <button class="pill ghost" onclick={closeGitignore}>Cerrar</button>
+        </div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
 <style>
   .head { display:flex; align-items:center; justify-content:space-between; padding:14px 14px 8px; color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.08em; }
   .head-actions { display:flex; align-items:center; gap:6px; }
@@ -716,4 +868,19 @@
   }
   .wiz-actions { display:flex; gap:8px; }
   .wiz-actions .pill { flex:1; }
+
+  .gi-actions { display:flex; gap:8px; margin:0 12px; }
+  .gi-actions .pill { flex:1; }
+  .gi-hint { margin:6px 14px 0; color:var(--muted); font-size:10px; line-height:1.4; }
+  .wiz.gi-modal { width:560px; }
+  .gi-block { margin-bottom:10px; }
+  .gi-title { margin-bottom:5px; color:var(--muted); font-size:10px; letter-spacing:.04em; }
+  details .gi-title { cursor:pointer; }
+  .gi-rules { display:flex; flex-wrap:wrap; gap:5px; }
+  .gi-rules code, .gi-rej code { padding:2px 6px; border-radius:5px; background:color-mix(in srgb, var(--green) 14%, transparent); color:var(--text); font-family:'Cascadia Mono', Consolas, monospace; font-size:10px; }
+  .gi-rej { display:flex; align-items:baseline; gap:8px; margin-top:4px; color:var(--muted); font-size:10px; }
+  .gi-rej code { flex:0 0 auto; background:color-mix(in srgb, var(--red) 12%, transparent); }
+  .gi-pre { margin:6px 0 0; padding:8px; max-height:220px; overflow:auto; border:1px solid var(--border); border-radius:7px; background:color-mix(in srgb, var(--panel) 55%, transparent); font-family:'Cascadia Mono', Consolas, monospace; font-size:10px; line-height:1.45; white-space:pre; }
+  .gi-loading { margin:6px 0 12px; }
+  .gi-loading .wiz-hint { margin-top:8px; }
 </style>

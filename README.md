@@ -26,13 +26,16 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Panel Git estilo VSCode.** Explorador / Git / Historial en el lateral
   derecho, con estado en vivo vía `fsnotify`, commits con IA (OpenRouter o
   Copilot CLI), push con barra de progreso, detección de remoto caído con
-  asistente de re-vinculación y **auto-commit por inactividad**.
+  asistente de re-vinculación, **auto-commit por inactividad** y **`.gitignore`
+  con IA** opcional: la plantilla del proyecto se mantiene y la IA solo propone
+  reglas extra que se validan y se revisan antes de aplicarse.
 - **Builds y releases.** Windows / Android / Flutter (host, portable e
   instalador), aviso sonoro de fin de build y opción de abrir la carpeta de
   salida.
-- **Integración con Windows.** Menú contextual, acción "Add gitignore", cascada
-  **Vibe Coding** (OpenCode, Cline, Kilo Code, Antigravity), accesos directos,
-  anclaje a la barra de tareas y caché de iconos.
+- **Integración con Windows.** Menú contextual, acción "Add gitignore" (plantilla
+  por tipo + reglas opcionales de IA), cascada **Vibe Coding** (OpenCode, Cline,
+  Kilo Code, Antigravity), accesos directos, anclaje a la barra de tareas y caché
+  de iconos.
 - **Dos core kits embebidos**: el motor de WhatsApp y el stack de sincronización
   Cloudflare D1, con un panel propio para administrar este último.
 - **Detalles de comodidad.** 20 temas persistentes, mascota brújula animada con
