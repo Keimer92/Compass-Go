@@ -39,6 +39,12 @@ type Settings struct {
 	// de cada tipo de proyecto; encendido, la IA propone reglas que pasan por
 	// validacion y por el preview antes de escribirse.
 	AIGitignore bool `json:"ai_gitignore"`
+
+	// AndroidRequireDevice exige un telefono (o emulador) conectado antes de
+	// lanzar una tarea de desarrollo Android. Encendido por defecto: sin
+	// dispositivo esas tareas compilaban en balde para acabar fallando al
+	// instalar. Se puede desactivar en Opciones.
+	AndroidRequireDevice bool `json:"android_require_device"`
 	// AutoCommitIdleMin son los minutos que el arbol debe quedarse quieto
 	// antes de que el boton "Auto" del panel Git commitee. 0 o negativo se
 	// normaliza al valor por defecto (2).
@@ -75,7 +81,9 @@ func Default() Settings {
 		OpenOutputDir: true,
 		// Desactivado: al terminar un build la pestana se queda abierta.
 		CloseTabOnBuildEnd: false,
-		OpenRouterEndpoint: "https://openrouter.ai/api/v1",
+		// Exigir dispositivo en las tareas de desarrollo Android.
+		AndroidRequireDevice: true,
+		OpenRouterEndpoint:   "https://openrouter.ai/api/v1",
 		// Vacio: GenerateCommit elige el gratuito mas rapido disponible si el
 		// usuario no ha seleccionado uno en Opciones.
 		OpenRouterModel:   "",

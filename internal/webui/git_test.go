@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"compass/internal/gitmsg"
 )
 
 func initRepo(t *testing.T) string {
@@ -389,6 +391,41 @@ func TestGitInitRepo(t *testing.T) {
 	// Segunda llamada: idempotente, sin error.
 	if _, err := b.GitInitRepo(); err != nil {
 		t.Fatalf("GitInitRepo 2a llamada fallo: %v", err)
+	}
+}
+
+// El aviso del panel tras crear el repo debe ser una linea corta: la salida
+// cruda de `git commit` trae un "create mode" por archivo.
+func TestGitInitRepoDevuelveAvisoCorto(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	msg, err := b.GitInitRepo()
+	if err != nil {
+		t.Fatalf("GitInitRepo fallo: %v", err)
+	}
+	if strings.Contains(msg, "create mode") || strings.Contains(msg, "\n") {
+		t.Fatalf("el aviso deberia ser una sola linea corta: %q", msg)
+	}
+	if !strings.Contains(msg, "Repositorio inicializado en main") {
+		t.Fatalf("aviso inesperado: %q", msg)
+	}
+	subject, _ := runGit(dir, "log", "-1", "--format=%s")
+	if got := strings.TrimSpace(subject); got != gitmsg.InitialCommit {
+		t.Fatalf("asunto = %q, queria %q", got, gitmsg.InitialCommit)
+	}
+}
+
+// En un repo sin commits no se consulta la IA: no hay API key configurada y aun
+// asi debe devolver el mensaje inicial corto.
+func TestGenerateCommitEnRepoNuevoNoUsaLaIA(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	msg, err := b.GenerateCommit("")
+	if err != nil {
+		t.Fatalf("no deberia necesitar OpenRouter: %v", err)
+	}
+	if msg != gitmsg.InitialCommit {
+		t.Fatalf("mensaje = %q, queria %q", msg, gitmsg.InitialCommit)
 	}
 }
 

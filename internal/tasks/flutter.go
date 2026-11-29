@@ -144,6 +144,9 @@ func FlutterRunWindows(ctx *project.ProjectContext) error {
 
 // FlutterRunAndroid lanza 'flutter run -d <serial>' en una ventana nueva.
 func FlutterRunAndroid(ctx *project.ProjectContext) error {
+	if err := requireAndroidDevDevice(ctx); err != nil {
+		return err
+	}
 	if err := ensurePubget(ctx); err != nil {
 		return err
 	}

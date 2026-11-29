@@ -82,6 +82,9 @@ export interface Settings {
   openrouter_api_key: string
   // Reglas extra de .gitignore generadas con OpenRouter (opt-in).
   ai_gitignore: boolean
+  // Exige un teléfono o emulador conectado antes de las tareas de desarrollo
+  // Android (activado por defecto).
+  android_require_device: boolean
   auto_commit_idle_min: number
   sound_presets: Record<string, string>
   terminal_panel_pct: number

@@ -1203,6 +1203,9 @@ func WailsBuildApkArmv7(ctx *project.ProjectContext) error {
 
 // WailsInstallDebug: APK dev + instalación y arranque en el teléfono.
 func WailsInstallDebug(ctx *project.ProjectContext) error {
+	if err := requireAndroidDevDevice(ctx); err != nil {
+		return err
+	}
 	fmt.Print("\n[INFO] Compilando Android APK (Dev) con Wails...\n\n")
 	result := func() error {
 		apk, err := wailsBuildDebugApk(ctx)
@@ -1302,6 +1305,9 @@ func WailsDebugAndroid(ctx *project.ProjectContext) error {
 
 // WailsDevAndroid: HMR en Android (`wails3 task android:dev`).
 func WailsDevAndroid(ctx *project.ProjectContext) error {
+	if err := requireAndroidDevDevice(ctx); err != nil {
+		return err
+	}
 	if err := ensureWailsCli(); err != nil {
 		return err
 	}

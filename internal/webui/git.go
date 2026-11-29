@@ -350,6 +350,15 @@ func (b *Bridge) GenerateCommit(dir string) (string, error) {
 	if dir == "" {
 		return "", errors.New("no hay proyecto activo")
 	}
+	// Un repo sin commits solo tiene "todo el proyecto es nuevo": pedirle a la
+	// IA que lo resuma produce un parrafo interminable. El primer commit se
+	// queda en un Conventional Commit corto.
+	if _, err := runGit(dir, "rev-parse", "--verify", "HEAD"); err != nil {
+		if out, _ := runGit(dir, "status", "--porcelain"); strings.TrimSpace(out) == "" {
+			return "", errors.New("no hay cambios para commitear")
+		}
+		return gitmsg.InitialCommit, nil
+	}
 	summary := gitSummary(dir)
 	if strings.TrimSpace(summary) == "" {
 		return "", errors.New("no hay cambios para commitear")
@@ -1110,7 +1119,7 @@ func (b *Bridge) GitInitRepo() (string, error) {
 	if out, err := runGit(dir, "add", "-A"); err != nil {
 		return "", fmt.Errorf("git add: %s", out)
 	}
-	out, err := runGit(dir, "commit", "-m", "First Commit")
+	out, err := runGit(dir, "commit", "-m", gitmsg.InitialCommit)
 	if err != nil {
 		low := strings.ToLower(out)
 		if strings.Contains(low, "nothing to commit") || strings.Contains(low, "no changes") {
@@ -1123,7 +1132,24 @@ func (b *Bridge) GitInitRepo() (string, error) {
 	}
 	// Ya es repo: a partir de ahora el panel Git detecta cambios al instante.
 	b.ensureWatch(dir)
-	return out, nil
+	// Aviso corto: la salida de `git commit` trae un "create mode" por archivo y
+	// llenaba el panel con una lista interminable.
+	return fmt.Sprintf("Repositorio inicializado en main · primer commit con %s.", commitFileCount(dir)), nil
+}
+
+// commitFileCount describe cuantos archivos entraron en el primer commit, para
+// el aviso del panel ("12 archivos", "1 archivo").
+func commitFileCount(dir string) string {
+	out, err := runGit(dir, "ls-tree", "-r", "--name-only", "HEAD")
+	list := strings.TrimSpace(out)
+	if err != nil || list == "" {
+		return "los archivos del proyecto"
+	}
+	n := len(strings.Split(list, "\n"))
+	if n == 1 {
+		return "1 archivo"
+	}
+	return fmt.Sprintf("%d archivos", n)
 }
 
 // OpenExternal abre un enlace en el navegador del sistema. Solo http/https.

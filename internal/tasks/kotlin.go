@@ -209,6 +209,9 @@ func KotlinRunWindows(ctx *project.ProjectContext) error {
 
 // KotlinRunAndroid instala y abre la app debug en el dispositivo.
 func KotlinRunAndroid(ctx *project.ProjectContext) error {
+	if err := requireAndroidDevDevice(ctx); err != nil {
+		return err
+	}
 	if err := ensureGradle(ctx); err != nil {
 		return err
 	}
@@ -221,6 +224,9 @@ func KotlinRunAndroid(ctx *project.ProjectContext) error {
 
 // KotlinInstallDebug es alias de run_android (instala y abre debug).
 func KotlinInstallDebug(ctx *project.ProjectContext) error {
+	if err := requireAndroidDevDevice(ctx); err != nil {
+		return err
+	}
 	if err := ensureGradle(ctx); err != nil {
 		return err
 	}

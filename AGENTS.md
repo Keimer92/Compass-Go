@@ -447,6 +447,13 @@ Notas de implementación que no se deben romper:
   `main` cuando el primer push estrena un remoto **vacío** (no hay ninguna rama
   en `origin`), porque ahí el nombre lo elige el primer push. Si el remoto ya
   tiene ramas, manda el suyo y no se toca la historia local.
+- **Primer commit corto**: `GitInitRepo` (GUI) y `createRepo` (CLI) usan
+  `gitmsg.InitialCommit` (`chore: initial commit`) en vez de "First Commit", y
+  `GitInitRepo` devuelve un aviso de una línea («Repositorio inicializado en
+  main · primer commit con N archivos») en lugar de la salida cruda de
+  `git commit`, que incluía un `create mode` por archivo y llenaba el panel.
+  `GenerateCommit` en un repo sin commits devuelve ese mismo mensaje sin llamar
+  a OpenRouter: resumir "todo el proyecto es nuevo" producía un párrafo enorme.
 - **`.gitignore` antes del primer `add`**: `GitInitRepo` (GUI) y `createRepo`
   (CLI) llaman a `EnsureGitignore` **antes** del `git add` inicial. Si no, el
   primer commit indexa caches como `.task/`, `bin/` o `build/android/.gradle`, y
@@ -1456,6 +1463,15 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   la presencia de `build/android/gradlew.bat` (Wails), `android/gradlew.bat`
   (Flutter) o `gradlew.bat` en la raíz (Kotlin). Un proyecto Wails sin
   `wails3 update build-assets` ya no ofrece builds de Android que abortarían.
+- **Dispositivo obligatorio en desarrollo Android**: `requireAndroidDevDevice`
+  (`internal/tasks/android.go`) se llama al principio de `android-dev`,
+  `android-install-debug` y `android-hmr` (Wails), `android-dev` (Flutter) y
+  `android-dev` / `android-install-debug` (Kotlin). Lista `adb devices` y, si no
+  hay ningún destino listo (físico **o** emulador), cancela antes de compilar.
+  Antes, `WailsInstallDebug` compilaba el APK y solo al final avisaba de que no
+  había teléfono. Se desactiva con `Settings.AndroidRequireDevice`
+  (`android_require_device`, activo por defecto) desde Opciones → General; en
+  ese caso las tareas de Wails vuelven a compilar sin dispositivo.
 - **Cards de escritorio de Wails condicionadas al Taskfile**: `GetMenu` oculta
   Windows (Win Dev) y Win Release cuando el proyecto es Go+Wails y no tiene
   `Taskfile.yml`/`.yaml` (`ProjectContext.HasTaskfile` falso). Esas cards lanzan

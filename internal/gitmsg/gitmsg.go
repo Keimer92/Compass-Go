@@ -8,6 +8,11 @@ import (
 	"strings"
 )
 
+// InitialCommit es el mensaje del primer commit de un repositorio que crea
+// Compass. Conventional Commit corto: describir "todo lo que se hizo" en un
+// repo recien creado solo produce un parrafo enorme en el historial.
+const InitialCommit = "chore: initial commit"
+
 // `remote: Permission to Keimer92/Compass-Go.git denied to Keimer92-C5.`
 // Los usuarios de GitHub solo llevan letras, digitos y guiones.
 var deniedRe = regexp.MustCompile(`(?i)permission to ([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\.git denied to ([A-Za-z0-9-]+)`)

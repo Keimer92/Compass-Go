@@ -9,6 +9,7 @@ import (
 
 	"compass/internal/project"
 	"compass/internal/prompts"
+	"compass/internal/settings"
 	"compass/internal/shell"
 )
 
@@ -80,6 +81,56 @@ func waitForDeviceBoot(ctx *project.ProjectContext, serial string) error {
 		time.Sleep(2 * time.Second)
 	}
 	return fmt.Errorf("[ERROR] Timeout esperando a que el dispositivo %s termine de arrancar", serial)
+}
+
+// connectedAndroidDevices lista los destinos adb listos (fisicos y emuladores).
+// El guardia de desarrollo no debe bloquear a quien trabaja con un AVD.
+func connectedAndroidDevices(ctx *project.ProjectContext) ([]string, error) {
+	out, err := adbCommand(ctx, "devices")
+	if err != nil {
+		return nil, fmt.Errorf("[ERROR] No se pudo ejecutar adb.\n" +
+			"       Verifica que platform-tools esté instalado y que el servidor\n" +
+			"       adb funcione: adb kill-server && adb start-server")
+	}
+	var list []string
+	for _, line := range strings.Split(out, "\n")[1:] {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 || fields[1] != "device" {
+			continue
+		}
+		list = append(list, fields[0])
+	}
+	return list, nil
+}
+
+// requireAndroidDevDevice corta las tareas de desarrollo Android cuando no hay
+// ningún dispositivo conectado: compilar para luego no poder instalar solo hace
+// perder tiempo. Se puede desactivar en Opciones (android_require_device).
+func requireAndroidDevDevice(ctx *project.ProjectContext) error {
+	if !settings.Load().AndroidRequireDevice {
+		return nil
+	}
+	devices, err := connectedAndroidDevices(ctx)
+	if err != nil {
+		return err
+	}
+	if len(devices) == 0 {
+		return fmt.Errorf("[ERROR] No hay ningún dispositivo Android conectado.\n" +
+			"\n" +
+			"  Las tareas de desarrollo compilan e instalan en el teléfono, así que\n" +
+			"  necesitan uno conectado (o un emulador encendido).\n" +
+			"\n" +
+			"  Para conectarlo:\n" +
+			"    1. Activa 'Depuración USB' en Opciones de desarrollador\n" +
+			"    2. Conéctalo por cable (o usa depuración por Wi-Fi)\n" +
+			"    3. Acepta la huella RSA que aparece en pantalla\n" +
+			"    4. Desbloquea la pantalla: solo aparece desbloqueado\n" +
+			"\n" +
+			"  Verifica con: adb devices\n" +
+			"  Para compilar sin teléfono, desactiva en Opciones\n" +
+			"  'Exigir un dispositivo Android para las tareas de desarrollo'.")
+	}
+	return nil
 }
 
 // selectAndroidDevice elige el dispositivo físico: auto-selecciona si hay uno,

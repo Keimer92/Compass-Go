@@ -131,6 +131,7 @@
     openrouter_endpoint: 'https://openrouter.ai/api/v1',
     openrouter_model: '',
     openrouter_api_key: '',
+    android_require_device: true,
     auto_commit_idle_min: 2,
     sound_presets: {},
     terminal_panel_pct: 60,
@@ -350,6 +351,7 @@
         ...cur,
         open_output_dir: settings.open_output_dir,
         close_tab_on_build_end: settings.close_tab_on_build_end,
+        android_require_device: settings.android_require_device,
         sound_presets: settings.sound_presets,
         // Si el catalogo no llego (backend antiguo o fallo), se conserva la
         // lista guardada en vez de habilitar todo por accidente.
@@ -1532,6 +1534,15 @@
             <input type="checkbox" bind:checked={settings.close_tab_on_build_end} />
             <span>Cerrar la pestaña del terminal al terminar un build</span>
           </label>
+          <label class="opt-check">
+            <input type="checkbox" bind:checked={settings.android_require_device} />
+            <span>Exigir un dispositivo Android para las tareas de desarrollo</span>
+          </label>
+          <p class="opt-hint">
+            Con esto activo, las tareas de desarrollo Android comprueban que haya un
+            teléfono o emulador conectado antes de compilar; si no lo hay, se cancelan
+            en vez de compilar en balde.
+          </p>
         </section>
 
         {#if vibeTools.length}

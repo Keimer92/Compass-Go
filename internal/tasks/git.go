@@ -129,7 +129,7 @@ func createRepo(ctx *project.ProjectContext) bool {
 	fmt.Println("[OK] Archivos agregados.")
 
 	fmt.Println("[INFO] Creando primer commit...")
-	if err := gitCapture(ctx, "commit", "-m", "First Commit"); err != nil {
+	if err := gitCapture(ctx, "commit", "-m", gitmsg.InitialCommit); err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "nothing to commit") ||
 			strings.Contains(msg, "no changes") ||
@@ -146,7 +146,7 @@ func createRepo(ctx *project.ProjectContext) bool {
 			}
 		}
 	} else {
-		fmt.Println("[OK] Primer commit creado: 'First Commit'.")
+		fmt.Printf("[OK] Primer commit creado: '%s'.\n", gitmsg.InitialCommit)
 	}
 
 	return hasCommits(ctx)

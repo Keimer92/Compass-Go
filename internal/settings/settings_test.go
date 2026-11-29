@@ -66,6 +66,35 @@ func TestLoadFallsBackOnCorruptFile(t *testing.T) {
 	}
 }
 
+func TestLoadKeepsAndroidDeviceCheckOnForOldFiles(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+
+	if got := Load(); !got.AndroidRequireDevice {
+		t.Fatal("AndroidRequireDevice por defecto deberia ser true")
+	}
+
+	dir := filepath.Join(base, "compass")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Fichero anterior a la opcion: debe seguir exigiendo dispositivo.
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"open_output_dir":true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(); !got.AndroidRequireDevice {
+		t.Fatal("un fichero sin android_require_device deberia mantener la comprobacion activa")
+	}
+
+	// Y desactivarla se respeta al releer.
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"android_require_device":false}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := Load(); got.AndroidRequireDevice {
+		t.Fatal("android_require_device=false deberia persistir")
+	}
+}
+
 func TestAutoCommitIdleMinClamped(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("LOCALAPPDATA", base)

@@ -31,7 +31,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   extra de IA que se validan y se revisan antes de aplicarse.
 - **Builds y releases.** Windows / Android / Flutter (host, portable e
   instalador), aviso sonoro de fin de build y opción de abrir la carpeta de
-  salida.
+  salida. Las tareas de desarrollo Android comprueban que haya un teléfono o
+  emulador conectado antes de compilar (se puede desactivar en Opciones).
 - **Integración con Windows.** Menú contextual, cascada **Vibe Coding**
   (OpenCode, Cline, Kilo Code, Antigravity), accesos directos, anclaje a la barra
   de tareas y caché de iconos. El `.gitignore` ya no vive en el menú del
