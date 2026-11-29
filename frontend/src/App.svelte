@@ -1580,18 +1580,6 @@
                 </span>
                 <span class="opt-tool-arrow">›</span>
               </button>
-              <button
-                class="opt-tool"
-                onclick={() => runVibeTask('opencode-configure', 'OpenCode')}
-                title="Configura el proveedor y el plugin de OpenCode"
-              >
-                <span class="opt-tool-ico">{@html svg('environment', 17)}</span>
-                <span class="opt-tool-text">
-                  <span class="opt-tool-label">Configurar OpenCode</span>
-                  <span class="opt-tool-desc">Proveedor InferX y plugin de la TUI</span>
-                </span>
-                <span class="opt-tool-arrow">›</span>
-              </button>
             </div>
           </section>
         {/if}

@@ -19,12 +19,9 @@ func RunGlobalTask(task string) error {
 		return contextMenuUninstall()
 
 	// ── OpenCode ──
-	// `opencode` (a secas) abre el menu interactivo, igual que en Rust; el
-	// alias `opencode-configure` configura el proveedor/plugin directamente.
+	// `opencode` (a secas) abre el menu interactivo, igual que en Rust.
 	case "opencode":
 		return contextMenuToggle()
-	case "opencode-configure":
-		return ConfigureOpencode(true)
 	case "opencode-install":
 		return installOpencode()
 	case "opencode-uninstall":
@@ -44,8 +41,8 @@ func RunGlobalTask(task string) error {
 	case "antigravity-uninstall":
 		return uninstallAntigravity()
 	case "vibe-setup":
-		// Flujo completo del instalador: detectar/instalar CLIs, configurar
-		// OpenCode y montar la cascada (equivale a context_menu::setup).
+		// Flujo completo del instalador: detectar/instalar CLIs y montar la
+		// cascada (equivale a context_menu::setup).
 		return ContextMenuSetup()
 	}
 	return &globalTaskError{task: task}

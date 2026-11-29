@@ -560,12 +560,9 @@ Remove-Item -Path 'HKCU:\Software\Classes\Directory\shell\%s' -Recurse -Force -E
 	return nil
 }
 
-func installOpencode() error {
-	if err := ConfigureOpencode(true); err != nil {
-		return err
-	}
-	return installVibeCoding()
-}
+// installOpencode ya no configura ningun proveedor: solo monta la cascada de
+// Vibe Coding (OpenCode usa su propia configuracion).
+func installOpencode() error { return installVibeCoding() }
 
 func uninstallOpencode() error { return uninstallVibeCoding() }
 
@@ -930,10 +927,6 @@ Remove-Item -Path 'HKCU:\Software\Classes\%s' -Recurse -Force -ErrorAction Silen
 // monta el menu.
 func ContextMenuSetup() error {
 	if err := ensureToolsInstalled(); err != nil {
-		return err
-	}
-	fmt.Println()
-	if err := ConfigureOpencode(true); err != nil {
 		return err
 	}
 	fmt.Println()

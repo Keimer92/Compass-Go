@@ -50,7 +50,7 @@ Compass Go/
 │  ├─ menu/                   # modelo de las cards (MenuItem, Label, Icon, Section, SubItem)
 │  ├─ container/              # contenedor ConPTY: sesión, scrollback, parser vt10x
 │  ├─ tasks/                  # ejecutores por plataforma + menús contextuales Windows + global tasks
-│  │  └─ assets/              # plantillas PowerShell (env-backup, opencode)
+│  │  └─ assets/              # plantillas PowerShell (env-backup, instaladores)
 │  ├─ theme/                  # 20 temas + persistencia
 │  ├─ settings/               # opciones globales persistidas (settings.json)
 │  ├─ sound/                  # aviso sonoro de fin de build (Beep de kernel32)
@@ -257,7 +257,7 @@ proyecto concreto:
 | `context-menu-uninstall` | Quita las claves de Compass (incluye las antiguas `zz_Compass` / `zz_VibeGitignore` / `zz_CompassGitignore`) |
 | `context-gitignore` | **Retirada**: el `.gitignore` se gestiona desde la card Git de la GUI (`PreviewGitignoreAI` / `ApplyGitignoreAI`) |
 | `vibe-setup` | Configura la cascada Vibe Coding (pregunta por las CLIs que falten) |
-| `opencode` / `opencode-configure` | Menú / configuración de OpenCode |
+| `opencode` | Menú interactivo de OpenCode (Compass ya no toca su configuración) |
 | `opencode-install` / `opencode-uninstall` | Alta/baja de la entrada Vibe Coding de OpenCode |
 | `cline-install` / `cline-uninstall` | Ídem para Cline |
 | `kilo-install` / `kilo-uninstall` | Ídem para Kilo Code |
@@ -1569,8 +1569,8 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   en una rejilla de dos columnas (`vibeSide`), solo con el nombre; al hacer
   hover/foco un tooltip muestra la ruta y la accion. Al pulsar se lanza
   `vibe-run-<clave>` (`RunTask` devuelve ese id tal cual porque no tiene indice
-  de menu). Las no instaladas solo se ven en Opciones, donde tambien viven
-  "Instalar faltantes" y "Configurar OpenCode" (antes subcards de la card
+  de menu). Las no instaladas solo se ven en Opciones, donde tambien vive
+  "Instalar faltantes" (antes subcard de la card
   retirada; el enum `VibeCoding` se conserva oculto para no desplazar indices).
   Se guarda la lista de deshabilitadas (no la de habilitadas) para que una CLI
   nueva aparezca activa sin migrar el fichero;

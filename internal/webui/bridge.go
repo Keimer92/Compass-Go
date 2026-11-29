@@ -343,8 +343,7 @@ func (b *Bridge) RunTask(taskID string) string {
 	// Las cards de Vibe Coding no tienen indice de menu: su id ya es la tarea
 	// (vibe-run-<cli>). Las acciones de mantenimiento se lanzan igual desde
 	// Opciones con su nombre de tarea.
-	if strings.HasPrefix(taskID, "vibe-run-") || taskID == "vibe-setup" ||
-		taskID == "opencode-configure" {
+	if strings.HasPrefix(taskID, "vibe-run-") || taskID == "vibe-setup" {
 		return taskID
 	}
 	idx := 0
