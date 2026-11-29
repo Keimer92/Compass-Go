@@ -128,6 +128,16 @@ func buildGitignorePreview(pt project.ProjectType, existing string, rules []stri
 	}
 }
 
+// ensureInitGitignore prepara el .gitignore antes del primer `git add` de un
+// repo nuevo. Best-effort: si no se puede escribir, el init sigue igual.
+func ensureInitGitignore(dir string) {
+	pt, ok := project.ClassifyDir(dir)
+	if !ok {
+		pt = project.TypeGo
+	}
+	_, _ = tasks.EnsureGitignore(dir, pt)
+}
+
 // EnsureGitignore escribe la plantilla del tipo de proyecto en el .gitignore
 // activo, sin IA. Sustituye a la antigua accion del menu contextual: la card
 // Git es ahora el unico sitio donde se gestiona el .gitignore.

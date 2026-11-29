@@ -1,6 +1,8 @@
 package webui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -8,6 +10,25 @@ import (
 	"compass/internal/project"
 	"compass/internal/tasks"
 )
+
+// Un repo nuevo debe tener .gitignore antes del primer `git add`: si no, git
+// intenta indexar build/android/.gradle (locks transitorios de Gradle) y falla.
+func TestEnsureInitGitignoreEscribePlantillaAntesDelPrimerAdd(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module ejemplo\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ensureInitGitignore(dir)
+	data, err := os.ReadFile(filepath.Join(dir, ".gitignore"))
+	if err != nil {
+		t.Fatalf("no se creo el .gitignore: %v", err)
+	}
+	for _, rule := range []string{"\n.gradle/\n", "\n.task/\n"} {
+		if !strings.Contains(string(data), rule) {
+			t.Errorf("el .gitignore inicial no incluye %q:\n%s", strings.TrimSpace(rule), data)
+		}
+	}
+}
 
 // Sin .gitignore previo la base es la plantilla del tipo y las reglas de la IA
 // se anaden despues, en su propio bloque.

@@ -447,6 +447,12 @@ Notas de implementación que no se deben romper:
   `main` cuando el primer push estrena un remoto **vacío** (no hay ninguna rama
   en `origin`), porque ahí el nombre lo elige el primer push. Si el remoto ya
   tiene ramas, manda el suyo y no se toca la historia local.
+- **`.gitignore` antes del primer `add`**: `GitInitRepo` (GUI) y `createRepo`
+  (CLI) llaman a `EnsureGitignore` **antes** del `git add` inicial. Si no, el
+  primer commit indexa caches como `.task/`, `bin/` o `build/android/.gradle`, y
+  `git add` puede fallar con `short read while indexing …checksums.lock` porque
+  Gradle mantiene esos locks abiertos. Por eso `.gradle/` (sin barra inicial,
+  cubre cualquier profundidad) está en `commonIgnoreRules` para todos los tipos.
 - **Panel de Kit D1**: el botón "Kit D1" del pie del sidebar abre el panel de
   administración del kit. Está documentado completo en la sección
   [Core Kits → Kit D1](#kit-d1), junto al motor de WhatsApp.

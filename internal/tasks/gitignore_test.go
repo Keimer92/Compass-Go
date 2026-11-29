@@ -68,6 +68,16 @@ func TestGitignoreContentIgnoresNodeModulesAndDist(t *testing.T) {
 	}
 }
 
+// Gradle deja locks transitorios en .gradle (p.ej. build/android/.gradle) que
+// rompen `git add` con "short read": la regla debe estar en todos los tipos.
+func TestGitignoreContentIgnoresGradleCaches(t *testing.T) {
+	for _, pt := range allTypes() {
+		if !strings.Contains(gitignoreContent(pt), "\n.gradle/\n") {
+			t.Errorf("gitignoreContent(%v) no ignora .gradle/", pt)
+		}
+	}
+}
+
 func TestGitignoreGoIgnoresFrontendArtifacts(t *testing.T) {
 	content := gitignoreContent(project.TypeGo)
 	for _, rule := range []string{"frontend/node_modules/", "frontend/dist/", "*.syso", "coverage.out"} {

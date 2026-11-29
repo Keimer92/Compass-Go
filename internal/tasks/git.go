@@ -117,6 +117,13 @@ func createRepo(ctx *project.ProjectContext) bool {
 		fmt.Println("[OK] La rama ya se llama 'main'.")
 	}
 
+	// El .gitignore debe existir ANTES del primer add: si no, el commit inicial
+	// indexa caches como build/android/.gradle o .task/ y git puede fallar con
+	// "short read" al toparse con un lock transitorio de Gradle.
+	if _, err := EnsureGitignore(ctx.ScriptDir, ctx.ProjectType); err != nil {
+		fmt.Printf("[WARN] no se pudo preparar el .gitignore: %v\n", err)
+	}
+
 	fmt.Println("[INFO] Agregando archivos al staging...")
 	_ = gitCapture(ctx, "add", ".")
 	fmt.Println("[OK] Archivos agregados.")
@@ -869,8 +876,11 @@ func withWhatsappRules(content string) string {
 }
 
 // commonIgnoreRules ensucian el arbol en cualquier proyecto: dependencias Node
-// (aunque el proyecto sea Go, si lleva UI web) y salidas de empaquetado.
-var commonIgnoreRules = []string{"node_modules/", "dist/"}
+// (aunque el proyecto sea Go, si lleva UI web), salidas de empaquetado y la
+// cache de Gradle. `.gradle/` sin barra inicial ignora cualquier carpeta con ese
+// nombre a cualquier profundidad (p.ej. build/android/.gradle), que es donde
+// Gradle deja locks transitorios que rompen `git add`.
+var commonIgnoreRules = []string{"node_modules/", "dist/", ".gradle/"}
 
 // withCommonRules anade las reglas comunes que falten, sin duplicarlas.
 func withCommonRules(content string) string {

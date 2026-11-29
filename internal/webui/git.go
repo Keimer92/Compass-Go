@@ -1103,6 +1103,10 @@ func (b *Bridge) GitInitRepo() (string, error) {
 	} else if b := branchName(dir); b != "main" && b != "" && !strings.HasPrefix(b, "detached") {
 		_, _ = runGit(dir, "branch", "-M", "main")
 	}
+	// El .gitignore tiene que existir antes del primer add: sin el, el commit
+	// inicial indexa caches como build/android/.gradle o .task/ y git falla con
+	// "short read" al encontrarse un lock transitorio de Gradle.
+	ensureInitGitignore(dir)
 	if out, err := runGit(dir, "add", "-A"); err != nil {
 		return "", fmt.Errorf("git add: %s", out)
 	}
