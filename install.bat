@@ -123,7 +123,22 @@ echo [OK] Binario, iconos, corekits, PATH, menu contextual y accesos instalados.
 echo.
 
 REM ---------------------------------------------------------------
-REM  3. Variable COMPASS_WHATSAPP_ENGINE (motor canonico)
+REM  3. Variable COMPASS_HOME (raiz de Compass para agentes de IA)
+REM ---------------------------------------------------------------
+REM Cualquier agente en otro proyecto puede leer COMPASS_HOME y abrir
+REM <COMPASS_HOME>\AGENTS.md para saber que es Compass, donde esta el codigo
+REM y que revisar cuando falla un build o una tarea.
+echo [INFO] Configurando COMPASS_HOME...
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "[Environment]::SetEnvironmentVariable('COMPASS_HOME','%CD%','User')"
+if errorlevel 1 (
+    echo [WARN] No se pudo definir COMPASS_HOME.
+) else (
+    echo [OK] COMPASS_HOME = %CD%
+)
+echo.
+
+REM ---------------------------------------------------------------
+REM  4. Variable COMPASS_WHATSAPP_ENGINE (motor canonico)
 REM ---------------------------------------------------------------
 REM Apunta a los proyectos que consumen el motor (p.ej. GymPro en modo
 REM desarrollo) al engine canonico instalado junto al binario, para que lo
@@ -143,7 +158,7 @@ if exist "%BINDIR%\Kit-Whatsapp" (
 echo.
 
 REM ---------------------------------------------------------------
-REM  4. Vibe Coding (solo la primera vez o con --vibe / --force)
+REM  5. Vibe Coding (solo la primera vez o con --vibe / --force)
 REM ---------------------------------------------------------------
 if "%FORCE%"=="1" set "WITH_VIBE=1"
 reg query "HKCU\Software\Classes\Directory\ContextMenus\VibeCoding" >nul 2>nul
