@@ -76,8 +76,11 @@ func (t *TerminalService) OpenSession(id, label, project, script, dir string, ro
 	if cols < 10 {
 		cols = 80
 	}
-	back := container.NewScrollback(cols, rows)
-
+	// La GUI web no alimenta el scrollback de Go: xterm.js ya conserva 5000
+	// lineas y el frontend pinta directamente los bytes del tap. Mantener un
+	// segundo emulador vt10x de 5000 filas solo para descartarlo era el consumo
+	// de CPU al abrir TUIs (opencode, codebuddy...): cada trozo obligaba a
+	// escanear hasta 5000x120 celdas para recomputar el limite de historia.
 	t.mu.Lock()
 	if id == "" {
 		t.next++
@@ -95,7 +98,7 @@ func (t *TerminalService) OpenSession(id, label, project, script, dir string, ro
 	t.order = append(t.order, id)
 	t.mu.Unlock()
 
-	sess, err := container.SpawnTap(script, dir, rows, cols, back, func(chunk []byte) {
+	sess, err := container.SpawnTap(script, dir, rows, cols, nil, func(chunk []byte) {
 		t.mu.Lock()
 		s.buf = appendReplay(s.buf, chunk)
 		t.mu.Unlock()

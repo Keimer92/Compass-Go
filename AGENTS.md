@@ -1673,7 +1673,12 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
 - **Terminal embebida**: `go-pty` (ConPTY) + `vt10x` (parser VT) en Go, y
   xterm.js en el frontend. La salida se reparte con `container.SpawnTap` entre
   el parser y el evento `pty:data` (nunca dos lectores sobre la misma ConPTY).
-  **vt10x no tiene scrollback**; el scrollback lo aporta xterm.js.
+  **vt10x no tiene scrollback**; el scrollback lo aporta xterm.js. Por eso
+  `TerminalService.OpenSession` pasa `nil` como scrollback a `SpawnTap`: el
+  `Scrollback` de Go reservado para la GUI antigua nunca se lee desde la web y
+  alimentarlo costaba ~700x mas cpu que el parser de pantalla (escaneaba hasta
+  5000x120 celdas por trozo), lo que disparaba el consumo al abrir TUIs como
+  opencode. `Scrollback.Feed` se conserva solo para pruebas del contenedor.
   - **Scroll y resize**: `fitTerm` guarda `viewportY` antes de `FitAddon.fit()`
     y lo restaura (o baja al final si ya estaba abajo); el PTY solo recibe
     `ResizeTerminal` cuando `cols x rows` cambia (`lastPtySize`), para no enviar
