@@ -231,13 +231,17 @@ if exist "dist\installer_header.bmp" (
 
 REM Icono de marca para el asistente y el propio .exe del instalador.
 REM ISCC necesita la ruta completa (no relativa a dist\): se pasa absoluta.
+REM El icono se copia a dist\ y se pasa como ruta relativa desde alli (pushd),
+REM para que los espacios de la ruta del repo no rompan la linea de comandos.
 set "ICON_FLAG="
 if exist "dist\payload\CompassGo.ico" (
-    set "ICON_FLAG=/DAppIcon=%CD%\dist\payload\CompassGo.ico"
+    set "ICON_FLAG=/DAppIcon=payload\CompassGo.ico"
 )
 
-REM Versión del producto para el instalador.
+REM Versión del producto y modo rápido para el instalador.
 set "VER_FLAG=/DAppVer=1.0.0"
+set "FAST_DEF="
+if "%FAST%"=="1" set "FAST_DEF=/DFAST"
 
 if "%FAST%"=="1" (
     echo [INFO] Compresion rapida zlib: instalador mayor pero mucho mas rapido.
@@ -264,23 +268,24 @@ if not exist "%ISCC%" (
     goto done
 )
 
-REM Compresion: lzma2 solida para distribuir, zlib para el ciclo rapido.
+REM Compresion: lzma2 solida para distribuir, zip para el ciclo rapido.
 set "COMP_FLAG=/DCompression=lzma2"
-if "%FAST%"=="1" set "COMP_FLAG=/DCompression=zlib"
+if "%FAST%"=="1" set "COMP_FLAG=/DCompression=zip"
 
 echo [INFO] Generando dist\CompassGo-Setup.exe con Inno Setup 7...
 pushd "dist"
-"%ISCC%" %ICON_FLAG% %VER_FLAG% %COMP_FLAG% installer.iss
+"%ISCC%" %ICON_FLAG% %VER_FLAG% %FAST_DEF% %COMP_FLAG% installer.iss
 set "ISCC_RC=%errorlevel%"
 popd
-REM El .iss solo hace falta mientras compila ISCC: se borra para no dejar
-REM restos en dist\ (el instalador ya lo lleva todo embebido).
-call :clean_assets
 if not "%ISCC_RC%"=="0" (
     echo [ERROR] No se pudo generar el instalador con Inno Setup 7.
+    echo        dist\installer.iss se conserva para diagnosticar.
     echo.
     exit /b 1
 )
+REM El .iss solo hace falta mientras compila ISCC: se borra para no dejar
+REM restos en dist\ (el instalador ya lo lleva todo embebido).
+call :clean_assets
 echo [OK] dist\CompassGo-Setup.exe generado.
 echo.
 

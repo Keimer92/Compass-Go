@@ -56,11 +56,16 @@ if exist "%EXE%" (
 )
 
 REM ---------------------------------------------------------------
-REM  Desinstalador del instalador NSIS (accesos directos, PATH, registro)
+REM  Desinstalador del instalador Inno Setup 7 (accesos directos, PATH, registro)
 REM ---------------------------------------------------------------
-if exist "%BINDIR%\Uninstall.exe" (
+REM Inno Setup 7 instala unins000.exe (no Uninstall.exe). Se busca primero el
+REM de Inno y, como respaldo, el antiguo de NSIS.
+set "INNOUNINST="
+if exist "%BINDIR%\unins000.exe" set "INNOUNINST=%BINDIR%\unins000.exe"
+if not defined INNOUNINST if exist "%BINDIR%\Uninstall.exe" set "INNOUNINST=%BINDIR%\Uninstall.exe"
+if defined INNOUNINST (
     echo [INFO] Ejecutando el desinstalador de la instalacion...
-    start /wait "" "%BINDIR%\Uninstall.exe" /S
+    start /wait "" "%INNOUNINST%" /S
 
     REM El desinstalador se copia a %%TEMP%% y puede volver antes de terminar:
     REM se espera (max. 15 s) a que desaparezca el binario.
@@ -94,10 +99,16 @@ if errorlevel 1 (
 ) else (
     echo [OK] COMPASS_WHATSAPP_ENGINE eliminada.
 )
+powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "[Environment]::SetEnvironmentVariable('COMPASS_HOME',$null,'User')"
+if errorlevel 1 (
+    echo [WARN] No se pudo quitar COMPASS_HOME.
+) else (
+    echo [OK] COMPASS_HOME eliminada.
+)
 echo.
 
 REM ---------------------------------------------------------------
-REM  Limpieza a mano (idempotente: cubre instalaciones sin NSIS)
+REM  Limpieza a mano (idempotente: cubre instalaciones sin Inno Setup)
 REM ---------------------------------------------------------------
 echo [INFO] Borrando binario, iconos y corekits...
 if exist "%BINDIR%\compass-go.exe" del /f /q "%BINDIR%\compass-go.exe" >nul 2>nul
@@ -105,6 +116,8 @@ if exist "%BINDIR%\CompassGo.ico"  del /f /q "%BINDIR%\CompassGo.ico" >nul 2>nul
 if exist "%BINDIR%\VibeCoding.ico" del /f /q "%BINDIR%\VibeCoding.ico" >nul 2>nul
 if exist "%BINDIR%\Git.ico"        del /f /q "%BINDIR%\Git.ico" >nul 2>nul
 if exist "%BINDIR%\Uninstall.exe"  del /f /q "%BINDIR%\Uninstall.exe" >nul 2>nul
+if exist "%BINDIR%\unins000.exe"  del /f /q "%BINDIR%\unins000.exe" >nul 2>nul
+if exist "%BINDIR%\unins000.dat"  del /f /q "%BINDIR%\unins000.dat" >nul 2>nul
 if exist "%BINDIR%\Kit-Whatsapp"   rmdir /s /q "%BINDIR%\Kit-Whatsapp" >nul 2>nul
 if exist "%BINDIR%\Kit Whatsapp"   rmdir /s /q "%BINDIR%\Kit Whatsapp" >nul 2>nul
 if exist "%BINDIR%\Kit-D1"          rmdir /s /q "%BINDIR%\Kit-D1" >nul 2>nul

@@ -1378,6 +1378,45 @@ con el puntero: hay que darle acceso a esa carpeta.
 - El bloque de contexto es **informativo**, no un permiso: no fuerza nada en la
   configuración del agente. La decisión de permisos es del usuario/agente.
 
+## Empaquetación: Inno Setup 7 es el estándar (todos los proyectos)
+
+**Todos** los instaladores de Windows que genera Compass —el propio Compass Go y
+los releases de cualquier proyecto (Go puro, Go+Wails, Flutter, Kotlin, Python,
+Tauri v2, kits)— se empaquetan con **Inno Setup 7** (`ISCC.exe`), no con NSIS.
+NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
+`.nsi` y no se reintroduzca `makensis` en los scripts.
+
+- Requisito: Inno Setup 7 instalado (`C:\Program Files\Inno Setup 7\ISCC.exe`,
+  con fallback a `Program Files (x86)`). Se instala desde
+  https://jrsoftware.org/isinfo.php.
+- Plantilla versionada de Compass Go: `packaging\installer.iss`. `dist.bat` la
+  copia a `dist\installer.iss`, compila con `ISCC.exe` y borra el temporal; el
+  único artefacto que queda en `dist\` es `CompassGo-Setup.exe`.
+- `dist.bat --fast` usa compresión `zip` sin solid (rápido, desarrollo); sin el
+  flag usa `lzma2` + `SolidCompression` (distribución). **Inno Setup 7 no tiene
+  compresión `zlib`**: en modo rápido se usa `zip`.
+- El instalador instala en `%LOCALAPPDATA%\Programs\Keimer` con
+  `PrivilegesRequired=lowest` (sin UAC), registra PATH de usuario, menú
+  contextual (`--task context-menu-install`), acceso en Inicio/escritorio,
+  anclaje best-effort a la barra y entrada de desinstalación. El desinstalador
+  es `unins000.exe` (no `Uninstall.exe`).
+- Al generar un **instalador para un proyecto cualquiera**, reutilizar esta
+  misma plantilla como referencia: cambiar `AppName`, `AppExe`, `AppVer`,
+  `DefaultDirName` y el `Source` del payload. El patrón de secciones es:
+  `[Setup]` (identidad/compresión/icono), `[Files]` (payload recursivo),
+  `[Icons]` y `[Tasks]` (accesos), `[Registry]` (PATH + desinstalación),
+  `[Run]` (acciones post-instalación) y `[Code]` (helpers como `NeedsAddPath`).
+- Los proyectos que ya traen su propio instalador nativo (por ejemplo Go+Wails
+  con WebView2) delegaban antes en NSIS: ahora también deben usar Inno Setup 7
+  con esta plantilla adaptada. El flag `--portable` del release de Windows
+  sigue controlando si se genera además el `.exe` portable; el instalador
+  `.iss` es el artefato por defecto.
+- `install.bat` y `uninstall.bat` ya no mencionan NSIS: instalación silenciosa
+  con `CompassGo-Setup.exe /S` y desinstalación con `unins000.exe /S`.
+
+> Nota histórica: los antiguos `packaging\installer.nsi`, `makensis` y
+> `dist\installer_header.bmp` quedaron obsoletos. No se regeneren.
+
 ## Desarrollo
 
 ```bat

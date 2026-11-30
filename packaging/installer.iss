@@ -35,7 +35,12 @@ PrivilegesRequired=lowest
 OutputBaseFilename=CompassGo-Setup
 OutputDir={#IfDef OutFile}{#OutFile}{#Else}.{#EndIf}
 Compression={#IfDef Compression}{#Compression}{#Else}lzma2{#EndIf}
-SolidCompression=yes
+; zlib no existe en Inno Setup 7: el modo rápido usa zip (sin solid compression).
+#ifdef FAST
+  SolidCompression=no
+#else
+  SolidCompression=yes
+#endif
 #ifndef NOHEADER
   #ifdef AppIcon
     SetupIconFile={#AppIcon}
@@ -65,7 +70,8 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Files]
 ; El payload lo genera dist.bat en dist\payload. Recursivo, con reemplazo.
-Source: "payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs replaceexisting
+; BeforeInstall cierra los sidecars en uso para que DeleteFile no falle con 5.
+Source: "payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: CloseWhatsappHosts
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"; Comment: "Abrir {#AppName}"
@@ -78,7 +84,7 @@ Name: "taskbarpin"; Description: "Anclar a la barra de tareas (según versión d
 
 [Registry]
 ; PATH del usuario. Inno Setup preserva entradas existentes; {olddata} es el valor previo.
-Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath('{app}'); Flags: uninsdeletevalueifempty
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath('{app}')
 Root: HKCU; Subkey: "Software\{#RegKey}"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "{#UninstKey}"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "{#UninstKey}"; ValueType: string; ValueName: "UninstallString"; ValueData: "{app}\unins000.exe"; Flags: uninsdeletekey
@@ -91,7 +97,13 @@ Filename: "{app}\{#AppExe}"; Parameters: "--task context-menu-install"; Flags: r
 Filename: "{app}\{#AppExe}"; Description: "Ejecutar {#AppName} ahora"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{app}\{#AppExe}"; Parameters: "--task context-menu-uninstall"; Flags: runhidden
+Filename: "{app}\{#AppExe}"; Parameters: "--task context-menu-uninstall"; Flags: runhidden; RunOnceId: "CompassGoContextMenuUninstall"
+
+[UninstallDelete]
+; Kits completos: Inno borra lo que instalo, pero los archivos generados por el
+; motor (host\, bundle, .key) pueden quedar. Se limpia explicitamente.
+Type: filesandordirs; Name: "{app}\Kit-Whatsapp"
+Type: filesandordirs; Name: "{app}\Kit-D1"
 
 [Code]
 function NeedsAddPath(Param: String): Boolean;
@@ -113,18 +125,33 @@ var
   Shell: Variant;
   Folder: Variant;
   Item: Variant;
+  FolderPath: String;
 begin
-  if not WizardSilent then
-  begin
+  if WizardSilent then exit;
+  try
     Shell := CreateOleObject('Shell.Application');
-    Folder := Shell.NameSpace(ExpandConstant('{commonprograms}'));
-    if not VarIsNull(Folder) then
-    begin
-      Item := Folder.ParseName('{#AppName}.lnk');
-      if not VarIsNull(Item) then
-        Item.InvokeVerb('taskbarpin');
-    end;
+    // {group} es la carpeta real del menu Inicio de este usuario. {commonprograms}
+    // puede ser nulo en instalaciones sin carpeta comun, de ahi el Runtime error.
+    FolderPath := ExpandConstant('{group}');
+    Folder := Shell.NameSpace(FolderPath);
+    if VarIsNull(Folder) or VarIsEmpty(Folder) then exit;
+    Item := Folder.ParseName('{#AppName}.lnk');
+    if VarIsNull(Item) or VarIsEmpty(Item) then exit;
+    Item.InvokeVerb('taskbarpin');
+  except
+    // Best-effort: Windows puede no exponer el verbo. Nunca abortar la instalacion.
   end;
+end;
+
+// Cierra procesos del sidecar del motor de WhatsApp que puedan estar en uso
+// (GymPro, School Tracker...). Si no, Inno Setup no puede reemplazar
+// whatsapp-host.exe y muestra "DeleteFile falló; código 5".
+procedure CloseWhatsappHosts();
+var
+  ExitCode: Integer;
+begin
+  Exec('cmd.exe', '/c taskkill /f /im whatsapp-host.exe /t >nul 2>&1',
+       ExpandConstant('{tmp}'), 0, ewWaitUntilTerminated, ExitCode);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -16,7 +16,7 @@ REM  Por defecto NO se empaqueta node.exe: los proyectos usan el Node 20+
 REM  instalado en el sistema (PATH). Usa --with-node para volver al sidecar.
 REM
 REM  Flujo: dist.bat compila y genera dist\CompassGo-Setup.exe, el instalador
-REM  NSIS hace la instalacion real y al terminar se borra dist\ (solo dist.bat
+REM  Inno Setup 7 hace la instalacion real y al terminar se borra dist\ (solo dist.bat
 REM  vuelve a crearlo).
 REM ---------------------------------------------------------------
 set "FORCE=0"
@@ -91,14 +91,14 @@ if errorlevel 1 (
 if not exist "%SETUP%" (
     echo [ERROR] No se genero %SETUP%.
     set "HAD_ERROR=1"
-    echo         NSIS es necesario: winget install NSIS.NSIS
+    echo         Inno Setup 7 es necesario: https://jrsoftware.org/isinfo.php
     echo.
     pause
     exit /b 1
 )
 
 REM ---------------------------------------------------------------
-REM  2. Instalar en silencio con el instalador NSIS
+REM  2. Instalar en silencio con el instalador Inno Setup 7
 REM ---------------------------------------------------------------
 REM dist.bat tarda varios minutos: el usuario pudo abrir Compass mientras
 REM compilaba. Se vuelve a comprobar antes de tocar el directorio instalado.
