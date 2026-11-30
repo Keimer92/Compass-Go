@@ -99,11 +99,20 @@ Filename: "{app}\{#AppExe}"; Description: "Ejecutar {#AppName} ahora"; Flags: no
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--task context-menu-uninstall"; Flags: runhidden; RunOnceId: "CompassGoContextMenuUninstall"
 
+[InstallDelete]
+; Restos de versiones anteriores (backup del exe y desinstalador NSIS). Inno
+; solo borra lo que el instalo, asi que hay que quitarlos explicitamente.
+Type: files; Name: "{app}\compass-go.exe.bak"
+Type: files; Name: "{app}\Uninstall.exe"
+
 [UninstallDelete]
 ; Kits completos: Inno borra lo que instalo, pero los archivos generados por el
 ; motor (host\, bundle, .key) pueden quedar. Se limpia explicitamente.
 Type: filesandordirs; Name: "{app}\Kit-Whatsapp"
 Type: filesandordirs; Name: "{app}\Kit-D1"
+; Restos de la epoca de NSIS / backups del binario.
+Type: files; Name: "{app}\compass-go.exe.bak"
+Type: files; Name: "{app}\Uninstall.exe"
 
 [Code]
 function NeedsAddPath(Param: String): Boolean;

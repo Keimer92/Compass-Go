@@ -112,6 +112,7 @@ REM  Limpieza a mano (idempotente: cubre instalaciones sin Inno Setup)
 REM ---------------------------------------------------------------
 echo [INFO] Borrando binario, iconos y corekits...
 if exist "%BINDIR%\compass-go.exe" del /f /q "%BINDIR%\compass-go.exe" >nul 2>nul
+if exist "%BINDIR%\compass-go.exe.bak" del /f /q "%BINDIR%\compass-go.exe.bak" >nul 2>nul
 if exist "%BINDIR%\CompassGo.ico"  del /f /q "%BINDIR%\CompassGo.ico" >nul 2>nul
 if exist "%BINDIR%\VibeCoding.ico" del /f /q "%BINDIR%\VibeCoding.ico" >nul 2>nul
 if exist "%BINDIR%\Git.ico"        del /f /q "%BINDIR%\Git.ico" >nul 2>nul
