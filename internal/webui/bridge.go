@@ -3,7 +3,7 @@
 package webui
 
 import (
-	"context"
+	stdcontext "context"
 	"encoding/base64"
 	"fmt"
 	"os"
@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"compass/internal/context"
 	"compass/internal/project"
 	"compass/internal/settings"
 	"compass/internal/sound"
@@ -68,7 +69,7 @@ type Bridge struct {
 // saber si la entrada del mapa sigue siendo esta y no una posterior.
 type commitRun struct {
 	id     uint64
-	cancel context.CancelFunc
+	cancel stdcontext.CancelFunc
 }
 
 // commitKey normaliza la ruta del proyecto para usarla como clave.
@@ -480,6 +481,32 @@ func (b *Bridge) GetSettings() settings.Settings {
 	s.SoundPresets = sound.Normalize(s.SoundPresets)
 	s.OpenRouterAPIKey = ""
 	return s
+}
+
+// ContextDoc instala o quita en el proyecto activo el bloque que permite a
+// cualquier agente de IA descubrir Compass Go. Devuelve un mensaje corto.
+func (b *Bridge) ContextDoc(install bool) string {
+	dir := b.dir
+	if p := b.ws.ActiveProject(); p != nil {
+		dir = p.Path
+	}
+	var changed bool
+	var err error
+	if install {
+		changed, err = context.Install(dir)
+	} else {
+		changed, err = context.Remove(dir)
+	}
+	if err != nil {
+		return "[ERROR] " + err.Error()
+	}
+	if !changed {
+		return "[INFO] El bloque ya estaba en el estado solicitado."
+	}
+	if install {
+		return "[OK] Bloque Compass Go añadido a " + filepath.Join(dir, "AGENTS.md")
+	}
+	return "[OK] Bloque Compass Go quitado de " + filepath.Join(dir, "AGENTS.md")
 }
 
 // OpenRouterKeyConfigured indica si ya hay una API key guardada.
