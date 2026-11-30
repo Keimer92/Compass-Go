@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS student (
   notes TEXT,
   curso_id INTEGER,
   final_grade REAL,
+  level_started_at TEXT,
   created_at TEXT,
   updated_at TEXT,
   deleted_at TEXT,

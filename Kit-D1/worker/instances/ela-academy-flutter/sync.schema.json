@@ -43,7 +43,7 @@
       "cols": [
         "id", "sync_id", "name", "email", "phone", "birth_date",
         "enrollment_date", "teacher_id", "level", "modality", "gender",
-        "status", "notes", "curso_id", "final_grade", "created_at",
+        "status", "notes", "curso_id", "final_grade", "level_started_at", "created_at",
         "updated_at", "deleted_at"
       ],
       "conflict": ["sync_id"],
