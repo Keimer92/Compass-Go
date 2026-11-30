@@ -30,7 +30,9 @@ shift
 goto parse
 :parsed
 
-set "MAKENSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
+REM Inno Setup 7 (ISCC.exe). Se busca en Program Files y en Program Files (x86).
+set "ISCC=%ProgramFiles%\Inno Setup 7\ISCC.exe"
+if not exist "%ISCC%" set "ISCC=%ProgramFiles(x86)%\Inno Setup 7\ISCC.exe"
 
 where go >nul 2>nul
 if errorlevel 1 (
@@ -230,47 +232,55 @@ if exist "dist\installer_header.bmp" (
 )
 
 REM Icono de marca para el asistente y el propio .exe del instalador.
+REM ISCC necesita la ruta completa (no relativa a dist\): se pasa absoluta.
 set "ICON_FLAG="
 if exist "dist\payload\CompassGo.ico" (
-    set "ICON_FLAG=/DAPPICON=payload\CompassGo.ico"
+    set "ICON_FLAG=/DAppIcon=%CD%\dist\payload\CompassGo.ico"
 )
+
+REM Versión del producto para el instalador.
+set "VER_FLAG=/DAppVer=1.0.0"
 
 set "FAST_FLAG="
 if "%FAST%"=="1" (
-    set "FAST_FLAG=/DFAST"
     echo [INFO] Compresion rapida zlib: instalador mayor pero mucho mas rapido.
 )
 
-REM dist\installer.nsi se copia de la plantilla versionada en cada ejecucion:
+REM dist\installer.iss se copia de la plantilla versionada en cada ejecucion:
 REM dist\ es desechable.
-if not exist "packaging\installer.nsi" (
-    echo [ERROR] Falta packaging\installer.nsi.
+if not exist "packaging\installer.iss" (
+    echo [ERROR] Falta packaging\installer.iss.
     goto done
 )
-copy /Y "packaging\installer.nsi" "dist\installer.nsi" >nul
+copy /Y "packaging\installer.iss" "dist\installer.iss" >nul
 if errorlevel 1 (
-    echo [ERROR] No se pudo copiar packaging\installer.nsi a dist\.
+    echo [ERROR] No se pudo copiar packaging\installer.iss a dist\.
     goto done
 )
-echo [OK] dist\installer.nsi listo.
+echo [OK] dist\installer.iss listo.
 
-if not exist "%MAKENSIS%" (
-    echo [WARN] NSIS no esta instalado; se omite el instalador.
-    echo        Instala NSIS desde https://nsis.sourceforge.io/ y vuelve a ejecutar dist.bat.
+if not exist "%ISCC%" (
+    echo [WARN] Inno Setup 7 no esta instalado; se omite el instalador.
+    echo        Instala Inno Setup 7 desde https://jrsoftware.org/isinfo.php
+    echo        y vuelve a ejecutar dist.bat.
     call :clean_assets
     goto done
 )
 
-echo [INFO] Generando dist\CompassGo-Setup.exe...
+REM Compresion: lzma2 solida para distribuir, zlib para el ciclo rapido.
+set "COMP_FLAG=/DCompression=lzma2"
+if "%FAST%"=="1" set "COMP_FLAG=/DCompression=zlib"
+
+echo [INFO] Generando dist\CompassGo-Setup.exe con Inno Setup 7...
 pushd "dist"
-"%MAKENSIS%" %ICON_FLAG% %HEADER_FLAG% %FAST_FLAG% installer.nsi
-set "MAKENSIS_RC=%errorlevel%"
+"%ISCC%" %ICON_FLAG% %COMP_FLAG% installer.iss
+set "ISCC_RC=%errorlevel%"
 popd
-REM El .nsi y el .bmp solo hacen falta mientras compila makensis: se borran
-REM para no dejar restos en dist\ (el instalador ya los lleva embebidos).
+REM El .iss solo hace falta mientras compila ISCC: se borra para no dejar
+REM restos en dist\ (el instalador ya lo lleva todo embebido).
 call :clean_assets
-if not "%MAKENSIS_RC%"=="0" (
-    echo [ERROR] No se pudo generar el instalador.
+if not "%ISCC_RC%"=="0" (
+    echo [ERROR] No se pudo generar el instalador con Inno Setup 7.
     echo.
     exit /b 1
 )
