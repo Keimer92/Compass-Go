@@ -1335,6 +1335,35 @@ El Worker es un servidor D1 genérico gobernado por el manifiesto
   identificadores (account id, KV/D1 ids, emails), no secretos: el token vive
   en `wrangler secret`.
 
+## Cómo hace saber Compass Go su ubicación a otros agentes de IA
+
+Cuando un agente trabaja en **otro proyecto** y algo falla en un build o en una
+tarea lanzada desde Compass, debe mirar el código de Compass antes de culpar al
+proyecto. Para que pueda encontrarlo sin preguntar:
+
+- `install.bat` define la variable de usuario **`COMPASS_HOME`** con la raíz del
+  repo/instalación (la misma técnica que `COMPASS_WHATSAPP_ENGINE`). Un agente
+  puede leerla con `echo %COMPASS_HOME%` / `$env:COMPASS_HOME`.
+- Esa raíz contiene este `AGENTS.md`, que es la **fuente de verdad**: describe
+  qué es Compass, la arquitectura, los scripts y dónde vive cada pieza.
+- En cualquier proyecto consumidor se puede ejecutar
+  `compass-go.exe --task context-doc-install` (o pulsar **Contexto IA** en el pie
+  del sidebar de la GUI). Eso inserta en su `AGENTS.md` un bloque delimitado por
+  `
+` con el puntero a
+  `COMPASS_HOME`, al entrypoint (`cmd/compass-web/main.go`), al puente
+  (`internal/webui`), a las tareas (`internal/tasks`) y a este documento. Se puede
+  quitar con `--task context-doc-uninstall`.
+- El generador (`internal/context/context.go`) solo toca el texto entre
+  marcadores, así que no destruye lo que el usuario tenga escrito fuera de ellos
+  y es idempotente.
+- La resolución de la raíz en el generador es: `COMPASS_HOME` → directorio del
+  exe → cwd. Ningún agente debe hardcodear una letra de unidad.
+
+> Regla para agentes: ante un error de Compass Go en cualquier proyecto, leer
+> `%COMPASS_HOME%\AGENTS.md` y revisar `internal/tasks/` (tareas) e
+> `internal/webui/` (puente GUI) antes de editar el proyecto consumidor.
+
 ## Desarrollo
 
 ```bat

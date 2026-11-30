@@ -59,6 +59,14 @@ func main() {
 	// Las tareas globales (menu contextual, vibe coding, opencode...) no
 	// dependen de un proyecto y se despachan antes de detectar nada.
 	if t != "" && tasks.IsGlobalTask(t) {
+		// Las tareas context-doc-* operan sobre --path (otro proyecto), así que
+		// hay que hacer chdir antes de despacharlas.
+		if strings.HasPrefix(t, "context-doc") && path != "" {
+			if err := os.Chdir(strings.Trim(path, `"`)); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+		}
 		if err := tasks.RunGlobalTask(t); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)

@@ -267,6 +267,14 @@
     themeMenu = false
   }
 
+  async function installContextDoc() {
+    try {
+      lastError = await contextDocInstall()
+    } catch (e) {
+      lastError = '[ERROR] ' + (e as Error).message
+    }
+  }
+
   async function openOptions() {
     optionsOpen = true
     // Se relee lo guardado para no mostrar un estado obsoleto de otra sesion.
