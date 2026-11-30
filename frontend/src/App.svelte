@@ -269,9 +269,19 @@
 
   async function installContextDoc() {
     try {
-      lastError = await contextDocInstall()
+      const result = await contextDocInstall()
+      const ok = result.startsWith('[OK]')
+      pushToast({
+        kind: ok ? 'success' : 'info',
+        title: ok ? 'Contexto IA instalado' : 'Contexto IA',
+        detail: result.replace(/^\[(OK|INFO|ERROR)\]\s*/, '')
+      })
     } catch (e) {
-      lastError = '[ERROR] ' + (e as Error).message
+      pushToast({
+        kind: 'error',
+        title: 'No se pudo instalar el contexto IA',
+        detail: e instanceof Error ? e.message : String(e)
+      })
     }
   }
 

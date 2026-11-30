@@ -22,6 +22,8 @@ REM ---------------------------------------------------------------
 set "FORCE=0"
 set "WITH_VIBE=0"
 set "NO_NODE=1"
+REM HAD_ERROR=1 si algo fallo: en ese caso se mantiene la consola abierta.
+set "HAD_ERROR=0"
 :parse
 if "%~1"=="" goto parsed
 if /i "%~1"=="--force"     set "FORCE=1"
@@ -46,6 +48,7 @@ set "SETUP=dist\CompassGo-Setup.exe"
 where go >nul 2>nul
 if errorlevel 1 (
     echo [ERROR] Go no esta instalado o no esta en el PATH.
+    set "HAD_ERROR=1"
     echo.
     echo   1. Ve a https://go.dev/dl/
     echo   2. Instala Go y abre una consola nueva
@@ -57,6 +60,7 @@ if errorlevel 1 (
 
 if not exist "go.mod" (
     echo [ERROR] No se encuentra go.mod.
+    set "HAD_ERROR=1"
     echo         Ejecuta install.bat desde la raiz del proyecto Compass Go.
     echo.
     pause
@@ -80,11 +84,13 @@ echo [INFO] Compilando y generando el instalador (dist.bat %DIST_FLAGS%)...
 call "%~dp0dist.bat" %DIST_FLAGS%
 if errorlevel 1 (
     echo [ERROR] dist.bat fallo; no se ha instalado nada.
+    set "HAD_ERROR=1"
     pause
     exit /b 1
 )
 if not exist "%SETUP%" (
     echo [ERROR] No se genero %SETUP%.
+    set "HAD_ERROR=1"
     echo         NSIS es necesario: winget install NSIS.NSIS
     echo.
     pause
@@ -106,6 +112,7 @@ for %%I in ("%BINDIR%\compass-go.exe") do set "EXE_ANTES=%%~tI"
 start /wait "" "%SETUP%" /S
 if not exist "%BINDIR%\compass-go.exe" (
     echo [ERROR] El instalador no dejo compass-go.exe en %BINDIR%.
+    set "HAD_ERROR=1"
     echo.
     pause
     exit /b 1
@@ -113,6 +120,7 @@ if not exist "%BINDIR%\compass-go.exe" (
 for %%I in ("%BINDIR%\compass-go.exe") do set "EXE_DESPUES=%%~tI"
 if "%EXE_ANTES%"=="%EXE_DESPUES%" (
     echo [ERROR] El instalador no reemplazo %BINDIR%\compass-go.exe.
+    set "HAD_ERROR=1"
     echo         Lo mas probable: Compass Go seguia abierto. Cierralo del todo
     echo         ^(incluida la ventana de la bandeja^) y vuelve a ejecutar install.bat.
     echo.
@@ -132,6 +140,7 @@ echo [INFO] Configurando COMPASS_HOME...
 powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "[Environment]::SetEnvironmentVariable('COMPASS_HOME','%CD%','User')"
 if errorlevel 1 (
     echo [WARN] No se pudo definir COMPASS_HOME.
+    set "HAD_ERROR=1"
 ) else (
     echo [OK] COMPASS_HOME = %CD%
 )
@@ -148,6 +157,7 @@ if exist "%BINDIR%\Kit-Whatsapp" (
     powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "[Environment]::SetEnvironmentVariable('COMPASS_WHATSAPP_ENGINE','%BINDIR%\Kit-Whatsapp','User')"
     if errorlevel 1 (
         echo [WARN] No se pudo definir COMPASS_WHATSAPP_ENGINE.
+        set "HAD_ERROR=1"
         echo        Definela manualmente: %BINDIR%\Kit-Whatsapp
     ) else (
         echo [OK] COMPASS_WHATSAPP_ENGINE = %BINDIR%\Kit-Whatsapp
@@ -170,6 +180,7 @@ if "%WITH_VIBE%"=="1" (
     "%BINDIR%\compass-go.exe" --task vibe-setup
     if errorlevel 1 (
         echo [WARN] No se pudo configurar Vibe Coding.
+        set "HAD_ERROR=1"
     ) else (
         echo [OK] Vibe Coding configurado.
     )
@@ -212,7 +223,14 @@ echo.
 echo Abre Compass Go desde el menu Inicio (o ejecuta compass-go).
 echo Si quieres anclarlo: menu Inicio ^> clic derecho ^> Anclar a la barra de tareas.
 echo.
-pause
+REM Si hubo cualquier aviso/error, la consola se mantiene abierta para leerlo.
+REM Si todo fue bien, se cierra sola (2 s para ver el resumen).
+if "%HAD_ERROR%"=="1" (
+    echo [INFO] Consola mantenida abierta por los avisos anteriores.
+    pause
+    exit /b 1
+)
+timeout /t 2 /nobreak >nul 2>nul
 exit /b 0
 
 REM ---------------------------------------------------------------
@@ -226,6 +244,7 @@ REM corriendo y se puede seguir.
 tasklist /fi "imagename eq compass-go.exe" 2>nul | "%SystemRoot%\System32\find.exe" /i "compass-go.exe" >nul
 if errorlevel 1 exit /b 0
 echo [ERROR] Compass Go esta en ejecucion.
+set "HAD_ERROR=1"
 echo         Cierralo (guarda lo que necesites) y vuelve a ejecutar install.bat.
 echo         No se ha cerrado ni modificado nada.
 echo.
