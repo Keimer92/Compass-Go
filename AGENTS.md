@@ -1363,6 +1363,21 @@ proyecto. Para que pueda encontrarlo sin preguntar:
 > `%COMPASS_HOME%\AGENTS.md` y revisar `internal/tasks/` (tareas) e
 > `internal/webui/` (puente GUI) antes de editar el proyecto consumidor.
 
+### Abrir Compass como segundo workspace (para poder editarlo)
+
+El bloque de contexto da la ruta y el mapa, pero un agente solo **puede editar**
+los archivos que tiene en su workspace. Para que pueda arreglar Compass, no basta
+con el puntero: hay que darle acceso a esa carpeta.
+
+- Con agentes que soportan **multi-root** (VS Code / Cursor / Codex / OpenCode),
+  añadir `%COMPASS_HOME%` como segunda carpeta raíz junto al proyecto consumidor.
+  Así puede leer `AGENTS.md` y editar `internal/tasks/` e `internal/webui/` sin
+  que el usuario tenga que repetir la ruta en cada mensaje.
+- Si el agente solo abre una carpeta, abrir `%COMPASS_HOME%` como proyecto y
+  pedirle que trabaje sobre el proyecto consumidor por su ruta absoluta.
+- El bloque de contexto es **informativo**, no un permiso: no fuerza nada en la
+  configuración del agente. La decisión de permisos es del usuario/agente.
+
 ## Desarrollo
 
 ```bat
