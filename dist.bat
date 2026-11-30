@@ -223,12 +223,10 @@ set "HEADER_ICON=assets\icon\CompassGo.ico"
 if exist "packaging\make_header.ps1" (
     powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "packaging\make_header.ps1" -Icon "%HEADER_ICON%" -Out "dist\installer_header.bmp" >nul 2>nul
 )
-set "HEADER_FLAG="
 if exist "dist\installer_header.bmp" (
     echo [OK] Cabecera del asistente generada.
 ) else (
     echo [WARN] No se pudo generar la cabecera; se usara la cabecera estandar.
-    set "HEADER_FLAG=/DNOHEADER"
 )
 
 REM Icono de marca para el asistente y el propio .exe del instalador.
@@ -241,7 +239,6 @@ if exist "dist\payload\CompassGo.ico" (
 REM Versión del producto para el instalador.
 set "VER_FLAG=/DAppVer=1.0.0"
 
-set "FAST_FLAG="
 if "%FAST%"=="1" (
     echo [INFO] Compresion rapida zlib: instalador mayor pero mucho mas rapido.
 )
@@ -273,7 +270,7 @@ if "%FAST%"=="1" set "COMP_FLAG=/DCompression=zlib"
 
 echo [INFO] Generando dist\CompassGo-Setup.exe con Inno Setup 7...
 pushd "dist"
-"%ISCC%" %ICON_FLAG% %COMP_FLAG% installer.iss
+"%ISCC%" %ICON_FLAG% %VER_FLAG% %COMP_FLAG% installer.iss
 set "ISCC_RC=%errorlevel%"
 popd
 REM El .iss solo hace falta mientras compila ISCC: se borra para no dejar
@@ -287,7 +284,7 @@ if not "%ISCC_RC%"=="0" (
 echo [OK] dist\CompassGo-Setup.exe generado.
 echo.
 
-REM El instalador es autocontenido: el payload (y los temporales del .nsi)
+REM El instalador es autocontenido: el payload (y el temporal del .iss)
 REM ya no hacen falta en dist\.
 if exist "dist\payload" rmdir /s /q "dist\payload" >nul 2>nul
 echo [OK] dist\payload eliminado (todo va dentro del instalador).
@@ -303,6 +300,6 @@ echo.
 exit /b 0
 
 :clean_assets
-if exist "dist\installer.nsi" del /f /q "dist\installer.nsi" >nul 2>nul
+if exist "dist\installer.iss" del /f /q "dist\installer.iss" >nul 2>nul
 if exist "dist\installer_header.bmp" del /f /q "dist\installer_header.bmp" >nul 2>nul
 exit /b 0
