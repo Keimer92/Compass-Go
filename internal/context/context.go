@@ -17,8 +17,11 @@ const (
 // home resuelve la raíz de Compass: COMPASS_HOME (fijado por install.bat) o,
 // si no está, la carpeta junto al ejecutable / el cwd.
 func home() string {
+	// COMPASS_HOME es la fuente canonical: install.bat la fija a la raiz del
+	// repo/instalacion. No comprobamos AGENTS.md ahi porque al instalar solo se
+	// copian los kits y el binario; basta con que exista el directorio.
 	if v := strings.TrimSpace(os.Getenv("COMPASS_HOME")); v != "" {
-		if _, err := os.Stat(filepath.Join(v, "AGENTS.md")); err == nil {
+		if _, err := os.Stat(v); err == nil {
 			return v
 		}
 	}
@@ -42,16 +45,16 @@ func Block() string {
 		"## Compass Go (herramienta del entorno)",
 		"",
 		"Los builds, releases y tareas de desarrollo de este proyecto se lanzan",
-		"con Compass Go. Si algo falla en un build o en una tarea, revisa el código",
+		"con Compass Go. Si algo falla en un build o en una tarea, revisa el codigo",
 		"de Compass **antes** de culpar a este proyecto.",
 		"",
 		fmt.Sprintf("- Raíz de Compass: `%s` (variable `COMPASS_HOME`).", root),
 		fmt.Sprintf("- Documentación completa y mapa de código: `%s`.", filepath.Join(root, "AGENTS.md")),
 		fmt.Sprintf("- Entrypoint GUI: `%s`.", filepath.Join(root, "cmd", "compass-web", "main.go")),
-		fmt.Sprintf("- Puente Go↔UI: `%s`.", filepath.Join(root, "internal", "webui")),
+		fmt.Sprintf("- Puente Go/UI: `%s`.", filepath.Join(root, "internal", "webui")),
 		fmt.Sprintf("- Tareas por plataforma: `%s`.", filepath.Join(root, "internal", "tasks")),
 		"",
-		"Este bloque lo gestiona Compass; edítalo solo dentro de los marcadores.",
+		"Este bloque lo gestiona Compass; editalo solo dentro de los marcadores.",
 		end,
 	}, "\n")
 }

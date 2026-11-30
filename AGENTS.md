@@ -1349,8 +1349,7 @@ proyecto. Para que pueda encontrarlo sin preguntar:
 - En cualquier proyecto consumidor se puede ejecutar
   `compass-go.exe --task context-doc-install` (o pulsar **Contexto IA** en el pie
   del sidebar de la GUI). Eso inserta en su `AGENTS.md` un bloque delimitado por
-  `
-` con el puntero a
+  marcadores (`compass-go:begin` / `compass-go:end`) con el puntero a
   `COMPASS_HOME`, al entrypoint (`cmd/compass-web/main.go`), al puente
   (`internal/webui`), a las tareas (`internal/tasks`) y a este documento. Se puede
   quitar con `--task context-doc-uninstall`.
