@@ -41,11 +41,19 @@ Compression={#IfDef Compression}{#Compression}{#Else}lzma2{#EndIf}
 #else
   SolidCompression=yes
 #endif
-#ifndef NOHEADER
-  #ifdef AppIcon
-    SetupIconFile={#AppIcon}
-    UninstallDisplayIcon={app}\{#AppExe}
-  #endif
+; El.icono del propio Setup.exe y del desinstalador es siempre el de Compass.
+; dist.bat pasa /DAppIcon=payload\CompassGo.ico (ruta relativa a dist\).
+#ifdef AppIcon
+  SetupIconFile={#AppIcon}
+  UninstallDisplayIcon={app}\CompassGo.ico
+#endif
+; Imagenes del asistente generadas desde el mismo icono. Sin estas directivas
+; Inno 7 pinta su propia marca generica en la ventana de instalacion.
+#ifdef WizardImage
+  WizardImageFile={#WizardImage}
+#endif
+#ifdef WizardSmallImage
+  WizardSmallImageFile={#WizardSmallImage}
 #endif
 WizardStyle=modern
 LicenseFile=
@@ -64,6 +72,10 @@ Uninstallable=yes
 CreateUninstallRegKey=yes
 UpdateUninstallLogAppName=yes
 UninstallLogMode=append
+; Inno recuerda que tareas se marcaron la vez anterior: con eso, una
+; actualizacion puede mostrar "Crear acceso directo" desmarcado. Siempre se
+; parte de las tres marcadas.
+UsePreviousTasks=no
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -74,12 +86,18 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Source: "payload\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: CloseWhatsappHosts
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"; Comment: "Abrir {#AppName}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"; Tasks: desktopicon
+; El icono del acceso es el .ico de la marca, no el del exe: el binario puede
+; compilarse sin go-winres y entonces no tendria recursos embebidos.
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\CompassGo.ico"; Comment: "Abrir {#AppName}"; Tasks: startmenuicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\CompassGo.ico"; Tasks: desktopicon
 
 [Tasks]
+; Inno 7 no tiene un flag "checked": las tareas vienen marcadas por defecto.
+; UsePreviousTasks=no (en [Setup]) evita que recupere desmarcadas de una
+; instalacion anterior, y checkedonce se quitó porque desmarca al actualizar.
+; startmenuicon controla el acceso de [Icons]; taskbarpin corre en ssPostInstall.
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"
-Name: "startmenuicon"; Description: "Crear un acceso directo en el menú Inicio"; GroupDescription: "Accesos directos:"; Flags: checkedonce
+Name: "startmenuicon"; Description: "Crear un acceso directo en el menú Inicio"; GroupDescription: "Accesos directos:"
 Name: "taskbarpin"; Description: "Anclar a la barra de tareas (según versión de Windows)"; GroupDescription: "Accesos directos:"
 
 [Registry]

@@ -1400,12 +1400,30 @@ NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
   contextual (`--task context-menu-install`), acceso en Inicio/escritorio,
   anclaje best-effort a la barra y entrada de desinstalación. El desinstalador
   es `unins000.exe` (no `Uninstall.exe`).
-- Al generar un **instalador para un proyecto cualquiera**, reutilizar esta
-  misma plantilla como referencia: cambiar `AppName`, `AppExe`, `AppVer`,
-  `DefaultDirName` y el `Source` del payload. El patrón de secciones es:
-  `[Setup]` (identidad/compresión/icono), `[Files]` (payload recursivo),
-  `[Icons]` y `[Tasks]` (accesos), `[Registry]` (PATH + desinstalación),
-  `[Run]` (acciones post-instalación) y `[Code]` (helpers como `NeedsAddPath`).
+- **Las tres tareas de accesos directos (escritorio, menú Inicio y anclaje a la
+  barra) deben venir marcadas**: en Inno 7 las `[Tasks]` ya están marcadas por
+  defecto (no existe el flag `checked`), pero `UsePreviousTasks` recupera la
+  selección anterior y `checkedonce` las desmarca al actualizar. Por eso la
+  plantilla usa `UsePreviousTasks=no` y **ninguno** de esos flags.
+  `startmenuicon` debe estar enlazado al acceso de `[Icons]`; si no, marcarlo
+  no crea nada.
+- **El instalador siempre usa la marca de Compass**: `SetupIconFile` con
+  `payload\CompassGo.ico` para el `Setup.exe` y el desinstalador,
+  `IconFilename={app}\CompassGo.ico` en ambos accesos (independiente de que el
+  binario se compilara con `go-winres`), y `WizardImageFile` /
+  `WizardSmallImageFile` generados del mismo icono con
+  `packaging\make_wizard_images.ps1`. Sin esas directivas Inno 7 pinta su
+  icono y su cabecera genéricos.
+- Al generar un **instalador para un proyecto cualquiera** (Go puro, Go+Wails,
+  Flutter, Kotlin, Python, Tauri v2 o kit), reutilizar esta misma plantilla
+  como referencia: cambiar `AppName`, `AppExe`, `AppVer`, `DefaultDirName` y el
+  `Source` del payload, y **conservar las tres tareas marcadas y el icono de la
+  marca del proyecto** (en los proyectos derivados, sustituir `CompassGo.ico`
+  por el icono de ese proyecto). El patrón de secciones es: `[Setup]`
+  (identidad/compresión/icono/imágenes del asistente), `[Files]` (payload
+  recursivo), `[Icons]` y `[Tasks]` (accesos), `[Registry]` (PATH +
+  desinstalación), `[Run]` (acciones post-instalación) y `[Code]` (helpers como
+  `NeedsAddPath`).
 - Los proyectos que ya traen su propio instalador nativo (por ejemplo Go+Wails
   con WebView2) delegaban antes en NSIS: ahora también deben usar Inno Setup 7
   con esta plantilla adaptada. El flag `--portable` del release de Windows
@@ -1414,8 +1432,10 @@ NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
 - `install.bat` y `uninstall.bat` ya no mencionan NSIS: instalación silenciosa
   con `CompassGo-Setup.exe /S` y desinstalación con `unins000.exe /S`.
 
-> Nota histórica: los antiguos `packaging\installer.nsi`, `makensis` y
-> `dist\installer_header.bmp` quedaron obsoletos. No se regeneren.
+> Nota histórica: los antiguos `packaging\installer.nsi`, `makensis`,
+> `packaging\make_header.ps1` (cabecera NSIS de 150x57) y
+> `dist\installer_header.bmp` quedaron obsoletos. No se regeneren: las imágenes
+> del asistente Inno se generan con `packaging\make_wizard_images.ps1`.
 
 ### Cómo añadir el instalador sin tropezar (receta verificada)
 
@@ -1437,8 +1457,10 @@ fallos reales que aparecieron y su solución. Seguir este orden evita repetirlos
    - `RequestExecutionLevel user` → `PrivilegesRequired=lowest`.
    - `InstallDir "$LOCALAPPDATA\..."` → `DefaultDirName={localappdata}\...`.
    - `Icon`/`UninstallIcon` → `SetupIconFile` / `UninstallDisplayIcon`.
-   - `MUI_HEADERIMAGE_BITMAP` → no se usa: Inno 7 pinta su propia cabecera
-     (`WizardStyle=modern`).
+   - `MUI_HEADERIMAGE_BITMAP` → no se traslada tal cual: `WizardStyle=modern`
+     pinta el asistente, y la marca se pone con `WizardImageFile` (164x314) y
+     `WizardSmallImageFile` (55x55) generados desde el `.ico` con
+     `packaging\make_wizard_images.ps1`. Sin ellos Inno usa imágenes genéricas.
    - `WriteUninstaller` → Inno genera `unins000.exe` automáticamente; quitar
      esa línea y buscar `unins000.exe` en `uninstall.bat` (antes `Uninstall.exe`).
    - `Section ... SectionEnd` → `[Files]`, `[Icons]`, `[Tasks]`, `[Registry]`,
@@ -1452,7 +1474,18 @@ fallos reales que aparecieron y su solución. Seguir este orden evita repetirlos
    `/DAppIcon=payload\CompassGo.ico`, ejecutando ISCC desde `dist\` con `pushd`.
    Así los espacios de `D:\Mis Proyectos\Go + Wails v3\...` no molestan.
 
-4. **Errores de compilación que salieron y su arreglo exacto** (todos se
+4. **Dejar los accesos marcados y la marca puesta desde la plantilla.** No
+   inventar un flag `checked`: Inno 7 no lo tiene y la compilación falla con
+   `Parameter "Flags" includes an unknown flag`. Las `[Tasks]` vienen marcadas
+   por defecto; para que sigan marcadas en una actualización hay que poner
+   `UsePreviousTasks=no` en `[Setup]` y quitar `checkedonce`. En `[Icons]`, el
+   acceso de Inicio debe llevar `Tasks: startmenuicon` (si no, esa casilla no
+   hace nada) y ambos accesos deben usar `IconFilename={app}\CompassGo.ico`.
+   Pasar además `/DAppIcon=payload\CompassGo.ico` al compilador y generar las
+   dos imágenes del asistente con `make_wizard_images.ps1`. Esto es obligatorio
+   también en los instaladores de los demás proyectos que sigan esta plantilla.
+
+5. **Errores de compilación que salieron y su arreglo exacto** (todos se
    resolvieron; no reintroducirlos):
    - `Value of [Setup] section directive "Compression" is invalid` → se usó
      `zlib`; cambiar a `zip`.
@@ -1468,29 +1501,33 @@ fallos reales que aparecieron y su solución. Seguir este orden evita repetirlos
    - `Warning: [UninstallRun] entries without RunOnceId` → añadir
      `RunOnceId: "CompassGoContextMenuUninstall"`.
 
-5. **Error en tiempo de instalación `DeleteFile falló; código 5` sobre
+6. **Error en tiempo de instalación `DeleteFile falló; código 5` sobre
    `...\Kit-Whatsapp\host\whatsapp-host.exe`**: el sidecar seguía en uso por un
    motor de WhatsApp de otro proyecto. Arreglo: función Pascal `CloseWhatsappHosts`
    con `taskkill /f /im whatsapp-host.exe /t` y
    `BeforeInstall: CloseWhatsappHosts` en la entrada `[Files]`. Sin esto, Inno
    no puede reemplazar el `.exe`.
 
-6. **Error `Runtime error (at 0:0): Variant is null, cannot invoke` al anclar
+7. **Error `Runtime error (at 0:0): Variant is null, cannot invoke` al anclar
    a la barra**: `Shell.NameSpace(ExpandConstant('{commonprograms}'))` devuelve
    nulo cuando no hay carpeta común. Arreglo: usar `{group}` (menú Inicio del
    usuario), comprobar `VarIsNull`/`VarIsEmpty` antes de `InvokeVerb`, envolver
    todo en `try/except` y ejecutarlo solo en `ssPostInstall`. El anclaje es
    **best-effort**: nunca debe abortar la instalación.
 
-7. **Conservar el `.iss` temporal si falla.** `dist.bat` solo llama a
+8. **Conservar el `.iss` temporal si falla.** `dist.bat` solo llama a
    `call :clean_assets` después de comprobar `ISCC_RC==0`. Si falla, deja
    `dist\installer.iss` para poder leer el número de línea del error. Borrar el
    temporal solo en éxito.
 
-8. **Verificación mínima antes de darlo por bueno**:
+9. **Verificación mínima antes de darlo por bueno**:
    `dist.bat --fast` debe terminar con `Successful compile` y sin `Error`/`Warning`;
-   el único resto en `dist\` debe ser `CompassGo-Setup.exe`; luego
-   `install.bat` debe terminar con `EXIT 0` y sin `Runtime error`.
+   en el log de ISCC deben aparecer `Reading file (WizardImageFile)` y
+   `Reading file (WizardSmallImageFile)` con las rutas generadas (no vacías);
+   el único resto en `dist\` debe ser `CompassGo-Setup.exe`; al abrir el
+   asistente, las tres casillas de accesos deben estar marcadas y la marca
+   debe ser Compass; luego `install.bat` debe terminar con `EXIT 0` y sin
+   `Runtime error`.
 
 ## Desarrollo
 

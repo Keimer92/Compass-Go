@@ -217,25 +217,26 @@ REM  2. Generar el instalador autonomo en dist\
 REM ---------------------------------------------------------------
 echo [INFO] Preparando recursos del instalador...
 
-REM Cabecera grafica del asistente (150x57 BMP) a partir del icono de la app.
-if exist "dist\installer_header.bmp" del /f /q "dist\installer_header.bmp" >nul 2>nul
-set "HEADER_ICON=assets\icon\CompassGo.ico"
-if exist "packaging\make_header.ps1" (
-    powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "packaging\make_header.ps1" -Icon "%HEADER_ICON%" -Out "dist\installer_header.bmp" >nul 2>nul
+REM El icono de la marca es obligatorio: lo usan el Setup.exe, los accesos
+REM directos y las imagenes del asistente. Sin el, el instalador saldria con
+REM la marca generica de Inno Setup.
+if not exist "dist\payload\CompassGo.ico" (
+    echo [ERROR] Falta dist\payload\CompassGo.ico.
+    echo         No se puede generar el instalador sin el icono de Compass.
+    exit /b 1
 )
-if exist "dist\installer_header.bmp" (
-    echo [OK] Cabecera del asistente generada.
-) else (
-    echo [WARN] No se pudo generar la cabecera; se usara la cabecera estandar.
-)
+set "ICON_FLAG=/DAppIcon=payload\CompassGo.ico"
 
-REM Icono de marca para el asistente y el propio .exe del instalador.
-REM ISCC necesita la ruta completa (no relativa a dist\): se pasa absoluta.
-REM El icono se copia a dist\ y se pasa como ruta relativa desde alli (pushd),
-REM para que los espacios de la ruta del repo no rompan la linea de comandos.
-set "ICON_FLAG="
-if exist "dist\payload\CompassGo.ico" (
-    set "ICON_FLAG=/DAppIcon=payload\CompassGo.ico"
+REM Imagenes del asistente de Inno 7 (164x314 y 55x55) desde el mismo icono.
+set "WIZARD_FLAG="
+if exist "packaging\make_wizard_images.ps1" (
+    powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "packaging\make_wizard_images.ps1" -Icon "assets\icon\CompassGo.ico" -OutWizard "dist\installer_wizard.bmp" -OutSmall "dist\installer_small.bmp" >nul 2>nul
+)
+if exist "dist\installer_wizard.bmp" if exist "dist\installer_small.bmp" (
+    set "WIZARD_FLAG=/DWizardImage=installer_wizard.bmp /DWizardSmallImage=installer_small.bmp"
+    echo [OK] Imagenes del asistente generadas con el icono de Compass.
+) else (
+    echo [WARN] No se generaron las imagenes del asistente; Inno usara las suyas.
 )
 
 REM Versión del producto y modo rápido para el instalador.
@@ -274,7 +275,7 @@ if "%FAST%"=="1" set "COMP_FLAG=/DCompression=zip"
 
 echo [INFO] Generando dist\CompassGo-Setup.exe con Inno Setup 7...
 pushd "dist"
-"%ISCC%" %ICON_FLAG% %VER_FLAG% %FAST_DEF% %COMP_FLAG% installer.iss
+"%ISCC%" %ICON_FLAG% %WIZARD_FLAG% %VER_FLAG% %FAST_DEF% %COMP_FLAG% installer.iss
 set "ISCC_RC=%errorlevel%"
 popd
 if not "%ISCC_RC%"=="0" (
@@ -306,5 +307,6 @@ exit /b 0
 
 :clean_assets
 if exist "dist\installer.iss" del /f /q "dist\installer.iss" >nul 2>nul
-if exist "dist\installer_header.bmp" del /f /q "dist\installer_header.bmp" >nul 2>nul
+if exist "dist\installer_wizard.bmp" del /f /q "dist\installer_wizard.bmp" >nul 2>nul
+if exist "dist\installer_small.bmp" del /f /q "dist\installer_small.bmp" >nul 2>nul
 exit /b 0
