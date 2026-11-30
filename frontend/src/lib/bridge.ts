@@ -94,6 +94,10 @@ export interface Settings {
 export const getSettings = () => call<Settings>(M('GetSettings'))
 export const setSettings = (s: Settings) => call<void>(M('SetSettings'), s)
 
+// Bloque de contexto para agentes de IA (AGENTS.md del proyecto activo).
+export const contextDocInstall = () => call<string>(M('ContextDoc'), true)
+export const contextDocUninstall = () => call<string>(M('ContextDoc'), false)
+
 export interface SoundEventInfo {
   id: string
   label: string

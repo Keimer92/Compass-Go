@@ -10,6 +10,7 @@
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
     autoCommitStatusFor, setAutoCommitFor, openExternal,
+    contextDocInstall, contextDocUninstall,
   } from './lib/bridge'
   import { notifyRepoChanged } from './lib/repoChanged'
   import { svg } from './lib/icons'
@@ -1289,6 +1290,9 @@
       </button>
       <button class="theme-btn" onclick={() => (kitD1Open = true)}>
         <span>◫</span><span class="theme-btn-text">Kit D1</span>
+      </button>
+      <button class="theme-btn" onclick={installContextDoc} title="Añade a AGENTS.md el bloque que dice a los agentes de IA dónde está Compass Go">
+        <span>◇</span><span class="theme-btn-text">Contexto IA</span>
       </button>
     </div>
   </aside>
