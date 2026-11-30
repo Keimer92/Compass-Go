@@ -1417,6 +1417,81 @@ NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
 > Nota histórica: los antiguos `packaging\installer.nsi`, `makensis` y
 > `dist\installer_header.bmp` quedaron obsoletos. No se regeneren.
 
+### Cómo añadir el instalador sin tropezar (receta verificada)
+
+Esta es la forma correcta de hacer el cambio de NSIS a Inno Setup 7, con los
+fallos reales que aparecieron y su solución. Seguir este orden evita repetirlos.
+
+1. **Detectar el compilador antes de escribir nada.** Buscar `ISCC.exe` en
+   `%ProgramFiles%\Inno Setup 7\` y, si falta, en `%ProgramFiles(x86)%\Inno
+   Setup 7\`. Confirmar con `ISCC.exe` sin argumentos (imprime la versión). En
+   este equipo quedó en `C:\Program Files\Inno Setup 7\ISCC.exe`.
+
+2. **Escribir la plantilla `.iss` con la sintaxis de Inno 7**, no trasladar la
+   de NSIS literalmente. Traducción de directivas que cambian:
+   - `SetCompressor zlib` (NSIS) → **no existe en Inno 7**. Modo rápido =
+     `Compression=zip` + `SolidCompression=no`; distribución = `lzma2` +
+     `SolidCompression=yes`. `dist.bat --fast` define `/DFAST` y la plantilla
+     usa `#ifdef FAST` para elegir.
+   - `OutFile` → `OutputBaseFilename` + `OutputDir`.
+   - `RequestExecutionLevel user` → `PrivilegesRequired=lowest`.
+   - `InstallDir "$LOCALAPPDATA\..."` → `DefaultDirName={localappdata}\...`.
+   - `Icon`/`UninstallIcon` → `SetupIconFile` / `UninstallDisplayIcon`.
+   - `MUI_HEADERIMAGE_BITMAP` → no se usa: Inno 7 pinta su propia cabecera
+     (`WizardStyle=modern`).
+   - `WriteUninstaller` → Inno genera `unins000.exe` automáticamente; quitar
+     esa línea y buscar `unins000.exe` en `uninstall.bat` (antes `Uninstall.exe`).
+   - `Section ... SectionEnd` → `[Files]`, `[Icons]`, `[Tasks]`, `[Registry]`,
+     `[Run]`, `[UninstallRun]`, `[Code]`.
+   - `ExecWait` de NSIS → `Exec(...)` en Pascal Script.
+
+3. **Pasar defines a ISCC con `/DNombre=valor`**, igual que `/D` de NSIS. Pero
+   **no entrecomillar el valor con espacios**: `cmd.exe` parte la línea y
+   aparece `You may not specify more than one script filename`. En su lugar,
+   copiar el icono a `dist\payload\CompassGo.ico` y pasar la ruta **relativa**
+   `/DAppIcon=payload\CompassGo.ico`, ejecutando ISCC desde `dist\` con `pushd`.
+   Así los espacios de `D:\Mis Proyectos\Go + Wails v3\...` no molestan.
+
+4. **Errores de compilación que salieron y su arreglo exacto** (todos se
+   resolvieron; no reintroducirlos):
+   - `Value of [Setup] section directive "Compression" is invalid` → se usó
+     `zlib`; cambiar a `zip`.
+   - `Parameter "Flags" includes an unknown flag` en `[Registry]` → quitar
+     `uninsdeletevalueifempty`.
+   - `Parameter "Flags" includes an unknown flag` en `[Files]` → quitar
+     `replaceexisting` (Inno sobrescribe por defecto).
+   - `Column 36` en `Exec(...)` → `WorkingDir` no admite `''`; pasar
+     `ExpandConstant('{tmp}')`.
+   - `Column 64/70` → `SW_HIDE` no es constante usable ahí; pasar `0`. Además
+     `ewWaitUntilTerminated` exige una variable `Integer` como último parámetro
+     (`ExitCode: Integer; Exec(..., ewWaitUntilTerminated, ExitCode)`).
+   - `Warning: [UninstallRun] entries without RunOnceId` → añadir
+     `RunOnceId: "CompassGoContextMenuUninstall"`.
+
+5. **Error en tiempo de instalación `DeleteFile falló; código 5` sobre
+   `...\Kit-Whatsapp\host\whatsapp-host.exe`**: el sidecar seguía en uso por un
+   motor de WhatsApp de otro proyecto. Arreglo: función Pascal `CloseWhatsappHosts`
+   con `taskkill /f /im whatsapp-host.exe /t` y
+   `BeforeInstall: CloseWhatsappHosts` en la entrada `[Files]`. Sin esto, Inno
+   no puede reemplazar el `.exe`.
+
+6. **Error `Runtime error (at 0:0): Variant is null, cannot invoke` al anclar
+   a la barra**: `Shell.NameSpace(ExpandConstant('{commonprograms}'))` devuelve
+   nulo cuando no hay carpeta común. Arreglo: usar `{group}` (menú Inicio del
+   usuario), comprobar `VarIsNull`/`VarIsEmpty` antes de `InvokeVerb`, envolver
+   todo en `try/except` y ejecutarlo solo en `ssPostInstall`. El anclaje es
+   **best-effort**: nunca debe abortar la instalación.
+
+7. **Conservar el `.iss` temporal si falla.** `dist.bat` solo llama a
+   `call :clean_assets` después de comprobar `ISCC_RC==0`. Si falla, deja
+   `dist\installer.iss` para poder leer el número de línea del error. Borrar el
+   temporal solo en éxito.
+
+8. **Verificación mínima antes de darlo por bueno**:
+   `dist.bat --fast` debe terminar con `Successful compile` y sin `Error`/`Warning`;
+   el único resto en `dist\` debe ser `CompassGo-Setup.exe`; luego
+   `install.bat` debe terminar con `EXIT 0` y sin `Runtime error`.
+
 ## Desarrollo
 
 ```bat
