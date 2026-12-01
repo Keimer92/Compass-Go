@@ -150,7 +150,7 @@ func portableEnabled() bool { return includePortable }
 
 // dropPortable quita el portable de la lista de artefactos y lo borra del disco.
 // Si es el unico artefacto se conserva: quedarse sin nada seria peor que
-// ignorar el toggle (p. ej. NSIS no disponible y solo se pudo compilar el exe).
+// ignorar el toggle (p. ej. ISCC no disponible y solo se pudo compilar el exe).
 func dropPortable(artifacts []string, portable string) []string {
 	if portable == "" || len(artifacts) < 2 {
 		return artifacts

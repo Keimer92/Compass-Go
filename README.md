@@ -11,7 +11,7 @@ ventana, terminal embebida, control de Git, builds y releases, y los motores
 compartidos del ecosistema (**WhatsApp** y **Cloudflare D1**).
 
 Es el port a Go de Compass (originalmente en Rust), construido con
-**Wails v3 + Svelte 5** y distribuido como un instalador NSIS autónomo.
+**Wails v3 + Svelte 5** y distribuido como un instalador Inno Setup 7 autónomo.
 
 ---
 
@@ -50,7 +50,7 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 | Kotlin Multiplatform | `gradlew.bat` + `settings.gradle.kts` | APK / AAB, signing |
 | Go + Wails v3 | `go.mod` con `wailsapp/wails` + Taskfile / `build/config.yml` | Windows (x64/x86), Android |
 | Tauri v2 | `src-tauri/tauri.conf.json` + `src-tauri/Cargo.toml` | dev, build + instaladores MSI/NSIS |
-| Go puro | `go.mod` | Windows, instalador NSIS |
+| Go puro | `go.mod` | Windows, instalador Inno Setup 7 |
 | Python | `pyproject.toml` con `[project]` o `[tool.poetry]` | tareas y terminal |
 | Core kits | `engine.js`+`bundle.mjs`, o `go/syncengine`+`worker/template` | tareas genéricas |
 
@@ -106,7 +106,7 @@ agentes y desarrolladores está en [`AGENTS.md`](AGENTS.md).
 | **Go 1.26+** | compilar (declarado en `go.mod`) |
 | **Node 20+** | exigido por el motor de WhatsApp (Baileys) y los scripts del Kit D1 |
 | **PowerShell** | menú contextual y varias tareas |
-| **NSIS** *(para empaquetar)* | generar `CompassGo-Setup.exe` |
+| **Inno Setup 7** *(para empaquetar)* | generar `CompassGo-Setup.exe` con `ISCC.exe` |
 | **go-winres** *(opcional)* | embeber icono, versión y manifest en el `.exe` |
 
 ### Compilar e instalar en tu máquina
@@ -198,7 +198,7 @@ Compass Go UX/
 │  └─ theme/ settings/ sound/ workspace/ ...   servicios transversales
 ├─ Kit-Whatsapp/           motor de WhatsApp canónico + bundles
 ├─ Kit-D1/                 stack D1 (Go + protocolo + Worker) [git subtree]
-├─ assets/ packaging/      iconos y plantilla del instalador NSIS
+├─ assets/ packaging/      iconos y plantilla del instalador Inno 7
 ├─ dev.bat / dist.bat / install.bat / uninstall.bat
 └─ AGENTS.md               guía técnica completa y convenciones
 ```

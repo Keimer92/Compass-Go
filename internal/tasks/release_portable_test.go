@@ -27,7 +27,7 @@ func TestDropPortableRemovesExeAndKeepsInstaller(t *testing.T) {
 	}
 }
 
-// TestDropPortableKeepsOnlyArtifact: si no hay instalador (NSIS fallo) el exe
+// TestDropPortableKeepsOnlyArtifact: si no hay instalador (ISCC fallo) el exe
 // se conserva: quedarse sin nada seria peor que ignorar el toggle.
 func TestDropPortableKeepsOnlyArtifact(t *testing.T) {
 	dir := t.TempDir()

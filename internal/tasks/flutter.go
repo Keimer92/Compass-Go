@@ -264,8 +264,8 @@ func FlutterBuildPortable(ctx *project.ProjectContext) error {
 	return nil
 }
 
-// FlutterBuildInstaller compila el release y genera un Setup NSIS con la
-// carpeta completa dentro.
+// FlutterBuildInstaller compila el release y genera un Setup Inno Setup 7 con
+// la carpeta completa dentro.
 func FlutterBuildInstaller(ctx *project.ProjectContext) error {
 	releaseDir, err := flutterBuildRelease(ctx)
 	if err != nil {
