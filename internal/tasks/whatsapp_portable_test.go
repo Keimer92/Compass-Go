@@ -22,13 +22,25 @@ func TestRenderAppInstallerScriptWhatsappMarkers(t *testing.T) {
 		reg  = "Demo"
 	)
 
-	// Sin kit: los marcadores desaparecen y no se mete nada del motor.
-	plain := renderAppInstallerScript(app, ver, exe, icon, out, reg, nil)
-	if strings.Contains(plain, "@WHATSAPP_") {
-		t.Fatal("quedaron marcadores de WhatsApp sin sustituir")
+	// Sin kit: no se mete nada del motor y la plantilla Inno queda completa.
+	plain := renderAppInstallerScript(app, ver, exe, icon, out, reg, "", "", nil)
+	for _, marker := range []string{"@APPNAME@", "@APPEXE@", "@APPVER@", "@OUTFILEBASE@", "@OUTFILEDIR@", "@REGKEY@", "@PAYLOAD_FILES@", "@PAYLOAD_UNINSTALL@", "@STARTMENU_ICON@", "@DESKTOP_ICON@"} {
+		if strings.Contains(plain, marker) {
+			t.Fatalf("quedo el marcador %s sin sustituir", marker)
+		}
 	}
-	if strings.Contains(plain, "File /r") || strings.Contains(plain, `resources\node.exe`) {
+	if strings.Contains(plain, "whatsapp-engine-bundle") || strings.Contains(plain, `resources\node.exe`) {
 		t.Fatal("el instalador sin kit incluyo archivos del motor")
+	}
+	for _, want := range []string{
+		"AppName=Demo", "AppVersion=1.2.3", "UsePreviousTasks=no",
+		`Source: "C:\apps\Demo\Demo.exe"`, `Name: "desktopicon"`,
+		`Name: "startmenuicon"`, `Name: "taskbarpin"`,
+		`Filename: "{app}\Demo.exe"; Description: "Ejecutar Demo ahora"`,
+	} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("falta en el .iss: %s", want)
+		}
 	}
 
 	// Con kit: se incluyen node.exe, el bundle y su borrado al desinstalar.
@@ -36,32 +48,28 @@ func TestRenderAppInstallerScriptWhatsappMarkers(t *testing.T) {
 		NodeExe:   `C:\kit\node.exe`,
 		BundleDir: `C:\kit\whatsapp-engine-bundle`,
 	}
-	withKit := renderAppInstallerScript(app, ver, exe, icon, out, reg, wa)
+	withKit := renderAppInstallerScript(app, ver, exe, icon, out, reg, "", "", wa)
 	for _, want := range []string{
-		`SetOutPath "$INSTDIR\resources"`,
-		`File "C:\kit\node.exe"`,
-		`File /r "C:\kit\whatsapp-engine-bundle\*.*"`,
-		`Delete "$INSTDIR\resources\node.exe"`,
-		`RMDir /r "$INSTDIR\resources\whatsapp-engine-bundle"`,
+		`Source: "C:\kit\node.exe"; DestDir: "{app}\resources"; DestName: "node.exe"`,
+		`Source: "C:\kit\whatsapp-engine-bundle\*"; DestDir: "{app}\resources\whatsapp-engine-bundle"`,
+		`Type: files; Name: "{app}\resources\node.exe"`,
+		`Type: filesandordirs; Name: "{app}\resources\whatsapp-engine-bundle"`,
 	} {
 		if !strings.Contains(withKit, want) {
-			t.Errorf("falta en el NSIS: %s", want)
+			t.Errorf("falta en el .iss: %s", want)
 		}
-	}
-	if strings.Contains(withKit, "@WHATSAPP_") {
-		t.Fatal("quedaron marcadores de WhatsApp sin sustituir")
 	}
 
 	// Con bundle pero sin sidecar: el bundle viaja y no se referencia node.exe.
 	bundleOnly := &whatsappInstallerPayload{BundleDir: `C:\kit\whatsapp-engine-bundle`}
-	noNode := renderAppInstallerScript(app, ver, exe, icon, out, reg, bundleOnly)
-	if !strings.Contains(noNode, `File /r "C:\kit\whatsapp-engine-bundle\*.*"`) {
-		t.Error("falta el bundle en el NSIS sin node.exe")
+	noNode := renderAppInstallerScript(app, ver, exe, icon, out, reg, "", "", bundleOnly)
+	if !strings.Contains(noNode, `Source: "C:\kit\whatsapp-engine-bundle\*"`) {
+		t.Error("falta el bundle en el .iss sin node.exe")
 	}
-	if strings.Contains(noNode, `File "C:\kit\node.exe"`) {
+	if strings.Contains(noNode, `Source: "C:\kit\node.exe"`) {
 		t.Error("se incluyo node.exe aunque no existe")
 	}
-	if !strings.Contains(noNode, `Delete "$INSTDIR\resources\node.exe"`) {
+	if !strings.Contains(noNode, `Type: files; Name: "{app}\resources\node.exe"`) {
 		t.Error("el desinstalador deberia limpiar un node.exe de versiones anteriores")
 	}
 }

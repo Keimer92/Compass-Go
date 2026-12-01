@@ -160,22 +160,41 @@ func TestFileHashEstable(t *testing.T) {
 }
 
 func TestFolderInstallerTemplateSinMarcadores(t *testing.T) {
-	replacer := strings.NewReplacer(
-		"@APPNAME@", nsisValue("Mi App"),
-		"@APPEXE@", nsisValue("mi.exe"),
-		"@APPVER@", nsisValue("1.2.3"),
-		"@APPICON@", nsisValue("C:/icono.ico"),
-		"@PAYLOADDIR@", nsisValue("C:/release"),
-		"@OUTFILE@", nsisValue("C:/bin/Setup.exe"),
-		"@REGKEY@", nsisValue("Mi_App"),
-	)
-	result := replacer.Replace(folderInstallerTemplate)
-	if strings.Contains(result, "@") && strings.Contains(result, "@APP") {
-		t.Error("quedaron marcadores @APP... sin sustituir")
+	result := renderFolderInstallerScript("C:/release", "mi.exe", "Mi App", "1.2.3", "C:/bin/Setup.exe", "Mi_App", "C:/icono.ico", "", "")
+	for _, marker := range []string{"@APPNAME@", "@APPEXE@", "@APPVER@", "@APPVERNUM@", "@OUTFILEBASE@", "@OUTFILEDIR@", "@REGKEY@", "@SETUPICON@", "@UNINSTICON@", "@WIZARDIMAGES@", "@PAYLOAD_FILES@", "@PAYLOAD_UNINSTALL@", "@STARTMENU_ICON@", "@DESKTOP_ICON@"} {
+		if strings.Contains(result, marker) {
+			t.Errorf("quedo el marcador %s sin sustituir", marker)
+		}
 	}
-	for _, needle := range []string{`Name "Mi App"`, `mi.exe`, `1.2.3`, `C:/release\*.*`, `C:/bin/Setup.exe`} {
+	for _, needle := range []string{
+		`AppName=Mi App`, `AppVersion=1.2.3`, `mi.exe`,
+		`Source: "` + filepath.Join("C:/release", "*") + `"`, `OutputBaseFilename=Setup`, `OutputDir=` + filepath.Dir("C:/bin/Setup.exe"),
+		`SetupIconFile=C:/icono.ico`, `UninstallDisplayIcon={app}\app.ico`,
+		`BeforeInstall: CloseWhatsappHosts`, `Type: filesandordirs; Name: "{app}"`,
+		`UsePreviousTasks=no`,
+	} {
 		if !strings.Contains(result, needle) {
 			t.Errorf("falta %q en el script generado", needle)
+		}
+	}
+}
+
+func TestInnoValueEscapaComillas(t *testing.T) {
+	if got, want := innoValue(`C:\Apps\Mi "App"`), `C:\Apps\Mi ""App""`; got != want {
+		t.Errorf("innoValue = %q, esperaba %q", got, want)
+	}
+}
+
+func TestInnoNumericVersion(t *testing.T) {
+	cases := map[string]string{
+		"1.2.3":       "1.2.3.0",
+		"1.2":         "1.2.0.0",
+		"2.0.1-beta":  "2.0.1.0",
+		"v3.4.5+meta": "0.4.5.0",
+	}
+	for in, want := range cases {
+		if got := innoNumericVersion(in); got != want {
+			t.Errorf("innoNumericVersion(%q) = %q, esperaba %q", in, got, want)
 		}
 	}
 }

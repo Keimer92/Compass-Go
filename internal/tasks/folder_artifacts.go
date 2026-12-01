@@ -21,9 +21,6 @@ import (
 //go:embed assets/portable-launcher.go.txt
 var folderPortableLauncher string
 
-//go:embed assets/app-folder-installer.nsi
-var folderInstallerTemplate string
-
 // hostArchLabel devuelve la etiqueta de arquitectura del equipo, la unica que
 // puede compilar Flutter para escritorio (no acepta --target-platform).
 func HostArchLabel() string {
@@ -193,8 +190,24 @@ func buildFolderPortable(ctx *project.ProjectContext, releaseDir, exeName, appNa
 	return outPath, nil
 }
 
-// buildFolderInstaller genera un Setup NSIS que empaqueta la carpeta del
-// release completa (exe + DLLs + data/ + motor de WhatsApp).
+// renderFolderInstallerScript genera el .iss del instalador que empaqueta la
+// carpeta de release completa (exe + DLLs + data/ + motor de WhatsApp).
+func renderFolderInstallerScript(releaseDir, exeName, appName, version, outFile, regKey, iconPath, wizard, small string) string {
+	files := ""
+	if iconPath != "" {
+		files += `Source: "` + innoValue(iconPath) + `"; DestDir: "{app}"; DestName: "app.ico"; Flags: ignoreversion` + "\n"
+	}
+	files += `Source: "` + innoValue(filepath.Join(releaseDir, "*")) + `"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; BeforeInstall: CloseWhatsappHosts` + "\n"
+	uninstall := `Type: filesandordirs; Name: "{app}"` + "\n"
+	return renderInnoScript(innoScriptOptions{
+		appName: appName, version: version, exeName: exeName,
+		outFile: outFile, regKey: regKey, iconPath: iconPath,
+		wizard: wizard, small: small, files: files, uninstall: uninstall,
+	})
+}
+
+// buildFolderInstaller genera un Setup de Inno Setup 7 que empaqueta la
+// carpeta del release completa (exe + DLLs + data/ + motor de WhatsApp).
 func buildFolderInstaller(ctx *project.ProjectContext, releaseDir, exeName, appName, version string) (string, error) {
 	if !dirExists(releaseDir) {
 		return "", fmt.Errorf("no se encontro la carpeta del release: %s", releaseDir)
@@ -209,9 +222,9 @@ func buildFolderInstaller(ctx *project.ProjectContext, releaseDir, exeName, appN
 	if regKey == "" {
 		regKey = "App"
 	}
-	makensis := locateMakensis()
-	if makensis == "" {
-		return "", fmt.Errorf("NSIS (`makensis`) no encontrado; instala NSIS para generar el instalador")
+	iscc := locateISCC()
+	if iscc == "" {
+		return "", fmt.Errorf("Inno Setup 7 (`ISCC.exe`) no encontrado; instala Inno Setup 7 para generar el instalador")
 	}
 
 	outDir := filepath.Join(ctx.ScriptDir, "bin")
@@ -219,42 +232,26 @@ func buildFolderInstaller(ctx *project.ProjectContext, releaseDir, exeName, appN
 		return "", err
 	}
 	outFile := filepath.Join(outDir, artifactBase(appName, version, HostArchLabel())+" Setup.exe")
+	iconPath := validIcon(findProjectIcon(ctx))
 
-	script := strings.NewReplacer(
-		"@APPNAME@", nsisValue(appName),
-		"@APPEXE@", nsisValue(exeName),
-		"@APPVER@", nsisValue(version),
-		"@APPICON@", nsisValue(findProjectIcon(ctx)),
-		"@PAYLOADDIR@", nsisValue(releaseDir),
-		"@OUTFILE@", nsisValue(outFile),
-		"@REGKEY@", nsisValue(regKey),
-	).Replace(folderInstallerTemplate)
-
-	tmp, err := os.CreateTemp("", "compass-folder-*.nsi")
+	tmp, err := os.MkdirTemp("", "compass-inno-folder-*")
 	if err != nil {
 		return "", err
 	}
-	scriptPath := tmp.Name()
-	defer os.Remove(scriptPath)
-	if _, err := tmp.WriteString(script); err != nil {
-		_ = tmp.Close()
-		return "", err
-	}
-	if err := tmp.Close(); err != nil {
+	defer os.RemoveAll(tmp)
+	wizard, small := prepareWizardImages(iconPath, appName, tmp)
+	script := renderFolderInstallerScript(releaseDir, exeName, appName, version, outFile, regKey, iconPath, wizard, small)
+	scriptPath := filepath.Join(tmp, "app.iss")
+	if err := os.WriteFile(scriptPath, []byte(script), 0o644); err != nil {
 		return "", err
 	}
 
-	env := map[string]string{}
-	if makensis != "makensis" {
-		env = nsisEnv(filepath.Dir(makensis))
-	}
 	fmt.Printf("\n[INFO] Generando instalador: %s\n", filepath.Base(outFile))
-	ok, err := shell.RunProgram(makensis, []string{"/V2", scriptPath}, filepath.Dir(scriptPath), env)
-	if err != nil {
+	if err := runInnoCompiler(iscc, scriptPath, tmp); err != nil {
 		return "", err
 	}
-	if !ok || !fileExists(outFile) {
-		return "", fmt.Errorf("makensis no pudo generar el instalador de %s", appName)
+	if !fileExists(outFile) {
+		return "", fmt.Errorf("ISCC no pudo generar el instalador de %s", appName)
 	}
 	fmt.Printf("[OK] Instalador generado: %s\n", outFile)
 	return outFile, nil

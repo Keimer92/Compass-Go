@@ -17,7 +17,7 @@ frontend. También registra en Windows el **menú contextual Compass**, la acci�
 **`.gitignore`** y la cascada **Vibe Coding**.
 
 El producto se distribuye como `compass-go.exe` (construido desde
-`cmd/compass-web`) y con un instalador NSIS autónomo
+`cmd/compass-web`) y con un instalador Inno Setup 7 autónomo
 (`dist/CompassGo-Setup.exe`).
 
 ## Requisitos
@@ -28,7 +28,7 @@ El producto se distribuye como `compass-go.exe` (construido desde
 | **Windows** | toda la shell/registro/ConPTY es específica de Windows | — |
 | **PowerShell** | menú contextual y varias tareas lo invocan | viene con Windows |
 | **go-winres** *(opcional)* | embeber icono + versión + manifest en el `.exe` | `go install github.com/tc-hib/go-winres@latest` |
-| **NSIS** (necesario para `install.bat` / `dist.bat`) | empaquetar el instalador `CompassGo-Setup.exe` | https://nsis.sourceforge.io/ |
+| **Inno Setup 7** (necesario para `install.bat` / `dist.bat` y los instaladores generados) | empaquetar con `ISCC.exe` | https://jrsoftware.org/isinfo.php |
 
 Si `go-winres` no está instalado, `install.bat` / `dist.bat` compilan igualmente
 pero **sin** los recursos de Windows embebidos (el icono del `.exe` será el
@@ -50,7 +50,8 @@ Compass Go/
 │  ├─ menu/                   # modelo de las cards (MenuItem, Label, Icon, Section, SubItem)
 │  ├─ container/              # contenedor ConPTY: sesión, scrollback, parser vt10x
 │  ├─ tasks/                  # ejecutores por plataforma + menús contextuales Windows + global tasks
-│  │  └─ assets/              # plantillas PowerShell (env-backup, instaladores)
+│  │  ├─ assets/              # plantillas de instalador (.iss) y PowerShell del asistente
+│  │  └─ inno.go              # ISCC, iconos, imágenes del asistente y render compartido
 │  ├─ theme/                  # 20 temas + persistencia
 │  ├─ settings/               # opciones globales persistidas (settings.json)
 │  ├─ sound/                  # aviso sonoro de fin de build (Beep de kernel32)
@@ -62,10 +63,10 @@ Compass Go/
 │  ├─ console/                # Ctrl-C handler y bloqueo de cierre (Windows)
 │  ├─ prompts/  ui/           # prompts y helpers de UI
 ├─ assets/icon/               # CompassGo.ico, VibeCoding.ico, Git.ico (mismos nombres, contenido reemplazable)
-├─ packaging/                 # plantilla del instalador NSIS + generador de cabecera
-│  ├─ installer.nsi           #   asistente MUI2 (icono, componentes, ejecutar al final)
+├─ packaging/                 # plantilla del instalador Inno 7 + generadores de iconos
+│  ├─ installer.iss           #   asistente Inno 7 (icono, tres tareas, ejecutar al final)
 │  ├─ make_icons.ps1          #   convierte un .png en .ico multi-tamano (16..256)
-│  └─ make_header.ps1         #   cabecera 150x57 BMP a partir de assets/icon/CompassGo.ico
+│  └─ make_wizard_images.ps1  #   imágenes del asistente 164x314 y 55x55 desde el .ico
 ├─ dist/                      # GENERADO por dist.bat (payload/ + CompassGo-Setup.exe); desechable
 ├─ dev.bat                    # Vite en 2º plano (HMR de UI) + dev-run.ps1 (Go)
 ├─ dev-run.ps1                # compila/arranca el backend y reinicia al guardar Go (R/Q)
@@ -100,8 +101,8 @@ desinstala.
 ### 1. `install.bat` — compilar + instalar (tipo: *install*)
 
 Llama a `dist.bat --fast` (compila con `go-winres` + `go build` y genera
-`dist\CompassGo-Setup.exe` con compresión zlib) y después ejecuta ese Setup con
-`/S` para que el instalador NSIS haga la instalación real: binario, iconos,
+`dist\CompassGo-Setup.exe` con compresión `zip` sin solid) y después ejecuta ese
+Setup con `/S` para que el instalador Inno haga la instalación real: binario, iconos,
 corekits, PATH del usuario, menú contextual, accesos directos y (best-effort)
 anclaje a la barra de tareas. Al terminar, `install.bat` define
 `COMPASS_WHATSAPP_ENGINE` y configura **Vibe Coding** la primera vez.
@@ -118,15 +119,16 @@ install.bat --with-node  # vuelve a empaquetar node.exe (sidecar)
   ni las CLIs abiertas dentro de Compass. La comprobación se hace dos veces (al
   empezar y justo antes de instalar, porque `dist.bat` tarda minutos y puedes
   abrir Compass mientras compila).
-- **Purga los kits antes de instalar**: `packaging\installer.nsi` hace
-  `RMDir /r` de `$INSTDIR\Kit-D1` y `$INSTDIR\Kit-Whatsapp` justo antes de
-  `File /r "payload\*"`. NSIS sobrescribe pero no borra, así que sin esta purga
-  los archivos retirados del repo quedarían para siempre en la instalación.
+- **Purga los kits antes de instalar**: `packaging\installer.iss` declara
+  `[InstallDelete]`/`[UninstallDelete]` con `filesandordirs` sobre
+  `{app}\Kit-D1` y `{app}\Kit-Whatsapp`. Inno sobrescribe pero no borra lo que
+  ya no viene en el payload, así que sin esta purga los archivos retirados del
+  repo quedarían para siempre en la instalación.
 - Al terminar hace `pause` para que el resumen quede a la vista.
 - Borra el `dist\CompassGo-Setup.exe` anterior antes de compilar: si el
   empaquetado falla, no se instala un Setup viejo.
-- **Requiere NSIS** (si falta, `install.bat` aborta y sugiere
-  `winget install NSIS.NSIS`).
+- **Requiere Inno Setup 7** (si falta `ISCC.exe`, `install.bat` aborta; se
+  instala desde https://jrsoftware.org/isinfo.php).
 - En modo silencioso no se ejecuta la app al terminar y el anclaje a la barra
   de tareas suele quedar bloqueado por Windows; ancla a mano desde el menú
   Inicio.
@@ -147,13 +149,13 @@ install.bat --with-node  # vuelve a empaquetar node.exe (sidecar)
 ### 2. `dist.bat` — generar el instalador en `dist\` (tipo: *package*)
 
 Compila a `dist\payload\compass-go.exe` (con iconos), copia la plantilla
-`packaging\installer.nsi` a `dist\installer.nsi` y genera la cabecera del
-asistente en `dist\installer_header.bmp`; con NSIS instalado produce el
-instalador autónomo `dist\CompassGo-Setup.exe`. `dist\` es solo un área de
-trabajo temporal: al terminar `makensis` se borran el `.nsi`, el `.bmp` y
-`payload\`, de modo que `dist\` queda **únicamente** con
-`CompassGo-Setup.exe` (el instalador lo lleva todo dentro). Con
-`--no-installer` sí se conserva `dist\payload` (es el único artefacto).
+`packaging\installer.iss` a `dist\installer.iss`, genera las imágenes del
+asistente con `packaging\make_wizard_images.ps1` y compila con `ISCC.exe` para
+producir `dist\CompassGo-Setup.exe`. `dist\` es solo un área de trabajo
+temporal: al terminar ISCC se borran el `.iss`, los `.bmp` y `payload\`, de modo
+que `dist\` queda **únicamente** con `CompassGo-Setup.exe` (el instalador lo
+lleva todo dentro). Con `--no-installer` sí se conserva `dist\payload` (es el
+único artefacto).
 
 Al copiar `Kit-Whatsapp/` al payload se excluyen los artefactos de build del motor
 (`node_modules`, `out`, `examples`) y, **por defecto, también `node.exe`**: el
@@ -169,42 +171,45 @@ Node en el PATH, `dist.bat` avisa y deja el payload sin sidecar.
 En ambos modos los proyectos consumidores resuelven Node en cascada —sidecar si
 existe → `node` del PATH— y exigen **Node >= 20** (lo impone Baileys).
 
-El asistente usa Modern UI 2 con la marca de Compass Go (icono y cabecera,
-como el instalador de Firefox) y ofrece, además de la instalación base, acceso
-directo en el menú Inicio, acceso en el escritorio, anclaje a la barra de
-tareas (best-effort: Windows 10 1903+ puede bloquearlo y se avisa al usuario)
-y la casilla **Ejecutar Compass Go** al terminar.
+El asistente usa Inno Setup 7 (`WizardStyle=modern`) con la marca de Compass Go
+(icono del Setup, del desinstalador y de ambos accesos, más imágenes del
+asistente generadas del mismo `.ico`) y ofrece, además de la instalación base,
+tres tareas **marcadas por defecto**: acceso en el menú Inicio, acceso en el
+escritorio y anclaje a la barra de tareas (best-effort: Windows 10 1903+ puede
+bloquearlo), además de la casilla **Ejecutar Compass Go** al terminar.
 
 ```bat
 dist.bat                 # compila + genera dist\CompassGo-Setup.exe (LZMA, sin node.exe)
-dist.bat --fast          # compresión zlib: instalador mayor pero mucho más rápido
-dist.bat --no-installer  # solo prepara dist\payload (sin NSIS)
+dist.bat --fast          # compresión zip sin solid: instalador mayor pero mucho más rápido
+dist.bat --no-installer  # solo prepara dist\payload (sin Inno)
 dist.bat --with-node     # incluye node.exe (sidecar) en el payload
 ```
 
-- `--fast` (zlib) tarda ~40 s y produce ~57 MB; sin él, LZMA sólido tarda
-  ~3 min y produce ~38 MB. `install.bat` usa siempre `--fast`; para distribuir,
-  compila sin el flag.
+- `--fast` (`zip` sin solid) tarda ~40 s y produce ~57 MB; sin él, `lzma2` sólido
+  tarda ~3 min y produce ~38 MB. `install.bat` usa siempre `--fast`; para
+  distribuir, compila sin el flag.
 - El anclaje a la barra de tareas se intenta con
   `Shell.Application.InvokeVerb` desde PowerShell, no con `ExecShell`: si
   Windows no expone el verbo, `ExecShell` cae en el verbo `open` y abriría la
   app durante la instalación.
 
-- Si falta NSIS, avisa y deja `dist\payload` listo (no es un error para
+- Si falta Inno Setup 7, avisa y deja `dist\payload` listo (no es un error para
   `dist.bat`; `install.bat` sí aborta en ese caso).
-- Si `makensis` falla, `dist.bat` termina con código 1.
-- Para recompilar el instalador a mano hay que regenerar los temporales:
-  `powershell -File packaging\make_header.ps1 -Icon assets\icon\CompassGo.ico -Out dist\installer_header.bmp`,
-  `copy packaging\installer.nsi dist\` y luego
-  `makensis /DAPPICON=payload\CompassGo.ico dist\installer.nsi` desde `dist\`.
+- Si `ISCC.exe` falla, `dist.bat` termina con código 1 y conserva
+  `dist\installer.iss` para diagnosticar.
+- Para recompilar el instalador a mano: copiar `packaging\installer.iss` a
+  `dist\`, generar las imágenes con
+  `powershell -File packaging\make_wizard_images.ps1 -Icon assets\icon\CompassGo.ico -OutWizard dist\installer_wizard.bmp -OutSmall dist\installer_small.bmp`
+  y ejecutar desde `dist\` con
+  `ISCC.exe /DAppIcon=payload\CompassGo.ico /DWizardImage=installer_wizard.bmp /DWizardSmallImage=installer_small.bmp installer.iss`.
 - Requiere ejecutarlo **desde la raíz del proyecto** (necesita `go.mod`).
 
 ### 3. `uninstall.bat` — desinstalar de la máquina (tipo: *uninstall*)
 
 Quita los menús contextuales (Compass + `.gitignore` + cascada Vibe Coding)
 vía el propio binario (`--task context-menu-uninstall` / `opencode-uninstall`);
-si existe `%LOCALAPPDATA%\Programs\Keimer\Uninstall.exe` ejecuta además el
-desinstalador NSIS (`/S`), que borra accesos directos, PATH, entradas de
+si existe `%LOCALAPPDATA%\Programs\Keimer\unins000.exe` ejecuta además el
+desinstalador de Inno (`/S`), que borra accesos directos, PATH, entradas de
 registro y la carpeta de instalación. Después limpia a mano lo que quede
 (binario, iconos, corekits, restos en `%USERPROFILE%\.cargo\bin`) y elimina
 `COMPASS_WHATSAPP_ENGINE`.
@@ -221,8 +226,8 @@ uninstall.bat
 
 > Nota: `install.bat` / `dist.bat` / `uninstall.bat` son para **desarrollo /
 > uso en tu propia máquina**. Para **distribuir** a terceros usa el instalador
-> NSIS que genera `dist.bat` (`dist\CompassGo-Setup.exe`), que no requiere Go
-> ni scripts sueltos.
+> instalador Inno que genera `dist.bat` (`dist\CompassGo-Setup.exe`), que no
+> requiere Go ni scripts sueltos.
 
 ## Uso del binario (CLI)
 
@@ -324,7 +329,7 @@ proyecto concreto:
   `flag.Bool("portable", …)` y llama a `tasks.SetIncludePortable`.
 - **Qué hace cada tipo**: en Go y Go+Wails, `dropPortable`
   (`internal/tasks/release.go`) quita el `.exe` de la lista de artefactos y lo
-  borra de `bin/`, dejando el instalador NSIS; si no hay instalador (NSIS falló
+  borra de `bin/`, dejando el instalador Inno; si no hay instalador (ISCC falló
   o la variante solo produce el exe) se conserva el exe para no terminar sin
   nada. En Go+Wails **x86** solo existe el portable (`wails3 task build
   ARCH=386`), así que con el toggle apagado esa arquitectura se omite con un
@@ -1380,11 +1385,18 @@ con el puntero: hay que darle acceso a esa carpeta.
 
 ## Empaquetación: Inno Setup 7 es el estándar (todos los proyectos)
 
-**Todos** los instaladores de Windows que genera Compass —el propio Compass Go y
-los releases de cualquier proyecto (Go puro, Go+Wails, Flutter, Kotlin, Python,
-Tauri v2, kits)— se empaquetan con **Inno Setup 7** (`ISCC.exe`), no con NSIS.
-NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
-`.nsi` y no se reintroduzca `makensis` en los scripts.
+**Todos** los instaladores que Compass genera con sus propias plantillas —el
+propio Compass Go y los releases de cualquier proyecto (Go puro, Flutter,
+Kotlin, Python, Tauri v2, kits)— se empaquetan con **Inno Setup 7** (`ISCC.exe`),
+no con NSIS. No se escriban nuevas plantillas `.nsi` ni se reintroduzca
+`makensis` en el código generado por Compass.
+
+**Única excepción:** el instalador nativo que produce `wails3 task package`
+para proyectos Go+Wails. Ahí el `.nsi` lo genera el propio framework de Wails;
+Compass solo lo parchea para inyectar el motor de WhatsApp
+(`injectWhatsappIntoWailsNsi`) y usa `ensureNsis()` para que `makensis` esté en
+el PATH. Ese NSIS no es una plantilla de Compass y no debe confundirse con los
+instaladores propios.
 
 - Requisito: Inno Setup 7 instalado (`C:\Program Files\Inno Setup 7\ISCC.exe`,
   con fallback a `Program Files (x86)`). Se instala desde
@@ -1414,28 +1426,34 @@ NSIS quedó retirado en favor de Inno Setup 7; no se escriban nuevas plantillas
   `WizardSmallImageFile` generados del mismo icono con
   `packaging\make_wizard_images.ps1`. Sin esas directivas Inno 7 pinta su
   icono y su cabecera genéricos.
-- Al generar un **instalador para un proyecto cualquiera** (Go puro, Go+Wails,
-  Flutter, Kotlin, Python, Tauri v2 o kit), reutilizar esta misma plantilla
-  como referencia: cambiar `AppName`, `AppExe`, `AppVer`, `DefaultDirName` y el
-  `Source` del payload, y **conservar las tres tareas marcadas y el icono de la
-  marca del proyecto** (en los proyectos derivados, sustituir `CompassGo.ico`
-  por el icono de ese proyecto). El patrón de secciones es: `[Setup]`
-  (identidad/compresión/icono/imágenes del asistente), `[Files]` (payload
-  recursivo), `[Icons]` y `[Tasks]` (accesos), `[Registry]` (PATH +
-  desinstalación), `[Run]` (acciones post-instalación) y `[Code]` (helpers como
-  `NeedsAddPath`).
-- Los proyectos que ya traen su propio instalador nativo (por ejemplo Go+Wails
-  con WebView2) delegaban antes en NSIS: ahora también deben usar Inno Setup 7
-  con esta plantilla adaptada. El flag `--portable` del release de Windows
-  sigue controlando si se genera además el `.exe` portable; el instalador
-  `.iss` es el artefato por defecto.
+- Al generar un **instalador propio para otro proyecto** (Go puro, Flutter,
+  Kotlin, Python, Tauri v2 o kit), Compass usa la plantilla compartida
+  `internal/tasks/assets/app-installer.iss` y los helpers de
+  `internal/tasks/inno.go` (`locateISCC`, `innoValue`, `renderInnoScript`,
+  `prepareWizardImages`). `buildAppInstaller` (`app_installer.go`) genera el
+  exe único y `buildFolderInstaller` (`folder_artifacts.go`) la carpeta de
+  release completa. Si ISCC falta o falla, se avisa y se entrega solo el
+  portable; el release no se aborta.
+- Los bloques `@PAYLOAD_FILES@` / `@PAYLOAD_UNINSTALL@` se generan en Go: exe
+  único con `DestName` fijo, o `Source: "<release>\*"` con
+  `recursesubdirs createallsubdirs` para la carpeta. El icono del proyecto se
+  copia como `app.ico` y se usa en `SetupIconFile`, `UninstallDisplayIcon`,
+  ambos `[Icons]` y las imágenes del asistente; las tres `[Tasks]` siguen sin
+  flags y con `UsePreviousTasks=no`. El motor de WhatsApp viaja en
+  `{app}\resources` y se limpia en `[UninstallDelete]`.
+- Los proyectos Go+Wails siguen delegando en el instalador nativo del framework
+  (NSIS, ver la excepción anterior). El flag `--portable` del release de Windows
+  controla si se genera además el `.exe` portable; el instalador del framework
+  sigue siendo el artefacto por defecto para esa plataforma.
 - `install.bat` y `uninstall.bat` ya no mencionan NSIS: instalación silenciosa
   con `CompassGo-Setup.exe /S` y desinstalación con `unins000.exe /S`.
 
 > Nota histórica: los antiguos `packaging\installer.nsi`, `makensis`,
-> `packaging\make_header.ps1` (cabecera NSIS de 150x57) y
-> `dist\installer_header.bmp` quedaron obsoletos. No se regeneren: las imágenes
-> del asistente Inno se generan con `packaging\make_wizard_images.ps1`.
+> `packaging\make_header.ps1` (cabecera NSIS de 150x57),
+> `dist\installer_header.bmp`, `internal\tasks\assets\app-installer.nsi` y
+> `app-folder-installer.nsi` quedaron obsoletos. No se regeneren: las imágenes
+> del asistente Inno se generan con `packaging\make_wizard_images.ps1` (o su copia
+> embebida en `internal\tasks\assets\make_wizard_images.ps1`).
 
 ### Cómo añadir el instalador sin tropezar (receta verificada)
 
@@ -1473,6 +1491,11 @@ fallos reales que aparecieron y su solución. Seguir este orden evita repetirlos
    copiar el icono a `dist\payload\CompassGo.ico` y pasar la ruta **relativa**
    `/DAppIcon=payload\CompassGo.ico`, ejecutando ISCC desde `dist\` con `pushd`.
    Así los espacios de `D:\Mis Proyectos\Go + Wails v3\...` no molestan.
+   En los instaladores generados desde Go **no se usan `/D`**: la plantilla
+   compartida se sustituye antes de compilar (`renderInnoScript`), así que las
+   rutas con espacios tampoco son problema. `OutputBaseFilename` debe ir **sin**
+   la extensión: Inno añade `.exe` y si se le pasa `Foo Setup.exe` genera
+   `Foo Setup.exe.exe`.
 
 4. **Dejar los accesos marcados y la marca puesta desde la plantilla.** No
    inventar un flag `checked`: Inno 7 no lo tiene y la compilación falla con
@@ -1811,11 +1834,11 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   `context-menu-install`, de modo que mover la instalación no deja rutas
   absolutas obsoletas (que el Explorador pinta como "sin icono").
 - **Instalador de proyectos**: los releases de Windows de **Go puro** generan
-  además `<Nombre> v<ver> [arch] Setup.exe` (plantilla NSIS embebida en
-  `internal/tasks/assets/app-installer.nsi`, compilada con `makensis`). La
-  página final ofrece "Crear un acceso directo en el escritorio" y "Ejecutar
-  ahora". Go+Wails sigue usando el instalador nativo de su framework
-  (necesario para WebView2).
+  además `<Nombre> v<ver> [arch] Setup.exe` con la plantilla Inno compartida
+  `internal/tasks/assets/app-installer.iss`, compilada con `ISCC.exe` desde
+  `internal/tasks/inno.go`. Las tres opciones de accesos van marcadas y el
+  asistente ofrece "Ejecutar ahora". Go+Wails sigue usando el instalador nativo
+  de su framework (NSIS, necesario para WebView2).
 - **Releases de Flutter**: la tarjeta Windows Build ofrece tres subcards —
   build del host, **portable** (`flutter-portable`) e **instalador**
   (`flutter-installer`). Flutter no compila por arquitectura (no acepta
@@ -1826,10 +1849,11 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
     `buildFolderPortable` genera un stub Go (`assets/portable-launcher.go.txt`)
     que extrae a `%LOCALAPPDATA%\<App>\<hash>\`, marca con `.compass-ready` y
     lanza el exe con cwd ahí, heredando args y propagando el exit code;
-    `buildFolderInstaller` usa `assets/app-folder-installer.nsi` (`File /r` de
-    todo el Release). Salidas en `<proyecto>/bin`.
+    `buildFolderInstaller` usa la misma plantilla Inno compartida con un
+    `Source: "<release>\*"` recursivo de todo el Release. Salidas en
+    `<proyecto>/bin`.
   - Un release de ~136 MB (Flutter + `whatsapp_engine/`) da un portable de
-    ~48 MB y un Setup NSIS de ~32 MB. El portable tarda ~2-4 s la primera vez
+    ~48 MB y un Setup Inno de ~32 MB. El portable tarda ~2-4 s la primera vez
     en extraer; el stub precisó ~46 MB de payload comprimido en la prueba real.
   - Tanto `FlutterBuildPortable`/`FlutterBuildInstaller` como `flutterArtifacts`
     limpian el `whatsapp_engine/` etajado al terminar (si la regla `install()`
