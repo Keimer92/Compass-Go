@@ -152,12 +152,19 @@ func VersionBump(ctx *project.ProjectContext) error {
 		return err
 	}
 
+	cl, clErr := writeChangelog(ctx.ScriptDir, newVer, plan.paths())
+
 	fmt.Printf("[OK] Version actualizada a %s en %d archivo(s).\n", newVer, len(plan.files))
 	if added > 0 {
 		fmt.Printf("[OK] Se inserto el campo version en %d archivo(s) que no lo tenian.\n", added)
 	}
 	for _, n := range gradleNotes {
 		fmt.Printf("[OK] versionCode incrementado en %s\n", n)
+	}
+	if clErr != nil {
+		fmt.Printf("[AVISO] %s\n", changelogNote(cl, clErr))
+	} else {
+		fmt.Printf("[OK] %s\n", changelogNote(cl, nil))
 	}
 	fmt.Println()
 	ui.Pause()
@@ -188,10 +195,11 @@ type VersionPlanInfo struct {
 
 // VersionResult resume lo aplicado, para el mensaje final de la GUI.
 type VersionResult struct {
-	Version string   `json:"version"`
-	Files   int      `json:"files"`
-	Added   int      `json:"added"`
-	Notes   []string `json:"notes"`
+	Version   string   `json:"version"`
+	Files     int      `json:"files"`
+	Added     int      `json:"added"`
+	Notes     []string `json:"notes"`
+	Changelog string   `json:"changelog"`
 }
 
 // VersionInfo calcula el plan sin escribir nada: lista los archivos de version
@@ -245,12 +253,16 @@ func VersionApply(ctx *project.ProjectContext, newVer string) (VersionResult, er
 	if err != nil {
 		return VersionResult{}, err
 	}
+	// El CHANGELOG se genera despues de escribir la version: si falla, la
+	// version ya quedo aplicada y solo se avisa en las notas.
+	cl, clErr := writeChangelog(ctx.ScriptDir, newVer, plan.paths())
 	return VersionResult{
 		Version: newVer,
 		Files:   len(plan.files),
 		Added:   added,
 		// En el modal las rutas absolutas no caben: se muestran relativas.
-		Notes: relVersionNotes(ctx.ScriptDir, notes),
+		Notes:     relVersionNotes(ctx.ScriptDir, notes),
+		Changelog: changelogNote(cl, clErr),
 	}, nil
 }
 

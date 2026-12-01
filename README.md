@@ -33,6 +33,10 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   instalador), aviso sonoro de fin de build y opción de abrir la carpeta de
   salida. Las tareas de desarrollo Android comprueban que haya un teléfono o
   emulador conectado antes de compilar (se puede desactivar en Opciones).
+- **Versionado con changelog.** La card Version lista los archivos que llevan la
+  versión (según el tipo de proyecto) y, al aplicar la nueva, escribe además un
+  `CHANGELOG.md` con los commits desde la versión anterior agrupados por tipo
+  (Añadido, Corregido, Cambiado, Rendimiento…).
 - **Integración con Windows.** Menú contextual, cascada **Vibe Coding**
   (OpenCode, Cline, Kilo Code, Antigravity), accesos directos, anclaje a la barra
   de tareas y caché de iconos. El `.gitignore` ya no vive en el menú del

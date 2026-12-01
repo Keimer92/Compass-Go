@@ -366,6 +366,7 @@ export interface VersionResult {
   files: number
   added: number
   notes: string[]
+  changelog: string
 }
 export const versionInfo = () => call<VersionPlanInfo>(M('VersionInfo'))
 export const applyVersion = (version: string) => call<VersionResult>(M('ApplyVersion'), version)

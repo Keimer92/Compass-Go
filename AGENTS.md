@@ -364,6 +364,11 @@ Todo proyecto nuevo **debe** traer, como mínimo, la fuente obligatoria de su
 tipo con un marcador de versión literal y actualizable por regex. Los demás
 archivos son opcionales: si existen y tienen marcador, se sincronizan.
 
+El `CHANGELOG.md` no hay que escribirlo a mano ni incluirlo en la plantilla del
+proyecto: lo crea el versionador en el primer bump y lo mantiene desde ahí. Si
+un proyecto lo tiene escrito a mano con otro formato, se respeta el encabezado
+existente y las secciones se insertan antes de la más reciente.
+
 | Tipo | Fuente obligatoria (mínimo) | Marcador esperado |
 |---|---|---|
 | Flutter | `pubspec.yaml` | `version: 1.2.3+45` (raíz, sin comillas) |
@@ -429,6 +434,35 @@ Notas de implementación que no se deben romper:
   comillas simples, no coincide) y la de la app (`version: "x.y.z"`). Los regex
   solo aceptan comillas dobles, así que se actualiza la correcta.
 - La GUI refresca el panel Git con `notifyRepoChanged()` al terminar.
+
+### CHANGELOG.md automático
+
+Cada versionado —GUI (`ApplyVersion`) y terminal (`VersionBump`)— crea o
+actualiza `CHANGELOG.md` en la raíz del proyecto (`internal/tasks/changelog.go`).
+Va después de escribir la versión: si el changelog falla, la versión ya quedó
+aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
+
+- **Ventana de commits**: `git log <corte>..HEAD`, sin merges. El corte es el
+  último commit que tocó los archivos de versión **o** el propio
+  `CHANGELOG.md`, así que una sección contiene exactamente lo cambiado desde el
+  versionado anterior aunque el auto-commit estuviera desactivado. Si no hay
+  historial (o no es un repo git) la sección sale con
+  `_Sin commits desde la version anterior._`.
+- **Formato Keep a Changelog en español**: `## [x.y.z] - YYYY-MM-DD` y grupos
+  `### Añadido / Corregido / Cambiado / Rendimiento / Documentación / Tests /
+  Compilación / Integración continua / Estilo / Mantenimiento / Revertido /
+  Otros`, en ese orden fijo (`changelogOrder`).
+- **Conventional Commits**: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
+  `build`, `ci`, `style`, `chore` y `revert` se mapean a su grupo; el `(scope)`
+  se pinta en negrita y se conserva el hash corto. Un asunto sin prefijo cae en
+  `Otros` con el texto tal cual.
+- **Inserción**: la sección nueva va antes de la versión más reciente, nunca se
+  duplica el encabezado `# Changelog`. Si se versiona dos veces el mismo número,
+  la sección existente se reemplaza. El archivo siempre termina en un único
+  salto de línea, así que reversionar el mismo contenido no reescribe el archivo
+  (`ChangelogResult.Unchanged`).
+- La GUI muestra el resultado en el modal (`VersionResult.Changelog`) y la
+  terminal imprime `[OK] CHANGELOG.md actualizado · N commits`.
 
 ## Panel Git lateral (tipo VSCode)
 

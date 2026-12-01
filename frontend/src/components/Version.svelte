@@ -132,6 +132,9 @@
       {#if plan.type === 'FLUTTER'}
         <p class="hint">En Flutter el build number (+N) se incrementa solo si no lo indicas.</p>
       {/if}
+      <p class="hint">
+        Al aplicar se crea o actualiza <code>CHANGELOG.md</code> con los commits desde la versión anterior.
+      </p>
 
       {#if error}<div class="msg error">{error}</div>{/if}
       {#if result}
@@ -140,6 +143,7 @@
           {#if result.added}
             Se insertó el campo version en {result.added}.
           {/if}
+          {#if result.changelog}<div class="note">{result.changelog}</div>{/if}
           {#if result.notes.length}
             {#each result.notes as n}<div class="note">{n}</div>{/each}
           {/if}
