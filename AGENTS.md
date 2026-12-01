@@ -79,6 +79,7 @@ genérico).
 
 ```
 Compass Go/
+├─ CHANGELOG.md               # historial de versiones (lo mantiene el versionador)
 ├─ cmd/compass-web/main.go    # entrypoint GUI (Wails v3): flags, dispatch --task, IPC
 ├─ cmd/compass-web/frontend/dist/  # bundle Svelte embebido con //go:embed
 ├─ frontend/                  # proyecto Svelte 5 + Vite + TS (fuente de la UI)
@@ -509,6 +510,12 @@ aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
   la sección existente se reemplaza. El archivo siempre termina en un único
   salto de línea, así que reversionar el mismo contenido no reescribe el archivo
   (`ChangelogResult.Unchanged`).
+- **Una línea por commit**: se aplanan los saltos de línea, se corta el cuerpo
+  que quedó pegado al asunto tras ` - ` y se limita la viñeta a 110 caracteres
+  con `…` (`changelogDesc`). También se limpian los códigos ANSI que arrastran
+  algunos mensajes escritos en consola.
+- **Sin ruido del auto-commit**: los commits `chore: cambios automaticos …` se
+  filtran (`isAutoCommit`) porque no describen ningún cambio.
 - La GUI muestra el resultado en el modal (`VersionResult.Changelog`) y la
   terminal imprime `[OK] CHANGELOG.md actualizado · N commits`.
 - **Sin IA a propósito**: el changelog se construye desde `git log`, no desde
@@ -518,6 +525,11 @@ aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
   (`feat(...)`, `fix(...)`), que es lo que da la clasificación por tipo. Si
   algún día se añade un "mejorar redacción con IA", debe ser **opcional y
   posterior al texto determinista**, nunca la única vía.
+
+Compass Go ya tiene su propio `CHANGELOG.md` en la raíz, sembrado con la 1.1.0
+y todo el historial anterior; desde ahí lo actualiza el versionador en cada
+bump. Los commits posteriores a ese sembrado entran en la sección de la
+siguiente versión.
 
 ## Panel Git lateral (tipo VSCode)
 

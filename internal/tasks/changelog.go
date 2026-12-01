@@ -69,6 +69,10 @@ func changelogEmoji(title string) string {
 // reConventional separa `feat(scope)!: descripcion` en tipo, scope y texto.
 var reConventional = regexp.MustCompile(`^([A-Za-z]+)(?:\(([^)]+)\))?!?:\s*(.+)$`)
 
+// reANSI limpia los codigos de color que algunos commits arrastran de la
+// consola donde se escribieron.
+var reANSI = regexp.MustCompile("\x1b\\[[0-9;]*[A-Za-z]")
+
 // changelogNow permite fijar la fecha en los tests.
 var changelogNow = time.Now
 
@@ -245,22 +249,63 @@ func collectChangelogCommits(root string, versionFiles []string) []changelogComm
 		if !ok || strings.TrimSpace(subject) == "" {
 			continue
 		}
-		commits = append(commits, parseChangelogCommit(hash, subject))
+		c := parseChangelogCommit(hash, subject)
+		if isAutoCommit(c) {
+			continue
+		}
+		commits = append(commits, c)
 	}
 	return commits
 }
 
 func parseChangelogCommit(hash, subject string) changelogCommit {
-	c := changelogCommit{group: "Otros", desc: strings.TrimSpace(subject), hash: hash}
-	m := reConventional.FindStringSubmatch(c.desc)
+	// Los mensajes con cuerpo pegado llegan con saltos de linea: se aplanan
+	// antes de separar el prefijo convencional.
+	flat := reANSI.ReplaceAllString(subject, "")
+	flat = strings.Join(strings.Fields(flat), " ")
+	c := changelogCommit{group: "Otros", desc: flat, hash: hash}
+	m := reConventional.FindStringSubmatch(flat)
 	if m == nil {
+		c.desc = changelogDesc(flat)
 		return c
 	}
 	c.group = changelogGroup(m[1])
 	c.scope = m[2]
-	c.desc = strings.TrimSpace(m[3])
+	c.desc = changelogDesc(m[3])
 	return c
 }
+
+// isAutoCommit reconoce los commits que escribe el auto-commit de Compass: no
+// describen nada y solo llenarian el changelog de ruido.
+func isAutoCommit(c changelogCommit) bool {
+	return strings.HasPrefix(strings.ToLower(c.desc), "cambios automaticos ")
+}
+
+// changelogDesc deja una descripcion de una sola linea. Los commits escritos
+// con `-m "asunto" -m "cuerpo"` sin linea en blanco llegan como un unico
+// parrafo gigante; se corta en el primer " - " (el separador que usan los
+// mensajes generados) y se limita la longitud para que la viñeta no ocupe
+// media pantalla.
+func changelogDesc(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if i := strings.Index(s, " - "); i > 0 && len(s) > 90 {
+		s = s[:i]
+	}
+	r := []rune(s)
+	if len(r) <= changelogMaxDesc {
+		return s
+	}
+	r = r[:changelogMaxDesc]
+	for i := len(r) - 1; i > changelogMaxDesc/3; i-- {
+		if r[i] == ' ' {
+			r = r[:i]
+			break
+		}
+	}
+	return strings.TrimRight(string(r), " ,.;:") + "…"
+}
+
+const changelogMaxDesc = 110
 
 func changelogGroup(kind string) string {
 	switch strings.ToLower(kind) {

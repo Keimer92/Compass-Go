@@ -34,6 +34,64 @@ func TestParseChangelogCommitGroupsConventionalTypes(t *testing.T) {
 	}
 }
 
+func TestChangelogDescShortensLongSubjects(t *testing.T) {
+	cases := []struct {
+		name    string
+		subject string
+		want    string
+	}{
+		{
+			name:    "corto sin tocar",
+			subject: "feat(git): añade push inteligente",
+			want:    "añade push inteligente",
+		},
+		{
+			name:    "cuerpo pegado tras el asunto",
+			subject: "feat(webui): add live system monitoring panel - App.svelte replaces the mascot with System - System.svelte displays CPU, RAM, GPU and disk usage every 2 s",
+			want:    "add live system monitoring panel",
+		},
+		{
+			name:    "saltos de linea colapsados",
+			subject: "fix(ui): corrige el panel\n- limpia el estado\n- evita el parpadeo",
+			want:    "corrige el panel - limpia el estado - evita el parpadeo",
+		},
+		{
+			name:    "codigos ANSI de la consola",
+			subject: "\x1b[0m feat(whatsapp): integra el motor canonico",
+			want:    "integra el motor canonico",
+		},
+	}
+	for _, c := range cases {
+		if got := parseChangelogCommit("abc", c.subject).desc; got != c.want {
+			t.Errorf("%s: %q => %q, esperaba %q", c.name, c.subject, got, c.want)
+		}
+	}
+
+	long := "feat(tasks): " + strings.Repeat("palabra ", 40)
+	got := changelogDesc(long)
+	if len([]rune(got)) > changelogMaxDesc+1 {
+		t.Errorf("no se recorto: %d runas", len([]rune(got)))
+	}
+	if !strings.HasSuffix(got, "…") {
+		t.Errorf("falta el sufijo de recorte: %q", got)
+	}
+	if strings.HasSuffix(got, " …") {
+		t.Errorf("dejo un espacio antes del recorte: %q", got)
+	}
+}
+
+func TestIsAutoCommit(t *testing.T) {
+	if !isAutoCommit(parseChangelogCommit("abc", "chore: cambios automaticos 2026-11-30 18:02")) {
+		t.Error("el commit del auto-commit deberia filtrarse")
+	}
+	if isAutoCommit(parseChangelogCommit("abc", "chore(deps): sube wails")) {
+		t.Error("un chore normal no deberia filtrarse")
+	}
+	if isAutoCommit(parseChangelogCommit("abc", "cambios manuales en el instalador")) {
+		t.Error("un commit que empieza por 'cambios' pero no es automatico no deberia filtrarse")
+	}
+}
+
 func TestChangelogSectionOrdersGroupsAndKeepsEmptyState(t *testing.T) {
 	commits := []changelogCommit{
 		{group: "Corregido", desc: "arregla algo", hash: "bbb2222"},
