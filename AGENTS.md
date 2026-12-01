@@ -1776,8 +1776,8 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   `prompts.Select`; la GUI usa siempre las subcards (`<prefijo>-do-<clave>`).
   Gracias a eso el binario ya no depende de `tcell` ni de `gioui`.
 - **Cards de Android condicionadas al proyecto**: `GetMenu` oculta toda card
-  con `MenuItem.IsAndroid(pt)` (And. Dev, APK Release, AAB, Install, Debug Andr
-  y Signing) cuando `ProjectContext.HasAndroidProject` es falso. Se detecta con
+  con `MenuItem.IsAndroid(pt)` (And. Dev, APK Release, AAB, Install, Debug Andr,
+  Signing y Captura) cuando `ProjectContext.HasAndroidProject` es falso. Se detecta con
   la presencia de `build/android/gradlew.bat` (Wails), `android/gradlew.bat`
   (Flutter) o `gradlew.bat` en la raíz (Kotlin). Un proyecto Wails sin
   `wails3 update build-assets` ya no ofrece builds de Android que abortarían.
@@ -1790,6 +1790,17 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   había teléfono. Se desactiva con `Settings.AndroidRequireDevice`
   (`android_require_device`, activo por defecto) desde Opciones → General; en
   ese caso las tareas de Wails vuelven a compilar sin dispositivo.
+- **Captura Android al portapapeles**: la card `menu.ScreenshotAndroid`
+  ("Captura", sección MNT, solo Flutter/Kotlin/Go+Wails con módulo Android) no
+  abre ConPTY. El frontend intercepta la tarea `android-screenshot` y llama a
+  `Bridge.TakeAndroidScreenshot` → `tasks.CaptureAndroidScreenshot`, que ejecuta
+  `adb -s <serial> exec-out screencap -p` (con `exec-out` el PNG no se corrompe
+  por la conversión LF→CRLF de la shell), valida el PNG y lo copia como **CF_DIB**
+  con `clipboard.WriteImagePNG` (`internal/clipboard/dib.go`). Además deja una
+  copia en `%TEMP%\Compass\screenshots\`. La GUI muestra un toast con
+  dimensiones y tamaño; desde la terminal, `--task android-screenshot` imprime
+  las mismas rutas. El mismo `MenuItem` va al final del enum y del slice
+  `menuItems` para no desplazar los índices que usan los temas y las pestañas.
 - **Cards de escritorio de Wails condicionadas al Taskfile**: `GetMenu` oculta
   Windows (Win Dev) y Win Release cuando el proyecto es Go+Wails y no tiene
   `Taskfile.yml`/`.yaml` (`ProjectContext.HasTaskfile` falso). Esas cards lanzan

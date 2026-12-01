@@ -33,6 +33,9 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   instalador), aviso sonoro de fin de build y opción de abrir la carpeta de
   salida. Las tareas de desarrollo Android comprueban que haya un teléfono o
   emulador conectado antes de compilar (se puede desactivar en Opciones).
+- **Capturas Android al portapapeles.** La card Captura toma un screenshot del
+  teléfono en debug (`adb exec-out screencap`) y lo deja en el portapapeles de
+  Windows como imagen, listo para pegar en cualquier CLI.
 - **Versionado con changelog.** La card Version lista los archivos que llevan la
   versión (según el tipo de proyecto) y, al aplicar la nueva, escribe además un
   `CHANGELOG.md` con los commits desde la versión anterior agrupados por tipo

@@ -10,7 +10,7 @@
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
     autoCommitStatusFor, setAutoCommitFor, openExternal,
-    contextDocInstall, contextDocUninstall,
+    contextDocInstall, contextDocUninstall, takeAndroidScreenshot,
   } from './lib/bridge'
   import { notifyRepoChanged } from './lib/repoChanged'
   import { svg } from './lib/icons'
@@ -406,6 +406,12 @@
     let bin = ''
     for (const b of bytes) bin += String.fromCharCode(b)
     return btoa(bin)
+  }
+  // Tamaño legible para el aviso de la captura (KB/MB).
+  function formatBytes(n: number): string {
+    if (n < 1024) return `${n} B`
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`
   }
   const colors = ['#89b4fa', '#94e2d5', '#a6e3a1', '#f9e2af', '#f38ba8', '#cba6f7']
 
@@ -1014,6 +1020,25 @@
       // ConPTY pidiendo el número por texto.
       if (task === 'version') {
         versionOpen = true
+        return
+      }
+      // "Captura" no abre terminal: toma el screenshot y lo deja en el
+      // portapapeles de Windows, listo para pegar en cualquier CLI.
+      if (task === 'android-screenshot') {
+        try {
+          const shot = await takeAndroidScreenshot()
+          pushToast({
+            kind: 'success',
+            title: 'Captura copiada al portapapeles',
+            detail: `${shot.width}×${shot.height} · ${shot.device} · ${formatBytes(shot.bytes)}`,
+          })
+        } catch (e) {
+          pushToast({
+            kind: 'error',
+            title: 'No se pudo tomar la captura',
+            detail: (e as Error).message,
+          })
+        }
         return
       }
       await runNamedTask(item.label, task)

@@ -370,3 +370,14 @@ export interface VersionResult {
 }
 export const versionInfo = () => call<VersionPlanInfo>(M('VersionInfo'))
 export const applyVersion = (version: string) => call<VersionResult>(M('ApplyVersion'), version)
+
+// Captura de pantalla Android: la card "Captura" no abre ConPTY, deja la imagen
+// en el portapapeles de Windows.
+export interface ScreenshotInfo {
+  device: string
+  width: number
+  height: number
+  bytes: number
+  path: string
+}
+export const takeAndroidScreenshot = () => call<ScreenshotInfo>(M('TakeAndroidScreenshot'))

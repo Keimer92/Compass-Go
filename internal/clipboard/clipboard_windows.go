@@ -1,10 +1,12 @@
 //go:build windows
 
-// Package clipboard escribe texto en el portapapeles de Windows.
+// Package clipboard escribe texto e imágenes en el portapapeles de Windows.
 package clipboard
 
 import (
+	"bytes"
 	"fmt"
+	"image/png"
 	"syscall"
 	"time"
 	"unicode/utf16"
@@ -28,8 +30,24 @@ var (
 
 const (
 	cfUnicodeText = 13
+	cfDib         = 8
 	gmemMoveable  = 0x0002
 )
+
+// WriteImagePNG decodifica un PNG y deja la imagen en el portapapeles como
+// CF_DIB, para que se pueda pegar en cualquier aplicación (incluidas las CLIs
+// que aceptan imágenes pegadas, como Claude Code o OpenCode).
+func WriteImagePNG(data []byte) error {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return fmt.Errorf("no se pudo decodificar el PNG: %w", err)
+	}
+	dib := dibFromImage(img)
+	if len(dib) == 0 {
+		return fmt.Errorf("la imagen está vacía")
+	}
+	return writeBlock(cfDib, dib)
+}
 
 // Write copia text al portapapeles como CF_UNICODETEXT.
 //
@@ -37,8 +55,22 @@ const (
 // libera si SetClipboardData la acepta.
 func Write(text string) error {
 	buf := append(utf16.Encode([]rune(text)), 0)
+	raw := make([]byte, len(buf)*2)
+	for i, u := range buf {
+		raw[i*2] = byte(u)
+		raw[i*2+1] = byte(u >> 8)
+	}
+	return writeBlock(cfUnicodeText, raw)
+}
 
-	h, _, err := procGlobalAlloc.Call(gmemMoveable, uintptr(len(buf))*2)
+// writeBlock reserva memoria global, copia data y la entrega al portapapeles con
+// el formato indicado. Si SetClipboardData acepta el bloque, Windows pasa a ser
+// su dueño y no se libera aquí.
+func writeBlock(format uintptr, data []byte) error {
+	if len(data) == 0 {
+		return fmt.Errorf("no hay datos que copiar al portapapeles")
+	}
+	h, _, err := procGlobalAlloc.Call(gmemMoveable, uintptr(len(data)))
 	if h == 0 {
 		return fmt.Errorf("no se pudo reservar memoria para el portapapeles: %v", err)
 	}
@@ -48,7 +80,7 @@ func Write(text string) error {
 		return fmt.Errorf("no se pudo bloquear la memoria del portapapeles")
 	}
 	// Se copia con RtlMoveMemory: la memoria del portapapeles no es de Go.
-	procRtlMoveMemory.Call(ptr, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf))*2)
+	procRtlMoveMemory.Call(ptr, uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)))
 	procGlobalUnlock.Call(h)
 
 	if err := open(); err != nil {
@@ -58,9 +90,9 @@ func Write(text string) error {
 	defer procCloseClipboard.Call()
 
 	procEmptyClipboard.Call()
-	if ok, _, err := procSetClipboardData.Call(cfUnicodeText, h); ok == 0 {
+	if ok, _, err := procSetClipboardData.Call(format, h); ok == 0 {
 		procGlobalFree.Call(h)
-		return fmt.Errorf("no se pudo dejar el texto en el portapapeles: %v", err)
+		return fmt.Errorf("no se pudo dejar los datos en el portapapeles: %v", err)
 	}
 	return nil
 }

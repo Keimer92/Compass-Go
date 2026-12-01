@@ -36,6 +36,9 @@ const (
 	// VibeCoding se anade al final a proposito: los indices de las cards ya
 	// existentes no se mueven (los usan los temas y los IDs de pestana).
 	VibeCoding
+	// ScreenshotAndroid tambien va al final: captura la pantalla del telefono
+	// en debug y la deja en el portapapeles de Windows.
+	ScreenshotAndroid
 )
 
 // Icon devuelve el emoji de la card.
@@ -73,6 +76,8 @@ func (m MenuItem) Icon() string {
 		return "\U0001F4BE"
 	case VibeCoding:
 		return "\U0001F916"
+	case ScreenshotAndroid:
+		return "\U0001F4F8"
 	}
 	return ""
 }
@@ -87,7 +92,7 @@ func (m MenuItem) Section() string {
 	// la pestana principal para que se vea sin tener que entrar en Config.
 	case VibeCoding:
 		return "DEV"
-	case Clean, DebugAndroid, Signing, VersionItem:
+	case Clean, DebugAndroid, Signing, VersionItem, ScreenshotAndroid:
 		return "MNT"
 	default:
 		return "CFG"
@@ -110,7 +115,7 @@ func (m MenuItem) Platform(pt project.ProjectType) string {
 	case WindowsDev, WindowsBuild:
 		return "windows"
 	case AndroidDev, AndroidBuildArm64, AndroidBuildArmv7, AndroidBuildAll,
-		InstallDebug, DebugAndroid:
+		InstallDebug, DebugAndroid, ScreenshotAndroid:
 		return "android"
 	default:
 		return "general"
@@ -137,7 +142,7 @@ func (m MenuItem) NeedsWailsTasks() bool {
 func (m MenuItem) IsAndroid(pt project.ProjectType) bool {
 	switch m {
 	case AndroidDev, AndroidBuildArm64, AndroidBuildArmv7, AndroidBuildAll,
-		InstallDebug, DebugAndroid, Signing:
+		InstallDebug, DebugAndroid, Signing, ScreenshotAndroid:
 		return true
 	case AndroidHmr:
 		return pt == project.TypeFlutter || pt == project.TypeKotlin ||
@@ -188,6 +193,10 @@ func (m MenuItem) ColorKey() string {
 		// que casa con los 20 temas y anadir una clave obligaria a tocar todos).
 		// El tema cae en su acento global y el icono lo aporta icons.ts.
 		return "vibe"
+	case ScreenshotAndroid:
+		// Igual que "vibe": sin clave propia en theme.CardKeys, hereda el acento
+		// global del tema.
+		return "screenshot"
 	}
 	return "terminal"
 }
@@ -271,6 +280,12 @@ func (m MenuItem) Label(pt project.ProjectType) string {
 		// Disponible en todos los tipos de proyecto: las CLIs de IA trabajan
 		// sobre cualquier carpeta.
 		return "Vibe Coding"
+	case ScreenshotAndroid:
+		switch pt {
+		case project.TypeFlutter, project.TypeKotlin, project.TypeGoWails:
+			return "Captura"
+		}
+		return ""
 	}
 	return ""
 }
@@ -311,6 +326,8 @@ func (m MenuItem) Description(pt project.ProjectType) string {
 			return "Backup y restauracion"
 		case FlutterProfile:
 			return "flutter run --profile"
+		case ScreenshotAndroid:
+			return "Screenshot al portapapeles"
 		}
 	case project.TypeKotlin:
 		switch m {
@@ -340,6 +357,8 @@ func (m MenuItem) Description(pt project.ProjectType) string {
 			return "Autocompletado"
 		case Environment:
 			return "Backup y restauracion"
+		case ScreenshotAndroid:
+			return "Screenshot al portapapeles"
 		}
 	case project.TypeGoWails:
 		switch m {
@@ -371,6 +390,8 @@ func (m MenuItem) Description(pt project.ProjectType) string {
 			return "Autocompletado"
 		case Environment:
 			return "Backup y restauracion"
+		case ScreenshotAndroid:
+			return "Screenshot al portapapeles"
 		}
 	case project.TypeTauri:
 		switch m {

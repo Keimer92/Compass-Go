@@ -17,7 +17,7 @@ var menuItems = []menu.MenuItem{
 	menu.InstallDebug, menu.FlutterProfile, menu.Tests,
 	menu.Clean, menu.DebugAndroid, menu.Signing, menu.VersionItem,
 	menu.Git, menu.ConfigureTerminal, menu.Environment,
-	menu.VibeCoding,
+	menu.VibeCoding, menu.ScreenshotAndroid,
 }
 
 var allMenuItems = menuItems
@@ -228,6 +228,8 @@ func taskFor(item menu.MenuItem, pt project.ProjectType) string {
 		return "environment"
 	case menu.VibeCoding:
 		return "vibe"
+	case menu.ScreenshotAndroid:
+		return "android-screenshot"
 	}
 	return ""
 }
