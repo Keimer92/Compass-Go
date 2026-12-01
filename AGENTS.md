@@ -144,9 +144,13 @@ desinstala.
 
 Llama a `dist.bat --fast` (compila con `go-winres` + `go build` y genera
 `dist\CompassGo-Setup.exe` con compresión `zip` sin solid) y después ejecuta ese
-Setup con `/S` para que el instalador Inno haga la instalación real: binario, iconos,
-corekits, PATH del usuario, menú contextual, accesos directos y (best-effort)
-anclaje a la barra de tareas. Al terminar, `install.bat` define
+Setup con `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL` (ruta
+absoluta) para que el instalador Inno haga la instalación real sin abrir
+**ninguna** ventana: binario, iconos, corekits, PATH del usuario, menú
+contextual, accesos directos y (best-effort) anclaje a la barra de tareas.
+`/S` no sirve: Inno sigue mostrando la ventana de progreso —sin barra de
+título, por eso no se podía mover— y los diálogos de error. Al terminar,
+`install.bat` define
 `COMPASS_WHATSAPP_ENGINE` y configura **Vibe Coding** la primera vez.
 
 ```bat
@@ -176,12 +180,13 @@ install.bat --with-node  # vuelve a empaquetar node.exe (sidecar)
   Inicio.
 - **Caché de iconos**: al final ejecuta `packaging\refresh_icons.ps1` con
   `-IconPath %BINDIR%\CompassGo.ico` y `-StampPath
-  %LOCALAPPDATA%\compass\icon-stamp.txt`. Si el SHA-256 del `.ico` cambió
-  respecto a la última instalación, reconstruye la caché (reinicia Explorer y
-  borra `iconcache_*.db`/`thumbcache_*.db`); si no, solo hace un refresco suave
-  (`SHChangeNotify` + `ie4uinit -show`). Evita que el acceso del escritorio,
-  del menú Inicio o el anclado a la barra de tareas siga pintando el icono
-  viejo después de cambiar la imagen.
+  %LOCALAPPDATA%\compass\icon-stamp.txt`. Siempre hace un refresco suave
+  (`SHChangeNotify` + `ie4uinit -show`) y guarda el SHA-256 del `.ico` en el
+  stamp solo para diagnóstico. **Nunca reinicia Explorer ni borra
+  `iconcache_*.db`/`thumbcache_*.db`**: el reinicio interrumpía al usuario a
+  mitad de una instalación. Evita que el acceso del escritorio, del menú Inicio
+  o el anclado a la barra de tareas siga pintando el icono viejo después de
+  cambiar la imagen.
 - El menú contextual queda en `HKCU\...\shell\zz_CompassGo`; Vibe Coding en
   `zz_VibeCoding`. La antigua entrada "Add gitignore" (`zz_VibeGitignore`,
   `zz_CompassGitignore`) se elimina en cada instalación: el `.gitignore` se
@@ -251,7 +256,8 @@ dist.bat --with-node     # incluye node.exe (sidecar) en el payload
 Quita los menús contextuales (Compass + `.gitignore` + cascada Vibe Coding)
 vía el propio binario (`--task context-menu-uninstall` / `opencode-uninstall`);
 si existe `%LOCALAPPDATA%\Programs\Keimer\unins000.exe` ejecuta además el
-desinstalador de Inno (`/S`), que borra accesos directos, PATH, entradas de
+desinstalador de Inno (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL`),
+que borra accesos directos, PATH, entradas de
 registro y la carpeta de instalación. Después limpia a mano lo que quede
 (binario, iconos, corekits, restos en `%USERPROFILE%\.cargo\bin`) y elimina
 `COMPASS_WHATSAPP_ENGINE`.
@@ -263,8 +269,8 @@ uninstall.bat
 - **No** desinstala las CLIs de Vibe Coding que hayas instalado (opencode,
   cline, …); solo limpia las entradas de registro de Compass.
 - Refresca la caché de iconos del Explorador con
-  `packaging\refresh_icons.ps1` (borra el stamp del icono para que la próxima
-  instalación reconstruya la caché completa).
+  `packaging\refresh_icons.ps1` (refresco suave; borra el stamp del icono para
+  que la próxima instalación sepa que cambió, sin reiniciar Explorer).
 
 > Nota: `install.bat` / `dist.bat` / `uninstall.bat` son para **desarrollo /
 > uso en tu propia máquina**. Para **distribuir** a terceros usa el instalador
@@ -1547,8 +1553,10 @@ instaladores propios.
   (NSIS, ver la excepción anterior). El flag `--portable` del release de Windows
   controla si se genera además el `.exe` portable; el instalador del framework
   sigue siendo el artefacto por defecto para esa plataforma.
-- `install.bat` y `uninstall.bat` ya no mencionan NSIS: instalación silenciosa
-  con `CompassGo-Setup.exe /S` y desinstalación con `unins000.exe /S`.
+- `install.bat` y `uninstall.bat` ya no mencionan NSIS: instalación sin
+  interfaz con `CompassGo-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+  /SP- /NOCANCEL` y desinstalación con los mismos flags en `unins000.exe`.
+  `/S` se descartó porque Inno sigue mostrando una ventana de progreso.
 
 > Nota histórica: los antiguos `packaging\installer.nsi`, `makensis`,
 > `packaging\make_header.ps1` (cabecera NSIS de 150x57),

@@ -65,7 +65,9 @@ if exist "%BINDIR%\unins000.exe" set "INNOUNINST=%BINDIR%\unins000.exe"
 if not defined INNOUNINST if exist "%BINDIR%\Uninstall.exe" set "INNOUNINST=%BINDIR%\Uninstall.exe"
 if defined INNOUNINST (
     echo [INFO] Ejecutando el desinstalador de la instalacion...
-    start /wait "" "%INNOUNINST%" /S
+    REM /VERYSILENT evita que Inno abra su ventana de progreso; /S solo calla
+    REM el asistente y deja esa ventana visible.
+    start /wait "" "%INNOUNINST%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL
 
     REM El desinstalador se copia a %%TEMP%% y puede volver antes de terminar:
     REM se espera (max. 15 s) a que desaparezca el binario.
@@ -131,8 +133,9 @@ if exist "%BINDIR%" rmdir "%BINDIR%" >nul 2>nul
 echo [OK] Archivos borrados.
 echo.
 
-REM El icono de los accesos ya borrados puede quedar en cache: se refresca y se
-REM olvida el stamp para que la proxima instalacion reconstruya la cache.
+REM El icono de los accesos ya borrados puede quedar en cache: se refresca sin
+REM reiniciar Explorer y se olvida el stamp para que la proxima instalacion sepa
+REM que el icono cambio.
 if exist "%LOCALAPPDATA%\compass\icon-stamp.txt" del /f /q "%LOCALAPPDATA%\compass\icon-stamp.txt" >nul 2>nul
 if exist "%~dp0packaging\refresh_icons.ps1" (
     powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0packaging\refresh_icons.ps1"

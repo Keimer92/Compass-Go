@@ -98,18 +98,22 @@ if not exist "%SETUP%" (
 )
 
 REM ---------------------------------------------------------------
-REM  2. Instalar en silencio con el instalador Inno Setup 7
+REM  2. Instalar sin interfaz con el instalador Inno Setup 7
 REM ---------------------------------------------------------------
 REM dist.bat tarda varios minutos: el usuario pudo abrir Compass mientras
 REM compilaba. Se vuelve a comprobar antes de tocar el directorio instalado.
 call :require_compass_closed
 if errorlevel 1 exit /b 1
-echo [INFO] Instalando en silencio con %SETUP%...
+echo [INFO] Instalando sin interfaz con %SETUP%...
+REM /S no basta: Inno Setup sigue mostrando la ventana de progreso (sin barra
+REM de titulo, por eso no se puede mover) y los dialogos de error. /VERYSILENT
+REM no abre ninguna ventana y /SUPPRESSMSGBOXES calla cualquier aviso. La ruta
+REM absoluta evita depender del directorio actual al resolver el Setup.
 REM El instalador puede abortar (p.ej. si Compass se abrio mientras compilaba
 REM dist.bat) dejando el .exe anterior. Comparar la fecha antes/despues evita
 REM cantar un [OK] falso: solo hay exito si el binario cambio de verdad.
 for %%I in ("%BINDIR%\compass-go.exe") do set "EXE_ANTES=%%~tI"
-start /wait "" "%SETUP%" /S
+start /wait "" "%~dp0%SETUP%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /NOCANCEL
 if not exist "%BINDIR%\compass-go.exe" (
     echo [ERROR] El instalador no dejo compass-go.exe en %BINDIR%.
     set "HAD_ERROR=1"
@@ -189,8 +193,8 @@ if "%WITH_VIBE%"=="1" (
 )
 echo.
 
-REM Cache de iconos: si CompassGo.ico cambio respecto a la instalacion anterior,
-REM se reconstruye (reinicia Explorer un momento); si no, refresco suave.
+REM Cache de iconos: refresco suave siempre (SHChangeNotify + ie4uinit). El
+REM script guarda el hash del .ico como stamp, pero NUNCA reinicia Explorer.
 REM Sin esto, el acceso del escritorio / menu Inicio / barra de tareas puede
 REM seguir pintando el icono viejo aunque el .exe ya lleve el nuevo.
 if exist "%~dp0packaging\refresh_icons.ps1" (
