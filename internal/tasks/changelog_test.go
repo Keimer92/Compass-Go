@@ -44,12 +44,12 @@ func TestChangelogSectionOrdersGroupsAndKeepsEmptyState(t *testing.T) {
 	if !strings.HasPrefix(section, "## [1.2.3] - 2026-11-30\n") {
 		t.Fatalf("encabezado inesperado:\n%s", section)
 	}
-	added := strings.Index(section, "### Añadido")
-	fixed := strings.Index(section, "### Corregido")
+	added := strings.Index(section, "### ✨ Añadido")
+	fixed := strings.Index(section, "### 🐛 Corregido")
 	if added < 0 || fixed < 0 || added > fixed {
 		t.Errorf("los grupos no salen en el orden esperado:\n%s", section)
 	}
-	if !strings.Contains(section, "- **git**: añade algo (`aaa1111`)") {
+	if !strings.Contains(section, "- **git** · añade algo (`aaa1111`)") {
 		t.Errorf("falta el bullet con scope:\n%s", section)
 	}
 	if !strings.Contains(section, "- arregla algo (`bbb2222`)") {
@@ -62,23 +62,46 @@ func TestChangelogSectionOrdersGroupsAndKeepsEmptyState(t *testing.T) {
 	}
 }
 
+func TestChangelogGroupsHaveEmoji(t *testing.T) {
+	seen := make(map[string]bool, len(changelogGroups))
+	for _, g := range changelogGroups {
+		if strings.TrimSpace(g.emoji) == "" {
+			t.Errorf("el grupo %q no tiene emoji", g.title)
+		}
+		if seen[g.emoji] {
+			t.Errorf("emoji repetido %q en el grupo %q", g.emoji, g.title)
+		}
+		seen[g.emoji] = true
+		if changelogEmoji(g.title) != g.emoji {
+			t.Errorf("changelogEmoji(%q) = %q", g.title, changelogEmoji(g.title))
+		}
+	}
+	if changelogEmoji("Inexistente") != "" {
+		t.Error("un grupo desconocido no deberia tener emoji")
+	}
+}
+
 func TestMergeChangelogCreatesHeaderAndPrepends(t *testing.T) {
 	section := changelogSection("1.1.0", "2026-11-30", nil)
+	header := changelogHeaderFor("GymPro")
 
-	fresh := mergeChangelog("", "1.1.0", section)
-	if !strings.HasPrefix(fresh, "# Changelog") {
+	fresh := mergeChangelog("", "1.1.0", section, header)
+	if !strings.HasPrefix(fresh, "# 📓 Changelog") {
 		t.Errorf("el archivo nuevo debe empezar por el encabezado:\n%s", fresh)
+	}
+	if !strings.Contains(fresh, "**GymPro**") {
+		t.Errorf("falta el nombre del proyecto en la cabecera:\n%s", fresh)
 	}
 	if !strings.Contains(fresh, "## [1.1.0]") {
 		t.Errorf("falta la seccion nueva:\n%s", fresh)
 	}
 
-	older := "# Changelog\n\n## [1.0.0] - 2026-01-01\n\n### Añadido\n\n- algo\n"
-	merged := mergeChangelog(older, "1.1.0", section)
+	older := "# 📓 Changelog\n\n## [1.0.0] - 2026-01-01\n\n### ✨ Añadido\n\n- algo\n"
+	merged := mergeChangelog(older, "1.1.0", section, header)
 	if strings.Index(merged, "## [1.1.0]") > strings.Index(merged, "## [1.0.0]") {
 		t.Errorf("la version nueva debe ir antes de la anterior:\n%s", merged)
 	}
-	if strings.Count(merged, "# Changelog") != 1 {
+	if strings.Count(merged, "# 📓 Changelog") != 1 {
 		t.Errorf("el encabezado se duplico:\n%s", merged)
 	}
 }
@@ -87,7 +110,7 @@ func TestMergeChangelogReplacesSameVersion(t *testing.T) {
 	existing := "# Changelog\n\n## [2.0.0] - 2026-01-01\n\n- viejo\n\n## [1.0.0] - 2025-01-01\n\n- antiguo\n"
 	section := changelogSection("2.0.0", "2026-11-30", []changelogCommit{{group: "Añadido", desc: "nuevo", hash: "abc"}})
 
-	merged := mergeChangelog(existing, "2.0.0", section)
+	merged := mergeChangelog(existing, "2.0.0", section, changelogHeaderFor("Demo"))
 	if strings.Count(merged, "## [2.0.0]") != 1 {
 		t.Fatalf("la version se duplico:\n%s", merged)
 	}
@@ -161,8 +184,8 @@ func TestWriteChangelogUsesCommitsSincePreviousVersion(t *testing.T) {
 	text := string(data)
 	for _, want := range []string{
 		"## [1.2.0] - 2026-11-30",
-		"### Corregido",
-		"- **ui**: corrige el panel",
+		"### 🐛 Corregido",
+		"- **ui** · corrige el panel",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("falta %q en el changelog:\n%s", want, text)

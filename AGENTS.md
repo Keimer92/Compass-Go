@@ -37,7 +37,8 @@ código, el proyecto está mal montado.
    como única fuente: la versión vive **en el archivo** y se edita en sitio.
 2. **El `CHANGELOG.md` lo escribe Compass, no el agente.** Va en la raíz del
    proyecto, con una sección `## [x.y.z] - YYYY-MM-DD` por versión y los commits
-   desde el versionado anterior agrupados por tipo. No se inventa otro formato,
+   desde el versionado anterior agrupados por tipo (`### ✨ Añadido`,
+   `### 🐛 Corregido`, …). No se inventa otro formato,
    no se versiona a mano y no se añade un generador propio (changesets,
    semantic-release, `standard-version`, etc.): chocaría con la sección que
    inserta Compass.
@@ -491,14 +492,18 @@ aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
   versionado anterior aunque el auto-commit estuviera desactivado. Si no hay
   historial (o no es un repo git) la sección sale con
   `_Sin commits desde la version anterior._`.
-- **Formato Keep a Changelog en español**: `## [x.y.z] - YYYY-MM-DD` y grupos
-  `### Añadido / Corregido / Cambiado / Rendimiento / Documentación / Tests /
-  Compilación / Integración continua / Estilo / Mantenimiento / Revertido /
-  Otros`, en ese orden fijo (`changelogOrder`).
+- **Formato Keep a Changelog en español, con emoji por grupo**: cabecera
+  `# 📓 Changelog` + párrafo con el nombre del proyecto, secciones
+  `## [x.y.z] - YYYY-MM-DD` y grupos `### ✨ Añadido`, `### 🐛 Corregido`,
+  `### ♻️ Cambiado`, `### ⚡ Rendimiento`, `### 📝 Documentación`,
+  `### ✅ Tests`, `### 📦 Compilación`, `### 🤖 Integración continua`,
+  `### 💅 Estilo`, `### 🔧 Mantenimiento`, `### ⏪ Revertido`, `### 🔀 Otros`,
+  en ese orden fijo (`changelogGroups`). Los emoji deben ser únicos; hay un test
+  (`TestChangelogGroupsHaveEmoji`) que lo verifica.
 - **Conventional Commits**: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
   `build`, `ci`, `style`, `chore` y `revert` se mapean a su grupo; el `(scope)`
-  se pinta en negrita y se conserva el hash corto. Un asunto sin prefijo cae en
-  `Otros` con el texto tal cual.
+  se pinta en negrita (`- **scope** · texto (\`hash\`)`) y se conserva el hash
+  corto. Un asunto sin prefijo cae en `Otros` con el texto tal cual.
 - **Inserción**: la sección nueva va antes de la versión más reciente, nunca se
   duplica el encabezado `# Changelog`. Si se versiona dos veces el mismo número,
   la sección existente se reemplaza. El archivo siempre termina en un único

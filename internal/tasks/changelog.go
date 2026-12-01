@@ -15,29 +15,55 @@ import (
 // proyecto: una seccion por version, con los commits desde la version anterior.
 const ChangelogFile = "CHANGELOG.md"
 
-const changelogHeader = `# Changelog
+const changelogHeader = `# 📓 Changelog
 
-Todos los cambios notables de este proyecto se documentan en este archivo.
+Todos los cambios notables de **@PROJECT@** se documentan en este archivo.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y el
 versionado [SemVer](https://semver.org/lang/es/).
 `
 
-// changelogOrder fija el orden de los grupos; los tipos desconocidos van a
+// changelogGroupDef es un grupo del changelog: titulo, emoji y los tipos de
+// Conventional Commit que caen en el.
+type changelogGroupDef struct {
+	title string
+	emoji string
+}
+
+// changelogGroups fija el orden de los grupos; los tipos desconocidos van a
 // "Otros". Los titulos son los de Keep a Changelog en espanol.
-var changelogOrder = []string{
-	"Añadido",
-	"Corregido",
-	"Cambiado",
-	"Rendimiento",
-	"Documentación",
-	"Tests",
-	"Compilación",
-	"Integración continua",
-	"Estilo",
-	"Mantenimiento",
-	"Revertido",
-	"Otros",
+var changelogGroups = []changelogGroupDef{
+	{"Añadido", "✨"},
+	{"Corregido", "🐛"},
+	{"Cambiado", "♻️"},
+	{"Rendimiento", "⚡"},
+	{"Documentación", "📝"},
+	{"Tests", "✅"},
+	{"Compilación", "📦"},
+	{"Integración continua", "🤖"},
+	{"Estilo", "💅"},
+	{"Mantenimiento", "🔧"},
+	{"Revertido", "⏪"},
+	{"Otros", "🔀"},
+}
+
+// changelogOrder son los titulos en orden, para recorrer el mapa de grupos.
+var changelogOrder = func() []string {
+	out := make([]string, len(changelogGroups))
+	for i, g := range changelogGroups {
+		out[i] = g.title
+	}
+	return out
+}()
+
+// changelogEmoji devuelve el emoji de un grupo (cadena vacia si no existe).
+func changelogEmoji(title string) string {
+	for _, g := range changelogGroups {
+		if g.title == title {
+			return g.emoji
+		}
+	}
+	return ""
 }
 
 // reConventional separa `feat(scope)!: descripcion` en tipo, scope y texto.
@@ -81,7 +107,7 @@ func writeChangelog(root, version string, versionFiles []string) (ChangelogResul
 	bases = append(bases, path)
 	commits := collectChangelogCommits(root, bases)
 	section := changelogSection(version, changelogNow().Format("2006-01-02"), commits)
-	merged := mergeChangelog(existing, version, section)
+	merged := mergeChangelog(existing, version, section, changelogHeaderFor(filepath.Base(root)))
 
 	res := ChangelogResult{Path: path, Entries: len(commits), Created: missing}
 	if merged == existing {
@@ -92,6 +118,15 @@ func writeChangelog(root, version string, versionFiles []string) (ChangelogResul
 		return res, fmt.Errorf("no se pudo escribir %s: %w", path, err)
 	}
 	return res, nil
+}
+
+// changelogHeaderFor pinta la cabecera con el nombre del proyecto.
+func changelogHeaderFor(project string) string {
+	project = strings.TrimSpace(project)
+	if project == "" || project == "." || project == string(filepath.Separator) {
+		project = "este proyecto"
+	}
+	return strings.ReplaceAll(changelogHeader, "@PROJECT@", project)
 }
 
 // changelogSection pinta el bloque de una version.
@@ -111,7 +146,7 @@ func changelogSection(version, date string, commits []changelogCommit) string {
 		if len(items) == 0 {
 			continue
 		}
-		fmt.Fprintf(&b, "### %s\n\n", title)
+		fmt.Fprintf(&b, "### %s %s\n\n", changelogEmoji(title), title)
 		for _, c := range items {
 			b.WriteString(changelogBullet(c))
 			b.WriteString("\n")
@@ -123,21 +158,22 @@ func changelogSection(version, date string, commits []changelogCommit) string {
 
 func changelogBullet(c changelogCommit) string {
 	if c.scope != "" {
-		return fmt.Sprintf("- **%s**: %s (`%s`)", c.scope, c.desc, c.hash)
+		return fmt.Sprintf("- **%s** · %s (`%s`)", c.scope, c.desc, c.hash)
 	}
 	return fmt.Sprintf("- %s (`%s`)", c.desc, c.hash)
 }
 
 // mergeChangelog inserta la seccion nueva justo antes de la version mas
 // reciente. Si esa version ya existia (se versiona dos veces el mismo numero),
-// la seccion se reemplaza en lugar de duplicarse.
-func mergeChangelog(existing, version, section string) string {
+// la seccion se reemplaza en lugar de duplicarse. header solo se usa al crear
+// el archivo; un changelog existente conserva su cabecera.
+func mergeChangelog(existing, version, section, header string) string {
 	text := strings.ReplaceAll(existing, "\r\n", "\n")
 	var out string
 	start := versionSectionIndex(text, version)
 	switch {
 	case strings.TrimSpace(text) == "":
-		out = changelogHeader + "\n" + section
+		out = header + "\n" + section
 	case start >= 0:
 		end := len(text)
 		for _, idx := range sectionIndexes(text) {
