@@ -36,7 +36,9 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Versionado con changelog.** La card Version lista los archivos que llevan la
   versión (según el tipo de proyecto) y, al aplicar la nueva, escribe además un
   `CHANGELOG.md` con los commits desde la versión anterior agrupados por tipo
-  (Añadido, Corregido, Cambiado, Rendimiento…).
+  (Añadido, Corregido, Cambiado, Rendimiento…). Es el sistema de versionado
+  obligatorio para cualquier proyecto que tome Compass Go como referencia
+  (ver [Contrato de versionado](AGENTS.md#contrato-de-versionado-obligatorio-para-todo-proyecto-derivado)).
 - **Integración con Windows.** Menú contextual, cascada **Vibe Coding**
   (OpenCode, Cline, Kilo Code, Antigravity), accesos directos, anclaje a la barra
   de tareas y caché de iconos. El `.gitignore` ya no vive en el menú del

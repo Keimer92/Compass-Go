@@ -13,12 +13,52 @@ menús.
 Además del menú, es un **contenedor de terminal propio**: cada card abre una
 pestaña **ConPTY** (PowerShell) dentro de la misma ventana de Compass en lugar
 de lanzar consolas externas, y la salida se pinta con **xterm.js** en el
-frontend. También registra en Windows el **menú contextual Compass**, la acción
-**`.gitignore`** y la cascada **Vibe Coding**.
+frontend. También registra en Windows el **menú contextual Compass** y la
+cascada **Vibe Coding**.
 
 El producto se distribuye como `compass-go.exe` (construido desde
 `cmd/compass-web`) y con un instalador Inno Setup 7 autónomo
 (`dist/CompassGo-Setup.exe`).
+
+## Contrato de versionado (obligatorio para todo proyecto derivado)
+
+> Esta sección es la referencia que debe leer **cualquier agente de IA** que
+> tome Compass Go como base para crear o mantener otro proyecto. El contrato no
+> es una recomendación: es un requisito de compatibilidad.
+
+**Todo programa que se desarrolle tomando Compass Go como referencia debe usar
+este mismo sistema de versionado.** Si Compass no puede versionarlo sin tocar
+código, el proyecto está mal montado.
+
+1. **Marcador de versión obligatorio por tipo de proyecto.** El archivo de la
+   tabla de [Regla para proyectos nuevos](#regla-para-proyectos-nuevos-según-compass-go)
+   debe existir con un valor literal actualizable por regex. Nada de versiones
+   calculadas en tiempo de build, en variables de entorno ni en un `git tag`
+   como única fuente: la versión vive **en el archivo** y se edita en sitio.
+2. **El `CHANGELOG.md` lo escribe Compass, no el agente.** Va en la raíz del
+   proyecto, con una sección `## [x.y.z] - YYYY-MM-DD` por versión y los commits
+   desde el versionado anterior agrupados por tipo. No se inventa otro formato,
+   no se versiona a mano y no se añade un generador propio (changesets,
+   semantic-release, `standard-version`, etc.): chocaría con la sección que
+   inserta Compass.
+3. **Un solo camino de versionado.** El bump se hace con la card **Version** de
+   Compass o con `compass-go --task version`. Cualquier otro mecanismo (scripts
+   `version.sh`, plugins de Gradle, `npm version`) queda descartado como fuente
+   de verdad porque deja los archivos sincronizados a medias.
+4. **Conventional Commits en el idioma del proyecto.** El changelog agrupa por
+   `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `style`,
+   `chore` y `revert`. Un asunto sin prefijo cae en `Otros`, así que un proyecto
+   derivado que no siga la convención produce un changelog pobre.
+5. **El agente no reescribe el historial del changelog.** Si una sección ya
+   existe, se deja tal cual; si hay que corregirla, se edita el texto a mano o
+   se vuelve a versionar el mismo número (Compass reemplaza esa sección).
+
+Cómo verificarlo antes de dar un proyecto por terminado:
+
+- `compass-go --task version` (o la card Version) lista al menos un archivo con
+  versión y aplica el cambio sin errores.
+- Tras el bump aparece `CHANGELOG.md` con la sección nueva y la fecha.
+- Un segundo bump no duplica secciones ni repite commits.
 
 ## Requisitos
 
@@ -362,7 +402,10 @@ expone `Bridge.VersionInfo()` y `Bridge.ApplyVersion(version)`, respaldados por
 
 Todo proyecto nuevo **debe** traer, como mínimo, la fuente obligatoria de su
 tipo con un marcador de versión literal y actualizable por regex. Los demás
-archivos son opcionales: si existen y tienen marcador, se sincronizan.
+archivos son opcionales: si existen y tienen marcador, se sincronizan. Es el
+punto 1 del [Contrato de versionado](#contrato-de-versionado-obligatorio-para-todo-proyecto-derivado)
+y aplica también a proyectos existentes que empiecen a usar Compass: si el
+marcador no está, se añade al adoptarlo.
 
 El `CHANGELOG.md` no hay que escribirlo a mano ni incluirlo en la plantilla del
 proyecto: lo crea el versionador en el primer bump y lo mantiene desde ahí. Si
@@ -463,6 +506,13 @@ aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
   (`ChangelogResult.Unchanged`).
 - La GUI muestra el resultado en el modal (`VersionResult.Changelog`) y la
   terminal imprime `[OK] CHANGELOG.md actualizado · N commits`.
+- **Sin IA a propósito**: el changelog se construye desde `git log`, no desde
+  OpenRouter. Es determinista (el mismo repo produce el mismo texto), funciona
+  sin API key y sin red, no cuesta tokens y no puede inventar cambios que no
+  existen. La IA ya interviene antes, al generar los mensajes de commit
+  (`feat(...)`, `fix(...)`), que es lo que da la clasificación por tipo. Si
+  algún día se añade un "mejorar redacción con IA", debe ser **opcional y
+  posterior al texto determinista**, nunca la única vía.
 
 ## Panel Git lateral (tipo VSCode)
 
