@@ -214,7 +214,9 @@
       "upsert_pk": ["sync_id"],
       "cols": [
         "id", "sync_id", "name", "username", "role", "password_hash",
-        "permissions", "teacher_id", "created_at", "updated_at", "deleted_at"
+        "permissions", "teacher_id", "is_teacher", "email", "phone",
+        "address", "level", "modality",
+        "created_at", "updated_at", "deleted_at"
       ],
       "conflict": ["sync_id"],
       "set_exclude_id": true,
