@@ -1,6 +1,10 @@
 package tasks
 
-import "testing"
+import (
+	"image"
+	"image/color"
+	"testing"
+)
 
 func TestSafeFileToken(t *testing.T) {
 	cases := map[string]string{
@@ -29,5 +33,50 @@ func TestHumanBytes(t *testing.T) {
 		if got := humanBytes(in); got != want {
 			t.Errorf("humanBytes(%d) = %q, esperaba %q", in, got, want)
 		}
+	}
+}
+
+func TestDownscaleImageAveragesBlocks(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	fill := func(x0, y0 int, c color.NRGBA) {
+		for y := y0; y < y0+2; y++ {
+			for x := x0; x < x0+2; x++ {
+				img.Set(x, y, c)
+			}
+		}
+	}
+	fill(0, 0, color.NRGBA{R: 255, A: 255}) // cuadrante superior izq: rojo
+	fill(2, 0, color.NRGBA{G: 255, A: 255}) // superior der: verde
+	fill(0, 2, color.NRGBA{B: 255, A: 255}) // inferior izq: azul
+	fill(2, 2, color.NRGBA{R: 255, G: 255, B: 255, A: 255})
+
+	got := downscaleImage(img, 50)
+	if got == nil {
+		t.Fatal("downscaleImage devolvio nil")
+	}
+	if b := got.Bounds(); b.Dx() != 2 || b.Dy() != 2 {
+		t.Fatalf("tamaño = %dx%d, esperaba 2x2", b.Dx(), b.Dy())
+	}
+	checks := []struct {
+		x, y int
+		want color.NRGBA
+	}{
+		{0, 0, color.NRGBA{R: 255, A: 255}},
+		{1, 0, color.NRGBA{G: 255, A: 255}},
+		{0, 1, color.NRGBA{B: 255, A: 255}},
+		{1, 1, color.NRGBA{R: 255, G: 255, B: 255, A: 255}},
+	}
+	for _, c := range checks {
+		gotColor := color.NRGBAModel.Convert(got.At(c.x, c.y)).(color.NRGBA)
+		if gotColor != c.want {
+			t.Errorf("pixel (%d,%d) = %v, esperaba %v", c.x, c.y, gotColor, c.want)
+		}
+	}
+}
+
+func TestDownscaleImageAtFullSizeIsNoop(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
+	if got := downscaleImage(img, 100); got != nil {
+		t.Errorf("al 100%% no deberia reescalar, got %v", got.Bounds())
 	}
 }

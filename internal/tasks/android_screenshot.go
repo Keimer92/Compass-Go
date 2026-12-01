@@ -3,6 +3,7 @@ package tasks
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"image/png"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 
 	"compass/internal/clipboard"
 	"compass/internal/project"
+	"compass/internal/settings"
 	"compass/internal/shell"
 )
 
@@ -89,21 +91,88 @@ func CaptureAndroidScreenshot(ctx *project.ProjectContext) (ScreenshotInfo, erro
 		return ScreenshotInfo{}, fmt.Errorf("adb devolvió una captura vacía de %s", serial)
 	}
 
-	cfg, err := png.DecodeConfig(bytes.NewReader(out))
+	img, err := png.Decode(bytes.NewReader(out))
 	if err != nil {
 		return ScreenshotInfo{}, fmt.Errorf("la captura de %s no es un PNG válido: %w", serial, err)
 	}
+
+	// La resolución elegida en Opciones reduce el peso antes de copiar. Se
+	// recomprime el PNG una sola vez y ese mismo contenido va al portapapeles y
+	// a la copia de %TEMP%.
+	if pct := settings.NormalizeScreenshotScale(settings.Load().AndroidScreenshotScale); pct < 100 {
+		if scaled := downscaleImage(img, pct); scaled != nil {
+			img = scaled
+			var buf bytes.Buffer
+			if err := png.Encode(&buf, img); err != nil {
+				return ScreenshotInfo{}, fmt.Errorf("no se pudo recomprimir la captura: %w", err)
+			}
+			out = buf.Bytes()
+		}
+	}
+
 	if err := clipboard.WriteImagePNG(out); err != nil {
 		return ScreenshotInfo{}, fmt.Errorf("no se pudo copiar la captura al portapapeles: %w", err)
 	}
 
+	b := img.Bounds()
 	return ScreenshotInfo{
 		Device: serial,
-		Width:  cfg.Width,
-		Height: cfg.Height,
+		Width:  b.Dx(),
+		Height: b.Dy(),
 		Bytes:  len(out),
 		Path:   saveScreenshotCopy(ctx, out, serial),
 	}, nil
+}
+
+// downscaleImage reduce la imagen con un filtro de caja: cada píxel destino es
+// la media de la región de origen que le corresponde. Para capturas (colores
+// planos y texto) da un resultado limpio y evita el aliasing del vecino más
+// cercano, sin añadir dependencias externas.
+func downscaleImage(src image.Image, pct int) *image.NRGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	nw := w * pct / 100
+	nh := h * pct / 100
+	if nw < 1 {
+		nw = 1
+	}
+	if nh < 1 {
+		nh = 1
+	}
+	if nw >= w && nh >= h {
+		return nil
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, nw, nh))
+	for y := 0; y < nh; y++ {
+		y0 := b.Min.Y + y*h/nh
+		y1 := b.Min.Y + (y+1)*h/nh
+		if y1 <= y0 {
+			y1 = y0 + 1
+		}
+		for x := 0; x < nw; x++ {
+			x0 := b.Min.X + x*w/nw
+			x1 := b.Min.X + (x+1)*w/nw
+			if x1 <= x0 {
+				x1 = x0 + 1
+			}
+			var r, g, bl, n uint64
+			for sy := y0; sy < y1; sy++ {
+				for sx := x0; sx < x1; sx++ {
+					cr, cg, cb, _ := src.At(sx, sy).RGBA()
+					r += uint64(cr)
+					g += uint64(cg)
+					bl += uint64(cb)
+					n++
+				}
+			}
+			i := dst.PixOffset(x, y)
+			dst.Pix[i+0] = byte((r / n) >> 8)
+			dst.Pix[i+1] = byte((g / n) >> 8)
+			dst.Pix[i+2] = byte((bl / n) >> 8)
+			dst.Pix[i+3] = 255
+		}
+	}
+	return dst
 }
 
 // saveScreenshotCopy deja una copia en %TEMP%\Compass\screenshots para poder

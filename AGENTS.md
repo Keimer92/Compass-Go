@@ -514,8 +514,9 @@ aplicada y el error solo aparece como nota/aviso, nunca revierte el bump.
   que quedó pegado al asunto tras ` - ` y se limita la viñeta a 110 caracteres
   con `…` (`changelogDesc`). También se limpian los códigos ANSI que arrastran
   algunos mensajes escritos en consola.
-- **Sin ruido del auto-commit**: los commits `chore: cambios automaticos …` se
-  filtran (`isAutoCommit`) porque no describen ningún cambio.
+- **Sin ruido del auto-commit**: los commits `chore: auto-commit …` (y el
+  formato antiguo `chore: cambios automaticos …`) se filtran (`isAutoCommit`)
+  porque no describen ningún cambio.
 - La GUI muestra el resultado en el modal (`VersionResult.Changelog`) y la
   terminal imprime `[OK] CHANGELOG.md actualizado · N commits`.
 - **Sin IA a propósito**: el changelog se construye desde `git log`, no desde
@@ -674,7 +675,7 @@ siguiente versión.
   reloj (con solo los códigos, la segunda edición pasaba desapercibida). Si la
   firma no cambia durante `settings.AutoCommitIdleMin` minutos (5 por defecto,
   ajustable en Git → Ajustes, rango 1–240), genera el mensaje (OpenRouter; si
-  no hay API key, un `chore: cambios automaticos <fecha>`) y commitea. Nunca
+  no hay API key, un `chore: auto-commit <fecha>`) y commitea. Nunca
   hace push. Se salta árboles con conflictos (`isConflict`), reinicia el reloj
   con cada cambio nuevo y emite el evento `git:auto` para que la UI se
   refresque. El

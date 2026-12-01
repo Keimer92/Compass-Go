@@ -27,6 +27,7 @@
     openrouter_api_key: '',
     ai_gitignore: false,
     android_require_device: true,
+    android_screenshot_scale: 100,
     auto_commit_idle_min: 2,
     sound_presets: {},
     terminal_panel_pct: 60,

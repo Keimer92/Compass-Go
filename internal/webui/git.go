@@ -377,7 +377,9 @@ func (b *Bridge) GenerateCommit(dir string) (string, error) {
 	if model == "" {
 		return "", errors.New("falta el modelo de OpenRouter: elige uno en Opciones")
 	}
-	prompt := "You write Conventional Commit messages from the git evidence below.\n" +
+	prompt := "You write Conventional Commit messages in ENGLISH ONLY, from the git evidence below.\n" +
+		"The message must be in English even when the repository, code comments, UI strings, file names,\n" +
+		"diffs or previous commits are written in Spanish or any other language. Never reply in Spanish.\n" +
 		"You cannot explore the repository: base every line strictly on the diff, status and new-file excerpts.\n\n" +
 		"Reply with the raw commit message only, using REAL line breaks, in exactly this shape:\n\n" +
 		"<type>(<scope>): <imperative summary, max 72 chars, no trailing period>\n" +
@@ -396,6 +398,7 @@ func (b *Bridge) GenerateCommit(dir string) (string, error) {
 		"- BANNED generic phrasing: \"improve code\", \"update files\", \"various changes\",\n" +
 		"  \"minor fixes\", \"refactor code\", \"enhance functionality\", \"make improvements\".\n" +
 		"- If several files change for one reason, group them in a single bullet that names the reason.\n" +
+		"- The entire message (subject and bullets) is in English. Non-English output is invalid.\n" +
 		"- No markdown fences, no quotes, no preamble, no explanation, no trailing empty line.\n\n" +
 		"Example reply:\n" +
 		"fix(receipt): keep receipt capture working without the emblem\n" +
@@ -443,7 +446,38 @@ func (b *Bridge) GenerateCommit(dir string) (string, error) {
 	if strings.TrimSpace(msg) == "" {
 		return "", errors.New("OpenRouter no devolvió un mensaje utilizable")
 	}
+	// Aunque el prompt lo exige, un modelo puede responder en español cuando
+	// el repo está en español. Se pide una sola reescritura en inglés y, si
+	// sigue sin serlo, se devuelve la original (nunca se bloquea el commit).
+	if looksSpanish(msg) {
+		retry := prompt + "\n\nIMPORTANT: your previous reply was not in English. Rewrite the whole commit message in English only, same format."
+		if out2, err2 := openRouterChat(ctx, cfg.OpenRouterEndpoint, cfg.OpenRouterAPIKey, model, retry); err2 == nil {
+			if m2 := cleanCommitMessage(out2); m2 != "" && !looksSpanish(m2) {
+				msg = m2
+			}
+		}
+		if ctx.Err() != nil {
+			return "", errCommitCancelled
+		}
+	}
 	return msg, nil
+}
+
+// reSpanishAccents detecta texto español por sus tildes y eñes: un mensaje en
+// inglés prácticamente nunca las lleva.
+var reSpanishAccents = regexp.MustCompile(`[áéíóúüñ¿¡ÁÉÍÓÚÜÑ]`)
+
+// reSpanishWords reconoce palabras funcionales españolas para cubrir mensajes
+// escritos sin acentos. El límite de palabra evita falsos positivos dentro de
+// identificadores como "config" o "paragraph".
+var reSpanishWords = regexp.MustCompile(`(?i)\b(el|la|los|las|un|una|de|del|que|y|o|en|es|son|se|su|sus|al|con|por|para|como|desde|entre|sobre|cuando|tambien|opciones|archivos?|cambios?|anade|anadir|corrige|corregir|actualiza|actualizar|elimina|eliminar|mejora|mejorar|arregla|arreglar|version|envio|pestana|mensaje|usuario)\b`)
+
+// looksSpanish indica si un mensaje de commit parece escrito en español.
+func looksSpanish(msg string) bool {
+	if reSpanishAccents.MatchString(msg) {
+		return true
+	}
+	return len(reSpanishWords.FindAllString(msg, -1)) >= 3
 }
 
 // CancelCommit aborta la generacion de commit en curso del proyecto indicado,

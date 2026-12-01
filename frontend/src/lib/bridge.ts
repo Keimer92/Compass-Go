@@ -85,6 +85,9 @@ export interface Settings {
   // Exige un teléfono o emulador conectado antes de las tareas de desarrollo
   // Android (activado por defecto).
   android_require_device: boolean
+  // Porcentaje de la resolución original que conservan las capturas Android
+  // (100 = sin reescalar). 100, 75, 50 o 25.
+  android_screenshot_scale: number
   auto_commit_idle_min: number
   sound_presets: Record<string, string>
   terminal_panel_pct: number

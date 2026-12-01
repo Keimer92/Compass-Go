@@ -141,3 +141,38 @@ func TestSameVibeDisabledIgnoresOrderAndCase(t *testing.T) {
 		t.Error("nil y lista vacia son equivalentes")
 	}
 }
+
+func TestNormalizeScreenshotScale(t *testing.T) {
+	for _, tc := range []struct{ in, want int }{
+		{100, 100}, {75, 75}, {50, 50}, {25, 25},
+		{0, 100}, {60, 100}, {-5, 100}, {200, 100},
+	} {
+		if got := NormalizeScreenshotScale(tc.in); got != tc.want {
+			t.Errorf("NormalizeScreenshotScale(%d) = %d, queria %d", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestLoadNormalizesScreenshotScale(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+	dir := filepath.Join(base, "compass")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		in   string
+		want int
+	}{
+		{`{"android_screenshot_scale":50}`, 50},
+		{`{"android_screenshot_scale":60}`, 100},
+		{`{}`, 100},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(tc.in), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := Load().AndroidScreenshotScale; got != tc.want {
+			t.Errorf("%s => %d, queria %d", tc.in, got, tc.want)
+		}
+	}
+}

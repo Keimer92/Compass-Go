@@ -437,3 +437,24 @@ func TestOpenExternalRejectsNonHTTP(t *testing.T) {
 		}
 	}
 }
+
+func TestLooksSpanish(t *testing.T) {
+	cases := []struct {
+		msg  string
+		want bool
+	}{
+		{"fix(ui): corrige el panel de opciones", true},
+		{"feat(git): añade barra de progreso real", true},
+		{"chore: actualiza los archivos del instalador", true},
+		{"fix(terminal): evita que la pestaña pierda el foco", true},
+		{"fix(ui): fix the options panel layout", false},
+		{"feat(git): add a real progress bar to push", false},
+		{"refactor(config): split config loading into helpers", false},
+		{"docs: explain how the auto-commit watcher works", false},
+	}
+	for _, c := range cases {
+		if got := looksSpanish(c.msg); got != c.want {
+			t.Errorf("looksSpanish(%q) = %v, esperaba %v", c.msg, got, c.want)
+		}
+	}
+}

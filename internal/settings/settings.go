@@ -45,6 +45,13 @@ type Settings struct {
 	// dispositivo esas tareas compilaban en balde para acabar fallando al
 	// instalar. Se puede desactivar en Opciones.
 	AndroidRequireDevice bool `json:"android_require_device"`
+
+	// AndroidScreenshotScale es el porcentaje de la resolucion original que se
+	// conserva en las capturas Android (100 = sin reescalar). Las capturas a
+	// resolucion nativa pesan varios cientos de KB; reducirlas hace que pegar
+	// la imagen en una CLI sea mucho mas barato. Se elige en Opciones.
+	AndroidScreenshotScale int `json:"android_screenshot_scale"`
+
 	// AutoCommitIdleMin son los minutos que el arbol debe quedarse quieto
 	// antes de que el boton "Auto" del panel Git commitee. 0 o negativo se
 	// normaliza al valor por defecto (2).
@@ -83,7 +90,9 @@ func Default() Settings {
 		CloseTabOnBuildEnd: false,
 		// Exigir dispositivo en las tareas de desarrollo Android.
 		AndroidRequireDevice: true,
-		OpenRouterEndpoint:   "https://openrouter.ai/api/v1",
+		// Capturas Android a resolucion nativa por defecto.
+		AndroidScreenshotScale: 100,
+		OpenRouterEndpoint:     "https://openrouter.ai/api/v1",
 		// Vacio: GenerateCommit elige el gratuito mas rapido disponible si el
 		// usuario no ha seleccionado uno en Opciones.
 		OpenRouterModel:   "",
@@ -136,6 +145,9 @@ func Load() Settings {
 	}
 	// El umbral del auto-commit se acota a un rango util: un valor 0 (fichero
 	// antiguo o entrada vacia) no debe commitear al instante.
+	// Un porcentaje de captura desconocido (fichero antiguo o edicion manual)
+	// cae en resolucion nativa.
+	s.AndroidScreenshotScale = NormalizeScreenshotScale(s.AndroidScreenshotScale)
 	if s.AutoCommitIdleMin < 1 {
 		s.AutoCommitIdleMin = def.AutoCommitIdleMin
 	}
@@ -167,6 +179,21 @@ func Load() Settings {
 	}
 	s.VibeDisabled = NormalizeVibeDisabled(s.VibeDisabled)
 	return s
+}
+
+// ScreenshotScales son los porcentajes admitidos para las capturas Android.
+// Se exponen para que la GUI y el backend usen la misma lista.
+var ScreenshotScales = []int{100, 75, 50, 25}
+
+// NormalizeScreenshotScale devuelve un porcentaje valido; cualquier otro valor
+// se interpreta como 100 (sin reescalar).
+func NormalizeScreenshotScale(pct int) int {
+	for _, v := range ScreenshotScales {
+		if pct == v {
+			return pct
+		}
+	}
+	return 100
 }
 
 // NormalizeVibeDisabled limpia la lista de CLIs de Vibe Coding deshabilitadas:

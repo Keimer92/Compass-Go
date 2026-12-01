@@ -81,8 +81,11 @@ func TestChangelogDescShortensLongSubjects(t *testing.T) {
 }
 
 func TestIsAutoCommit(t *testing.T) {
+	if !isAutoCommit(parseChangelogCommit("abc", "chore: auto-commit 2026-11-30 18:02")) {
+		t.Error("el commit del auto-commit (ingles) deberia filtrarse")
+	}
 	if !isAutoCommit(parseChangelogCommit("abc", "chore: cambios automaticos 2026-11-30 18:02")) {
-		t.Error("el commit del auto-commit deberia filtrarse")
+		t.Error("el commit del auto-commit (formato antiguo) deberia filtrarse")
 	}
 	if isAutoCommit(parseChangelogCommit("abc", "chore(deps): sube wails")) {
 		t.Error("un chore normal no deberia filtrarse")

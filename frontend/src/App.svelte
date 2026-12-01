@@ -133,6 +133,7 @@
     openrouter_model: '',
     openrouter_api_key: '',
     android_require_device: true,
+    android_screenshot_scale: 100,
     auto_commit_idle_min: 2,
     sound_presets: {},
     terminal_panel_pct: 60,
@@ -371,6 +372,7 @@
         open_output_dir: settings.open_output_dir,
         close_tab_on_build_end: settings.close_tab_on_build_end,
         android_require_device: settings.android_require_device,
+        android_screenshot_scale: settings.android_screenshot_scale,
         sound_presets: settings.sound_presets,
         // Si el catalogo no llego (backend antiguo o fallo), se conserva la
         // lista guardada en vez de habilitar todo por accidente.
@@ -1589,6 +1591,20 @@
             Con esto activo, las tareas de desarrollo Android comprueban que haya un
             teléfono o emulador conectado antes de compilar; si no lo hay, se cancelan
             en vez de compilar en balde.
+          </p>
+          <label class="opt-row">
+            <span class="opt-label">Resolución de las capturas Android</span>
+            <select class="opt-input" bind:value={settings.android_screenshot_scale}>
+              <option value={100}>Original (100 %)</option>
+              <option value={75}>75 %</option>
+              <option value={50}>50 %</option>
+              <option value={25}>25 %</option>
+            </select>
+          </label>
+          <p class="opt-hint">
+            La card Captura reduce la imagen a este porcentaje antes de copiarla al
+            portapapeles. Menos resolución pesa menos al pegarla en una CLI; 50 %
+            suele ser suficiente para leer texto.
           </p>
         </section>
 

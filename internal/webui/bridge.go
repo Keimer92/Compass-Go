@@ -524,6 +524,7 @@ func (b *Bridge) SetSettings(s settings.Settings) {
 	cur.CloseTabOnBuildEnd = s.CloseTabOnBuildEnd
 	cur.AIGitignore = s.AIGitignore
 	cur.AndroidRequireDevice = s.AndroidRequireDevice
+	cur.AndroidScreenshotScale = settings.NormalizeScreenshotScale(s.AndroidScreenshotScale)
 	cur.SoundPresets = sound.Normalize(s.SoundPresets)
 	// 0 lo descarta Load al normalizar; el rango util lo acota settings.Load.
 	cur.TerminalPanelPct = s.TerminalPanelPct

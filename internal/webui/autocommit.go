@@ -325,7 +325,7 @@ func (b *Bridge) autoCommit(r *autoTrack) {
 	if err != nil || strings.TrimSpace(msg) == "" {
 		// Sin OpenRouter configurado el commit sigue siendo util: se usa un
 		// asunto generico con la fecha.
-		msg = "chore: cambios automaticos " + time.Now().Format("2006-01-02 15:04")
+		msg = "chore: auto-commit " + time.Now().Format("2006-01-02 15:04")
 	}
 	out, cerr := b.Commit(r.dir, msg)
 

@@ -278,7 +278,11 @@ func parseChangelogCommit(hash, subject string) changelogCommit {
 // isAutoCommit reconoce los commits que escribe el auto-commit de Compass: no
 // describen nada y solo llenarian el changelog de ruido.
 func isAutoCommit(c changelogCommit) bool {
-	return strings.HasPrefix(strings.ToLower(c.desc), "cambios automaticos ")
+	desc := strings.ToLower(c.desc)
+	// "cambios automaticos" es el formato antiguo (en español); se sigue
+	// filtrando para no ensuciar el historial de repos ya existentes.
+	return strings.HasPrefix(desc, "auto-commit ") ||
+		strings.HasPrefix(desc, "cambios automaticos ")
 }
 
 // changelogDesc deja una descripcion de una sola linea. Los commits escritos
