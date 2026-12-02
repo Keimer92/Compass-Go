@@ -1840,6 +1840,19 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   había teléfono. Se desactiva con `Settings.AndroidRequireDevice`
   (`android_require_device`, activo por defecto) desde Opciones → General; en
   ese caso las tareas de Wails vuelven a compilar sin dispositivo.
+- **Android por Wi-Fi, además de USB** (`internal/tasks/android_wifi.go`,
+  `internal/webui/android_wifi.go`, `AndroidPanel.svelte`): el botón "Android"
+  del pie del sidebar abre un panel con los destinos adb (USB, Wi-Fi y
+  emuladores), su estado y transporte. Permite **emparejar** con la depuración
+  inalámbrica de Android 11+ (`adb pair IP:PUERTO CODIGO`), **conectar**
+  (`adb connect IP:PUERTO`), **desconectar** y **pasar un teléfono USB a Wi-Fi**
+  (`adb tcpip 5555`, leyendo la IP de `ip route`/`wlan0`). Como adb identifica
+  igual un serial USB que uno `IP:PUERTO`, las tareas de desarrollo, la
+  instalación de APK y las capturas ya funcionan sin cambios sobre Wi-Fi; el
+  panel solo gestiona la conexión. `ListAndroidDevices` incluye también estados
+  `unauthorized`/`offline` para explicar por qué un teléfono no aparece listo.
+  La validación de IP, puerto y código (4–8 dígitos) es pura y está cubierta por
+  `android_wifi_test.go`; los comandos se ejecutan con argumentos, sin shell.
 - **Captura Android al portapapeles**: la card `menu.ScreenshotAndroid`
   ("Captura", sección MNT, solo Flutter/Kotlin/Go+Wails con módulo Android) no
   abre ConPTY. El frontend intercepta la tarea `android-screenshot` y llama a

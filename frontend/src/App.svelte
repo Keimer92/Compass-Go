@@ -22,6 +22,7 @@
   import GitSettings from './components/GitSettings.svelte'
   import KitD1Panel from './components/KitD1Panel.svelte'
   import InterfacePanel from './components/InterfacePanel.svelte'
+  import AndroidPanel from './components/AndroidPanel.svelte'
   import Version from './components/Version.svelte'
   import ToastHost from './components/ToastHost.svelte'
   import Mascot from './lib/Mascot.svelte'
@@ -124,6 +125,7 @@
   let gitSettingsOpen = $state(false)
   let kitD1Open = $state(false)
   let ifaceOpen = $state(false)
+  let androidOpen = $state(false)
   // La card "Version" abre un modal GUI (lista de archivos + versión nueva) en
   // vez de una pestaña ConPTY con un prompt de texto.
   let versionOpen = $state(false)
@@ -1021,24 +1023,22 @@
     }
   }
 
-  // Asas laterales. Igual que el separador del terminal: durante el arrastre
-  // solo se mueve el ancho; el xterm se reajusta una vez al soltar.
-  function sideDrag(e: PointerEvent, side: 'left' | 'right') {
+  // Asa del panel derecho. La barra lateral NO se arrastra: su ancho solo se
+  // cambia desde el panel Interfaz. Durante el arrastre solo se mueve el ancho;
+  // el xterm se reajusta una vez al soltar.
+  function rightDrag(e: PointerEvent) {
     const startX = e.clientX
-    const startW = side === 'left' ? settings.sidebar_width : settings.right_width
-    const min = side === 'left' ? 200 : 240
-    const max = side === 'left' ? 360 : 480
-    const varName = side === 'left' ? '--sidebar-w' : '--right-w'
+    const startW = settings.right_width
+    const min = 240
+    const max = 480
     const handle = e.currentTarget as HTMLElement
     e.preventDefault()
     handle.setPointerCapture(e.pointerId)
     handle.classList.add('dragging')
     const move = (ev: PointerEvent) => {
-      const delta = side === 'left' ? ev.clientX - startX : startX - ev.clientX
-      const w = Math.min(max, Math.max(min, Math.round(startW + delta)))
-      if (side === 'left') settings.sidebar_width = w
-      else settings.right_width = w
-      document.documentElement.style.setProperty(varName, `${w}px`)
+      const w = Math.min(max, Math.max(min, Math.round(startW + (startX - ev.clientX))))
+      settings.right_width = w
+      document.documentElement.style.setProperty('--right-w', `${w}px`)
     }
     const up = async () => {
       window.removeEventListener('pointermove', move)
@@ -1047,7 +1047,7 @@
       scheduleFit()
       try {
         const cur = await getSettings()
-        await setSettings({ ...cur, sidebar_width: settings.sidebar_width, right_width: settings.right_width })
+        await setSettings({ ...cur, right_width: settings.right_width })
       } catch {
         /* el ancho queda solo en esta sesion */
       }
@@ -1056,15 +1056,13 @@
     window.addEventListener('pointerup', up)
   }
 
-  function sideKey(e: KeyboardEvent, side: 'left' | 'right') {
+  function rightKey(e: KeyboardEvent) {
     const step = e.shiftKey ? 24 : 8
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    const grow = (side === 'left') === (e.key === 'ArrowRight')
-    const cur = side === 'left' ? settings.sidebar_width : settings.right_width
-    const next = cur + (grow ? step : -step)
-    if (side === 'left') settings.sidebar_width = Math.min(360, Math.max(200, next))
-    else settings.right_width = Math.min(480, Math.max(240, next))
+    const grow = e.key === 'ArrowLeft'
+    const next = settings.right_width + (grow ? step : -step)
+    settings.right_width = Math.min(480, Math.max(240, next))
     applyInterfaceSettings(settings)
     scheduleFit()
     persistInterfaceSoon()
@@ -1517,6 +1515,9 @@
       <button class="theme-btn" onclick={() => (gitSettingsOpen = true)}>
         <span>⎇</span><span class="theme-btn-text">Ajustes de Git</span>
       </button>
+      <button class="theme-btn" onclick={() => (androidOpen = true)}>
+        <span>⌁</span><span class="theme-btn-text">Android</span>
+      </button>
       <button class="theme-btn" onclick={() => (kitD1Open = true)}>
         <span>◫</span><span class="theme-btn-text">Kit D1</span>
       </button>
@@ -1525,20 +1526,6 @@
       </button>
     </div>
   </aside>
-
-  <div
-    class="side-resizer"
-    role="separator"
-    aria-orientation="vertical"
-    aria-label={`Ancho de la barra lateral (${settings.sidebar_width}px). Flechas para ajustar`}
-    aria-valuemin="200"
-    aria-valuemax="360"
-    aria-valuenow={settings.sidebar_width}
-    tabindex="0"
-    title="Arrastra para ajustar la barra lateral"
-    onpointerdown={(e) => sideDrag(e, 'left')}
-    onkeydown={(e) => sideKey(e, 'left')}
-  ></div>
 
   <main class="main">
     {#if lastError}<div class="debug-line">{lastError}</div>{/if}
@@ -1617,8 +1604,8 @@
         aria-valuenow={settings.right_width}
         tabindex="0"
         title="Arrastra para ajustar el panel derecho"
-        onpointerdown={(e) => sideDrag(e, 'right')}
-        onkeydown={(e) => sideKey(e, 'right')}
+        onpointerdown={rightDrag}
+        onkeydown={rightKey}
       ></div>
 
       <aside class="right">
@@ -1757,6 +1744,10 @@
 
 {#if ifaceOpen}
   <InterfacePanel onClose={closeInterface} onPreview={previewInterface} />
+{/if}
+
+{#if androidOpen}
+  <AndroidPanel onClose={() => (androidOpen = false)} />
 {/if}
 
 {#if gitSettingsOpen}

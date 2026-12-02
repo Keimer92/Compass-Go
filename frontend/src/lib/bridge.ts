@@ -424,3 +424,23 @@ export interface ScreenshotInfo {
   path: string
 }
 export const takeAndroidScreenshot = () => call<ScreenshotInfo>(M('TakeAndroidScreenshot'))
+
+// Desarrollo Android por Wi-Fi: adb trata igual un telefono USB y uno TCP,
+// asi que instalar, capturas y tareas de desarrollo funcionan sin cambios.
+export interface AndroidDevice {
+  serial: string
+  state: string
+  model: string
+  product: string
+  transport: 'usb' | 'wifi' | 'emulator'
+}
+export interface AndroidWifiResult {
+  address: string
+  message: string
+}
+export const androidDevices = () => call<AndroidDevice[]>(M('AndroidDevices'))
+export const androidWifiPair = (host: string, port: number, code: string) =>
+  call<string>(M('AndroidWifiPair'), host, port, code)
+export const androidWifiConnect = (address: string) => call<string>(M('AndroidWifiConnect'), address)
+export const androidWifiDisconnect = (address: string) => call<string>(M('AndroidWifiDisconnect'), address)
+export const androidWifiEnable = (serial: string) => call<AndroidWifiResult>(M('AndroidWifiEnable'), serial)

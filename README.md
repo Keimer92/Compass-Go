@@ -33,6 +33,11 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   instalador), aviso sonoro de fin de build y opción de abrir la carpeta de
   salida. Las tareas de desarrollo Android comprueban que haya un teléfono o
   emulador conectado antes de compilar (se puede desactivar en Opciones).
+- **Android por Wi-Fi o USB.** El panel **Android** del sidebar lista los
+  dispositivos adb, empareja con la depuración inalámbrica de Android 11+,
+  conecta/desconecta por red y pasa un teléfono USB a Wi-Fi sin tocar la
+  terminal. Las tareas de desarrollo, instalación y capturas funcionan igual
+  sobre cualquiera de los dos transportes.
 - **Capturas Android al portapapeles.** La card Captura toma un screenshot del
   teléfono en debug (`adb exec-out screencap`) y lo deja en el portapapeles de
   Windows como imagen, listo para pegar en cualquier CLI.

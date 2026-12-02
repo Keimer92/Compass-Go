@@ -1,11 +1,11 @@
 .app { display: flex; width: 100%; height: 100vh; overflow: hidden; }
 .sidebar { width: var(--sidebar-w, 252px); flex-shrink: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--sidebar) 94%, var(--bg)); border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent); padding: 14px 12px; }
-/* Asas de redimensionado: finas, solo visibles al pasar el cursor. */
-.side-resizer, .right-resizer { flex: 0 0 4px; position: relative; z-index: 5; cursor: col-resize; touch-action: none; background: transparent; }
-.side-resizer::after, .right-resizer::after { content: ''; position: absolute; inset: 0; background: transparent; transition: background .14s ease; }
-.side-resizer:hover::after, .right-resizer:hover::after, .side-resizer.dragging::after, .right-resizer.dragging::after { background: var(--accent); }
-.side-resizer:focus-visible, .right-resizer:focus-visible { outline: none; }
-.side-resizer:focus-visible::after, .right-resizer:focus-visible::after { background: var(--accent); }
+/* Asa del panel derecho: fina, solo visible al pasar el cursor. */
+.right-resizer { flex: 0 0 4px; position: relative; z-index: 5; cursor: col-resize; touch-action: none; background: transparent; }
+.right-resizer::after { content: ''; position: absolute; inset: 0; background: transparent; transition: background .14s ease; }
+.right-resizer:hover::after, .right-resizer.dragging::after { background: var(--accent); }
+.right-resizer:focus-visible { outline: none; }
+.right-resizer:focus-visible::after { background: var(--accent); }
 /* Marca: tile con degradado + wordmark. El icono es un SVG en currentColor. */
 .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px 2px; }
 .logo { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: radial-gradient(120% 120% at 30% 18%, color-mix(in srgb, var(--accent) 20%, #14141f), #0b0b12 72%); color: var(--accent); box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255,255,255,.14), 0 6px 16px color-mix(in srgb, var(--accent) 16%, transparent); }
