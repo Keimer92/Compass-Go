@@ -19,10 +19,21 @@ const PEOPLE_COLUMNS = [
 ];
 
 async function isDone(env: any, key: string): Promise<boolean> {
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS sync_metadata (key TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)',
+  ).run();
   const row = await env.DB.prepare('SELECT value FROM sync_metadata WHERE key = ?1')
     .bind(key)
     .first();
   return !!row && Number((row as any).value) === 1;
+}
+
+/** ¿Existe ya la tabla de negocio? En una base recién provisionada todavía no. */
+async function tableExists(env: any, name: string): Promise<boolean> {
+  const row = await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1",
+  ).bind(name).first();
+  return !!row;
 }
 
 async function markDone(env: any, key: string): Promise<void> {
@@ -34,6 +45,9 @@ async function markDone(env: any, key: string): Promise<void> {
 
 async function migratePeopleColumns(env: any): Promise<void> {
   if (await isDone(env, FLAG_PEOPLE_COLUMNS)) return;
+  // Base recién provisionada: aún no hay tablas de negocio. Se reintentará en
+  // el siguiente arranque en frío, cuando `schema.sql` ya se haya aplicado.
+  if (!(await tableExists(env, 'users'))) return;
 
   // 1. Columnas nuevas (ALTER repetido es inofensivo: se ignoran errores).
   for (const column of PEOPLE_COLUMNS) {
