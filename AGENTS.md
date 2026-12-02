@@ -1234,7 +1234,9 @@ proyecto.
   "Ajustes de Git". El kit es **global**, no por proyecto (como Git), y el panel
   muestra ruta, versión del módulo Go, rama/tag/working tree, sesión de Wrangler
   (`whoami`), bases D1, instancias de `worker/instances/*` y consumidores del
-  workspace (módulo Go con `go.work` local, o Flutter).
+  workspace (módulo Go con `go.work` local, o Flutter). La UI usa una cabecera
+  fija con el estado del kit y secciones en tarjetas; las acciones se agrupan
+  por color (worker, nube, claves y kit) para separar lo seguro de lo peligroso.
 - **Bases D1** (`KitD1Databases`): lista las bases de la cuenta con lo mismo que
   el dashboard de Cloudflare —tamaño, tablas y, en las últimas 24 h, queries de
   lectura/escritura y rows leídas/escritas—. Los datos salen de
@@ -1469,6 +1471,13 @@ proyecto. Para que pueda encontrarlo sin preguntar:
 - El generador (`internal/context/context.go`) solo toca el texto entre
   marcadores, así que no destruye lo que el usuario tenga escrito fuera de ellos
   y es idempotente.
+- **Automático al abrir**: no hace falta pulsar el botón. Al arrancar Compass y
+  cada vez que se añade o activa un proyecto, `internal/webui/project_setup.go`
+  ejecuta `ensureProjectSetup` en segundo plano: instala el bloque de contexto
+  en `AGENTS.md` y aplica la plantilla estática de `.gitignore` del tipo de
+  proyecto si faltan. Solo actúa sobre directorios que `project.ClassifyDir`
+  reconoce, nunca borra contenido existente y no bloquea la UI; si el
+  `.gitignore` cambia emite `git:changed` para refrescar el panel Git.
 - La resolución de la raíz en el generador es: `COMPASS_HOME` → directorio del
   exe → cwd. Ningún agente debe hardcodear una letra de unidad.
 
@@ -1850,7 +1859,9 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
     carpetas existentes que contienen fuentes; el resto se ve en un preview
     antes de escribir. La GUI usa `PreviewGitignoreAI` / `ApplyGitignoreAI` /
     `CancelGitignoreAI`; `EnsureGitignore` escribe solo la plantilla del tipo
-    (botón «Usar plantilla»). Ya no hay entrada en el menú contextual.
+    (botón «Usar plantilla»). Ya no hay entrada en el menú contextual. La
+    plantilla también se aplica sola al abrir o activar el proyecto
+    (`ensureProjectSetup`), junto al bloque de contexto IA.
 - **Terminal embebida**: `go-pty` (ConPTY) + `vt10x` (parser VT) en Go, y
   xterm.js en el frontend. La salida se reparte con `container.SpawnTap` entre
   el parser y el evento `pty:data` (nunca dos lectores sobre la misma ConPTY).

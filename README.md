@@ -45,7 +45,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Integración con Windows.** Menú contextual, cascada **Vibe Coding**
   (OpenCode, Cline, Kilo Code, Antigravity), accesos directos, anclaje a la barra
   de tareas y caché de iconos. El `.gitignore` ya no vive en el menú del
-  Explorador: se gestiona desde la card Git.
+  Explorador: se gestiona desde la card Git y su plantilla se aplica sola, junto
+  al bloque de contexto IA, al abrir o activar un proyecto compatible.
 - **Dos core kits embebidos**: el motor de WhatsApp y el stack de sincronización
   Cloudflare D1, con un panel propio para administrar este último.
 - **Detalles de comodidad.** 20 temas persistentes, mascota brújula animada con
@@ -100,6 +101,8 @@ agentes y desarrolladores está en [`AGENTS.md`](AGENTS.md).
 - Se administra desde el botón **Kit D1** del sidebar: instancias, consumidores,
   sesión de Wrangler y acciones (deploy, provisión, claves, typecheck…), con
   whitelist de comandos y confirmación de dos pasos para las acciones peligrosas.
+  El panel usa una cabecera fija con el estado del kit y agrupa las acciones por
+  color para separar worker, nube, claves y herramientas.
 - Los consumidores lo enlazan con un `go.work` local (no versionado), p. ej.
   `replace github.com/Keimer92/Compass-Go/Kit-D1/go/syncengine => ../Compass Go UX/Kit-D1/go/syncengine`. Las versiones publicadas se tagean en este repo como `Kit-D1/go/syncengine/vX.Y.Z`.
 

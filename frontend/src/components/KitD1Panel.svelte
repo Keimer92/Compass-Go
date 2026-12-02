@@ -293,7 +293,7 @@
         <div class="kd-names">
           <div class="kd-title">Kit D1</div>
           <div class="kd-sub" title={info.path || ''}>
-            {info.exists ? (info.path || 'Ruta automática') : 'Sin kit detectado'}
+            {loading ? 'Detectando…' : info.exists ? (info.path || 'Ruta automática') : 'Sin kit detectado'}
           </div>
         </div>
       </div>
@@ -314,7 +314,7 @@
       <div class="kd-loading"><span class="kd-spinner"></span>Leyendo el kit…</div>
     {:else}
       <section class="sec">
-        <div class="sec-title">Ubicación</div>
+        <div class="sec-title"><span class="sec-dot"></span>Ubicación</div>
         <div class="path-row">
           <span class="path" title={info.path || '(sin fijar)'}>
             {info.path || '(autodetectar)'}
