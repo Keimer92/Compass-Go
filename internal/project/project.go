@@ -82,6 +82,17 @@ func (t ProjectType) WhatsappBundlePath(root string) string {
 	}
 }
 
+// GlobalAdbPath localiza adb sin depender de un proyecto activo. Emparejar,
+// conectar y listar dispositivos son operaciones globales del servidor adb, así
+// que el panel Android debe funcionar incluso sin ningún proyecto abierto.
+func GlobalAdbPath() string {
+	home := detectAndroidHome()
+	if home == "" {
+		return "adb"
+	}
+	return filepath.Join(home, "platform-tools", "adb.exe")
+}
+
 // ProjectContext es la informacion de un proyecto ya detectado.
 type ProjectContext struct {
 	ScriptDir         string

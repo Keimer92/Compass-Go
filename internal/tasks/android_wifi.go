@@ -1,14 +1,35 @@
 package tasks
 
 import (
+	"context"
 	"fmt"
 	"net"
+	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"compass/internal/project"
+	"compass/internal/shell"
 )
+
+// adbCommandTimeout ejecuta adb con un limite de tiempo. Sin el, un `adb pair`
+// o `adb connect` a una IP inalcanzable puede quedarse minutos sin responder y
+// la UI parece congelada.
+func adbCommandTimeout(ctx *project.ProjectContext, timeout time.Duration, args ...string) (string, error) {
+	adb := ctx.AdbPath
+	if adb == "" {
+		adb = "adb"
+	}
+	c, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	out, err := shell.HideConsole(exec.CommandContext(c, adb, args...)).CombinedOutput()
+	if c.Err() == context.DeadlineExceeded {
+		return string(out), fmt.Errorf("adb tardó demasiado en responder")
+	}
+	return string(out), err
+}
 
 // AndroidDevice es un destino adb tal como lo ve el servidor: sirve igual un
 // telefono por USB, uno emparejado por Wi-Fi o un emulador encendido.
@@ -98,7 +119,7 @@ func PairAndroidWifi(ctx *project.ProjectContext, host string, port int, code st
 		return "", fmt.Errorf("[ERROR] El código de emparejamiento debe tener entre 4 y 8 dígitos")
 	}
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	out, err := adbCommand(ctx, "pair", addr, code)
+	out, err := adbCommandTimeout(ctx, 25*time.Second, "pair", addr, code)
 	if err != nil && !strings.Contains(out, "Successfully paired") {
 		return out, fmt.Errorf("[ERROR] No se pudo emparejar con %s.\n%s", addr, strings.TrimSpace(out))
 	}
@@ -112,7 +133,7 @@ func ConnectAndroidWifi(ctx *project.ProjectContext, address string) (string, er
 	if err := validateAndroidAddress(address); err != nil {
 		return "", err
 	}
-	out, err := adbCommand(ctx, "connect", address)
+	out, err := adbCommandTimeout(ctx, 15*time.Second, "connect", address)
 	if err != nil && !strings.Contains(out, "connected to") {
 		return out, fmt.Errorf("[ERROR] No se pudo conectar con %s.\n%s", address, strings.TrimSpace(out))
 	}
@@ -125,7 +146,7 @@ func DisconnectAndroidWifi(ctx *project.ProjectContext, address string) (string,
 	if err := validateAndroidAddress(address); err != nil {
 		return "", err
 	}
-	out, err := adbCommand(ctx, "disconnect", address)
+	out, err := adbCommandTimeout(ctx, 10*time.Second, "disconnect", address)
 	if err != nil {
 		return out, fmt.Errorf("[ERROR] No se pudo desconectar %s.\n%s", address, strings.TrimSpace(out))
 	}
@@ -143,7 +164,7 @@ func EnableAndroidWifi(ctx *project.ProjectContext, serial string, port int) (An
 	if port < 1 || port > 65535 {
 		port = 5555
 	}
-	out, err := adbCommand(ctx, "-s", serial, "tcpip", strconv.Itoa(port))
+	out, err := adbCommandTimeout(ctx, 10*time.Second, "-s", serial, "tcpip", strconv.Itoa(port))
 	if err != nil {
 		return AndroidWifiResult{}, fmt.Errorf("[ERROR] No se pudo activar TCP/IP en %s.\n%s", serial, strings.TrimSpace(out))
 	}
@@ -157,12 +178,12 @@ func EnableAndroidWifi(ctx *project.ProjectContext, serial string, port int) (An
 
 // deviceWifiIP intenta leer la IPv4 de la interfaz inalambrica del telefono.
 func deviceWifiIP(ctx *project.ProjectContext, serial string) string {
-	if out, err := adbCommand(ctx, "-s", serial, "shell", "ip", "route"); err == nil {
+	if out, err := adbCommandTimeout(ctx, 8*time.Second, "-s", serial, "shell", "ip", "route"); err == nil {
 		if ip := parseRouteSource(out); ip != "" {
 			return ip
 		}
 	}
-	if out, err := adbCommand(ctx, "-s", serial, "shell", "ip", "-f", "inet", "addr", "show", "wlan0"); err == nil {
+	if out, err := adbCommandTimeout(ctx, 8*time.Second, "-s", serial, "shell", "ip", "-f", "inet", "addr", "show", "wlan0"); err == nil {
 		if ip := parseInetAddr(out); ip != "" {
 			return ip
 		}
@@ -208,7 +229,7 @@ type AndroidMdnsService struct {
 // encontrar telefonos con depuracion inalambrica sin escribir la IP a mano.
 // Devuelve los servicios de emparejamiento y de conexion por separado.
 func DiscoverAndroidWifi(ctx *project.ProjectContext) ([]AndroidMdnsService, error) {
-	out, err := adbCommand(ctx, "mdns", "services")
+	out, err := adbCommandTimeout(ctx, 10*time.Second, "mdns", "services")
 	if err != nil {
 		return nil, fmt.Errorf("[ERROR] No se pudo buscar por mDNS.\n" +
 			"       Comprueba que adb tenga mDNS activo: adb mdns check\n" +

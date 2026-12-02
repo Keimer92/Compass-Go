@@ -1858,6 +1858,12 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   instalación de APK y las capturas ya funcionan sin cambios sobre Wi-Fi; el
   panel solo gestiona la conexión. `ListAndroidDevices` incluye también estados
   `unauthorized`/`offline` para explicar por qué un teléfono no aparece listo.
+  Las operaciones Wi-Fi **no exigen proyecto abierto**: `Bridge.androidCtx()`
+  fabrica un contexto mínimo con `project.GlobalAdbPath()` cuando no hay
+  `b.ctx`. Todos los comandos adb del panel pasan por `adbCommandTimeout` (8–25 s)
+  para que una IP inalcanzable no deje la UI esperando sin feedback, y el modal
+  muestra el estado de la acción arriba del todo junto con los botones en
+  estado "Conectando…"/"Emparejando…".
   La validación de IP, puerto y código (4–8 dígitos) es pura y está cubierta por
   `android_wifi_test.go`; los comandos se ejecutan con argumentos, sin shell.
 - **Captura Android al portapapeles**: la card `menu.ScreenshotAndroid`

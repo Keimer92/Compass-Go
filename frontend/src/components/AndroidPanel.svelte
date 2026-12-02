@@ -35,9 +35,11 @@
 
   onMount(refresh)
 
-  async function run(label: string, fn: () => Promise<unknown>, okText: string) {
+  async function run(label: string, fn: () => Promise<unknown>, okText: string, startText = 'Trabajando…') {
     busy = label
-    note = null
+    // Feedback inmediato: el resultado (o el error de adb) se ve arriba, sin
+    // tener que desplazar el modal.
+    note = { kind: 'ok', text: startText }
     try {
       await fn()
       note = { kind: 'ok', text: okText }
@@ -55,12 +57,12 @@
       note = { kind: 'err', text: 'Escribe la dirección IP:PUERTO del teléfono.' }
       return
     }
-    void run('connect', () => androidWifiConnect(target), `Conectado a ${target}`)
+    void run('connect', () => androidWifiConnect(target), `Conectado a ${target}`, `Conectando con ${target}…`)
   }
 
   async function discover() {
     busy = 'discover'
-    note = null
+    note = { kind: 'ok', text: 'Buscando teléfonos en la red…' }
     try {
       const found = await androidWifiDiscover()
       const pairing = found.find((s) => s.type === 'pairing')
@@ -98,7 +100,7 @@
       return
     }
     busy = 'pair'
-    note = null
+    note = { kind: 'ok', text: 'Emparejando…' }
     try {
       await androidWifiPair(host, port, code)
       // Tras emparejar, el teléfono anuncia el puerto de conexión por mDNS:
@@ -130,7 +132,7 @@
 
   async function enableWifi(d: AndroidDevice) {
     busy = 'enable'
-    note = null
+    note = { kind: 'ok', text: 'Activando modo Wi-Fi…' }
     try {
       const res = await androidWifiEnable(d.serial)
       if (res.address) {
@@ -167,6 +169,10 @@
       <button onclick={onClose}>×</button>
     </div>
 
+    {#if note}
+      <p class="adb-note" class:err={note.kind === 'err'} class:ok={note.kind === 'ok'} role="status" aria-live="polite">{note.text}</p>
+    {/if}
+
     <section class="adb-sec">
       <div class="adb-head">
         <h3 class="adb-title">Dispositivos</h3>
@@ -197,7 +203,9 @@
                 {stateLabel[d.state] ?? d.state}
               </span>
               {#if d.transport === 'usb' && d.state === 'device'}
-                <button class="dev-act" disabled={!!busy} onclick={() => enableWifi(d)}>Pasar a Wi-Fi</button>
+                <button class="dev-act" disabled={!!busy} onclick={() => enableWifi(d)}>
+                  {busy === 'enable' ? 'Activando…' : 'Pasar a Wi-Fi'}
+                </button>
               {:else if d.transport === 'wifi'}
                 <button class="dev-act danger" disabled={!!busy} onclick={() => disconnect(d)}>Desconectar</button>
               {/if}
@@ -217,7 +225,9 @@
         <div class="adb-form">
           <input class="adb-input" placeholder="192.168.1.42:5555" bind:value={addr}
                  onkeydown={(e) => e.key === 'Enter' && connect()} />
-          <button class="btn-primary" disabled={!!busy} onclick={connect}>Conectar</button>
+          <button class="btn-primary" disabled={!!busy} onclick={connect}>
+            {busy === 'connect' ? 'Conectando…' : 'Conectar'}
+          </button>
         </div>
       </section>
 
@@ -228,7 +238,9 @@
           <input class="adb-input" placeholder="IP" bind:value={pairHost} />
           <input class="adb-input port" placeholder="Puerto" bind:value={pairPort} />
           <input class="adb-input code" placeholder="Código" bind:value={pairCode} />
-          <button class="btn-primary" disabled={!!busy} onclick={pair}>Emparejar</button>
+          <button class="btn-primary" disabled={!!busy} onclick={pair}>
+            {busy === 'pair' ? 'Emparejando…' : 'Emparejar'}
+          </button>
         </div>
       </section>
     </div>
@@ -258,10 +270,6 @@
         </p>
       </div>
     </details>
-
-    {#if note}
-      <p class="adb-note" class:err={note.kind === 'err'} class:ok={note.kind === 'ok'}>{note.text}</p>
-    {/if}
 
     <div class="modal-actions">
       <button onclick={onClose}>Cerrar</button>
