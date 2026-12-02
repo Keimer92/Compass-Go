@@ -179,6 +179,16 @@ async function migratePeopleMerge(env: any): Promise<void> {
     WHERE teacher_id IS NULL AND teacher_sync_id IS NOT NULL
   `).run();
 
+  // Referencias huérfanas que no correspondían a ningún profesor.
+  await env.DB.prepare(
+    'UPDATE curso SET teacher_id = NULL '
+      + 'WHERE teacher_id IS NOT NULL AND teacher_id NOT IN (SELECT id FROM users)',
+  ).run();
+  await env.DB.prepare(
+    'UPDATE student SET teacher_id = NULL '
+      + 'WHERE teacher_id IS NOT NULL AND teacher_id NOT IN (SELECT id FROM users)',
+  ).run();
+
   // La relación ya es implícita (users.is_teacher + student.teacher_id).
   try {
     await env.DB.prepare('UPDATE users SET teacher_id = NULL').run();
