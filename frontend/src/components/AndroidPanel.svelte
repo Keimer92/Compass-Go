@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    androidAdbRestart,
     androidDevices,
     androidWifiConnect,
     androidWifiDisconnect,
@@ -57,6 +58,12 @@
     } finally {
       busy = ''
     }
+  }
+
+  async function restartAdb() {
+    await run('restart', () => androidAdbRestart(),
+      'Servidor adb reiniciado. Buscando puertos nuevos…', 'Reiniciando servidor adb…')
+    if (note?.kind === 'ok') await discover()
   }
 
   function connect() {
@@ -118,7 +125,8 @@
     busy = 'pair'
     note = { kind: 'ok', text: 'Emparejando…' }
     try {
-      await bounded(androidWifiPair(host, port, code), 30000)
+      // El chequeo mDNS previo suma hasta 10 s: el límite debe cubrirlo.
+      await bounded(androidWifiPair(host, port, code), 45000)
       note = { kind: 'ok', text: 'Emparejado. Acepta el aviso en el teléfono si aparece; buscando el puerto de conexión…' }
       // Tras emparejar, el teléfono anuncia el puerto de conexión por mDNS:
       // se usa para conectar sin que el usuario lo copie a mano.
@@ -200,6 +208,10 @@
           </button>
           <button class="adb-refresh" disabled={refreshing} onclick={refresh}>
             {refreshing ? 'Leyendo…' : 'Actualizar'}
+          </button>
+          <button class="adb-refresh" disabled={busy === 'restart'} onclick={restartAdb}
+                  title="Reinicia adb cuando el emparejamiento falla con protocol fault">
+            {busy === 'restart' ? 'Reiniciando…' : 'Reiniciar adb'}
           </button>
         </div>
       </div>
@@ -285,6 +297,13 @@
           teléfono por Wi-Fi igual que por USB. Si desconecta, pulsa <b>Conectar</b> de nuevo.
           El emparejamiento por QR de Android Studio no está disponible porque adb CLI no
           puede hospedar el servicio de emparejamiento; usa el código de 6 dígitos.
+        </p>
+        <p class="help-tip">
+          Si aparece <code>protocol fault (couldn't read status message)</code>, el puerto
+          caducó o usaste el de conexión: abre de nuevo «Emparejar dispositivo con código»,
+          pulsa <b>Buscar en la red</b> y usa el código nuevo. Si persiste, desactiva VPN y
+          MAC aleatoria en el teléfono, activa también Depuración USB y pulsa
+          <b>Reiniciar adb</b>.
         </p>
       </div>
     </details>

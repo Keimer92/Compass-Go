@@ -450,3 +450,4 @@ export const androidWifiPair = (host: string, port: number, code: string) =>
 export const androidWifiConnect = (address: string) => call<string>(M('AndroidWifiConnect'), address)
 export const androidWifiDisconnect = (address: string) => call<string>(M('AndroidWifiDisconnect'), address)
 export const androidWifiEnable = (serial: string) => call<AndroidWifiResult>(M('AndroidWifiEnable'), serial)
+export const androidAdbRestart = () => call<string>(M('AndroidAdbRestart'))

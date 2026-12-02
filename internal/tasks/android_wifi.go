@@ -122,18 +122,99 @@ func PairAndroidWifi(ctx *project.ProjectContext, host string, port int, code st
 		return "", fmt.Errorf("[ERROR] El código de emparejamiento debe tener entre 4 y 8 dígitos")
 	}
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	out, err := adbCommandTimeout(ctx, 25*time.Second, "pair", addr, code)
-	if err != nil && !strings.Contains(out, "Successfully paired") {
+	// Los puertos de Android cambian cada vez que se abre el diálogo. Un puerto
+	// viejo (o el de conexión) hace que adb pair muera con "protocol fault",
+	// así que se comprueba contra mDNS justo antes de intentarlo.
+	refresh := ""
+	if services, err := DiscoverAndroidWifi(ctx); err == nil {
+		resolved, hint := resolvePairAddress(addr, services)
+		if resolved == "" {
+			return "", fmt.Errorf("[ERROR] No se pudo emparejar.\n%s", hint)
+		}
+		if hint != "" {
+			refresh = hint + "\n"
+		}
+		addr = resolved
+	}
+	// adb pair también puede fallar con exit 0: manda el texto de salida.
+	out, _ := adbCommandTimeout(ctx, 25*time.Second, "pair", addr, code)
+	if !strings.Contains(out, "Successfully paired") {
 		hint := ""
-		if isConnectionRefused(out) {
+		switch {
+		case isConnectionRefused(out):
 			hint = "\n       El puerto de emparejamiento solo está abierto mientras el teléfono\n" +
 				"       muestra 'Emparejar dispositivo con código'. Vuelve a abrir esa\n" +
 				"       pantalla, pulsa 'Buscar en la red' en Compass y repite con el\n" +
 				"       código nuevo que aparece."
+		case isPairingProtocolFault(out):
+			hint = pairingFaultHint()
 		}
 		return out, fmt.Errorf("[ERROR] No se pudo emparejar con %s.\n%s%s", addr, strings.TrimSpace(out), hint)
 	}
-	return out, nil
+	return refresh + out, nil
+}
+
+// resolvePairAddress contrasta la dirección escrita con los servicios mDNS
+// recién descubiertos. Devuelve la dirección correcta y un aviso, o una cadena
+// vacía y el motivo cuando el puerto introducido es de conexión.
+func resolvePairAddress(addr string, services []AndroidMdnsService) (string, string) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return addr, ""
+	}
+	var pairing string
+	for _, s := range services {
+		sHost, sPort, err := net.SplitHostPort(s.Address)
+		if err != nil || !strings.EqualFold(sHost, host) {
+			continue
+		}
+		switch s.Type {
+		case "pairing":
+			pairing = s.Address
+		case "connect":
+			if sPort == port {
+				msg := "Ese puerto es de CONEXIÓN, no de emparejamiento. Abre «Emparejar\n" +
+					"       dispositivo con código» en el teléfono y pulsa «Buscar en la red»."
+				if pairing != "" {
+					msg += " El puerto de emparejamiento detectado ahora es " + pairing + "."
+				}
+				return "", msg
+			}
+		}
+	}
+	if pairing != "" && pairing != addr {
+		return pairing, "[INFO] El puerto de emparejamiento había cambiado: se usa " + pairing + "."
+	}
+	return addr, ""
+}
+
+// isPairingProtocolFault detecta el error típico de emparejar con un puerto
+// caducado: adb conecta, pero el teléfono cierra el canal al enviar el código.
+func isPairingProtocolFault(out string) bool {
+	o := strings.ToLower(out)
+	return strings.Contains(o, "protocol fault") ||
+		strings.Contains(o, "couldn't read status") ||
+		strings.Contains(o, "failed to pair")
+}
+
+func pairingFaultHint() string {
+	return "\n       El teléfono cerró el emparejamiento: usa el puerto del diálogo\n" +
+		"       «Emparejar dispositivo con código» (no el de la pantalla principal),\n" +
+		"       deja esa ventana abierta y desbloqueada y escribe el código nuevo.\n" +
+		"       Activa también Depuración USB; si sigue fallando, desactiva VPN y\n" +
+		"       MAC aleatoria en el Wi-Fi, pulsa «Reiniciar adb» y actualiza\n" +
+		"       platform-tools a la última versión."
+}
+
+// RestartAdbServer limpia el estado del servidor adb. Tras reiniciar, los
+// puertos de emparejamiento anunciados por mDNS cambian.
+func RestartAdbServer(ctx *project.ProjectContext) (string, error) {
+	_, _ = adbCommandTimeout(ctx, 10*time.Second, "kill-server")
+	out, err := adbCommandTimeout(ctx, 10*time.Second, "start-server")
+	if err != nil && !strings.Contains(strings.ToLower(out), "daemon started successfully") {
+		return out, fmt.Errorf("[ERROR] No se pudo reiniciar el servidor adb.\n%s", strings.TrimSpace(out))
+	}
+	return "Servidor adb reiniciado. Vuelve a pulsar «Buscar en la red»: los puertos han cambiado.", nil
 }
 
 // isConnectionRefused detecta el rechazo TCP de un puerto ya cerrado.

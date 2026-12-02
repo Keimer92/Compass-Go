@@ -1,6 +1,9 @@
 package tasks
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const adbDevicesSample = `List of devices attached
 R5CT30ABCDE            device product:beyond1lte model:SM_G973F device:beyond1 transport_id:1
@@ -89,6 +92,35 @@ func TestParseAndroidMdns(t *testing.T) {
 func TestParseAndroidMdnsEmpty(t *testing.T) {
 	if got := parseAndroidMdns("List of discovered mdns services\n"); len(got) != 0 {
 		t.Fatalf("esperaba vacio, obtuve %+v", got)
+	}
+}
+
+func TestResolvePairAddressCorrigeOCalificaElPuerto(t *testing.T) {
+	services := []AndroidMdnsService{
+		{Type: "pairing", Address: "192.168.100.5:37299"},
+		{Type: "connect", Address: "192.168.100.5:37300"},
+	}
+	// El puerto de conexión nunca sirve para adb pair.
+	if addr, hint := resolvePairAddress("192.168.100.5:37300", services); addr != "" || !strings.Contains(hint, "CONEXIÓN") {
+		t.Fatalf("puerto de conexión = %q / %q", addr, hint)
+	}
+	// Si el diálogo se reabrió, Compass usa el puerto nuevo.
+	if addr, hint := resolvePairAddress("192.168.100.5:37201", services); addr != "192.168.100.5:37299" || hint == "" {
+		t.Fatalf("puerto caducado = %q / %q", addr, hint)
+	}
+	// Sin anuncio mDNS se respeta lo que escribió el usuario.
+	if addr, hint := resolvePairAddress("192.168.100.5:37201", nil); addr != "192.168.100.5:37201" || hint != "" {
+		t.Fatalf("sin mDNS = %q / %q", addr, hint)
+	}
+}
+
+func TestIsPairingProtocolFault(t *testing.T) {
+	out := "error: protocol fault (couldn't read status message): No error"
+	if !isPairingProtocolFault(out) {
+		t.Fatal("no se detectó el protocol fault")
+	}
+	if isPairingProtocolFault("Successfully paired to 192.168.100.5") {
+		t.Fatal("un emparejamiento correcto no es un fault")
 	}
 }
 

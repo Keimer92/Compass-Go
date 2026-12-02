@@ -1869,8 +1869,15 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   para que una IP inalcanzable no deje la UI esperando sin feedback, y el modal
   muestra el estado de la acción arriba del todo junto con los botones en
   estado "Conectando…"/"Emparejando…".
-  La validación de IP, puerto y código (4–8 dígitos) es pura y está cubierta por
-  `android_wifi_test.go`; los comandos se ejecutan con argumentos, sin shell.
+  `PairAndroidWifi` vuelve a consultar mDNS justo antes de `adb pair`: descarta
+  el puerto de conexión, corrige el de emparejamiento si el diálogo se reabrió
+  (`resolvePairAddress`) y, si adb responde `protocol fault (couldn't read
+  status message)`, explica qué puertos y ajustes revisar. El botón
+  **Reiniciar adb** (`RestartAdbServer` → `Bridge.AndroidAdbRestart`) limpia el
+  estado del servidor y vuelve a buscar puertos; tras reiniciar, los puertos
+  mDNS cambian. La validación de IP, puerto y código (4–8 dígitos) es pura y
+  está cubierta por `android_wifi_test.go`; los comandos se ejecutan con
+  argumentos, sin shell.
 - **Captura Android al portapapeles**: la card `menu.ScreenshotAndroid`
   ("Captura", sección MNT, solo Flutter/Kotlin/Go+Wails con módulo Android) no
   abre ConPTY. El frontend intercepta la tarea `android-screenshot` y llama a

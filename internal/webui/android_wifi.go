@@ -48,3 +48,9 @@ func (b *Bridge) AndroidWifiDisconnect(address string) (string, error) {
 func (b *Bridge) AndroidWifiEnable(serial string) (tasks.AndroidWifiResult, error) {
 	return tasks.EnableAndroidWifi(b.androidCtx(), serial, 5555)
 }
+
+// AndroidAdbRestart reinicia el servidor adb cuando los puertos quedan en
+// estado inconsistente (fallos de protocolo al emparejar).
+func (b *Bridge) AndroidAdbRestart() (string, error) {
+	return tasks.RestartAdbServer(b.androidCtx())
+}
