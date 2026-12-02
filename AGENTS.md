@@ -1875,7 +1875,12 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   status message)`, explica qué puertos y ajustes revisar. El botón
   **Reiniciar adb** (`RestartAdbServer` → `Bridge.AndroidAdbRestart`) limpia el
   estado del servidor y vuelve a buscar puertos; tras reiniciar, los puertos
-  mDNS cambian. La validación de IP, puerto y código (4–8 dígitos) es pura y
+  mDNS cambian. Al arrancar la app y al abrir el panel, `autoReconnectWifi`
+  consulta mDNS y ejecuta `adb connect` si no hay ya un Wi-Fi listo (el
+  emparejamiento se conserva en el teléfono). En el panel, `applyDiscovery`
+  rellena IP y puerto de emparejamiento desde un único sitio: «Buscar en la
+  red», al escribir el código de 6 dígitos y al pulsar Emparejar si faltan.
+  La validación de IP, puerto y código (4–8 dígitos) es pura y
   está cubierta por `android_wifi_test.go`; los comandos se ejecutan con
   argumentos, sin shell.
 - **Captura Android al portapapeles**: la card `menu.ScreenshotAndroid`

@@ -12,6 +12,7 @@
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
     autoCommitStatusFor, setAutoCommitFor, openExternal,
     contextDocInstall, contextDocUninstall, takeAndroidScreenshot, androidDevices,
+    androidWifiConnect, androidWifiDiscover,
   } from './lib/bridge'
   import { notifyRepoChanged } from './lib/repoChanged'
   import { svg } from './lib/icons'
@@ -136,6 +137,28 @@
       wifiDevices = list.filter((d) => d.transport === 'wifi' && d.state === 'device')
     } catch {
       wifiDevices = []
+    }
+  }
+  // Reconexión silenciosa: el emparejamiento ya está guardado en el teléfono,
+  // así que basta con volver a usar el puerto de conexión que anuncia mDNS.
+  let wifiReconnectAt = 0
+  let wifiReconnecting = false
+  async function autoReconnectWifi() {
+    if (wifiReconnecting || Date.now() - wifiReconnectAt < 20_000) return
+    wifiReconnecting = true
+    wifiReconnectAt = Date.now()
+    try {
+      const list = await androidDevices()
+      if (list.some((d) => d.transport === 'wifi' && d.state === 'device')) return
+      const services = await androidWifiDiscover()
+      const target = services.find((s) => s.type === 'connect')?.address
+      if (!target) return
+      await androidWifiConnect(target)
+      await pollWifiDevices()
+    } catch {
+      // Intento en segundo plano: el panel permite conectar a mano.
+    } finally {
+      wifiReconnecting = false
     }
   }
   // La card "Version" abre un modal GUI (lista de archivos + versión nueva) en
@@ -607,6 +630,7 @@
     loadAutoStates()
     autoPoll = setInterval(loadAutoStates, 15_000)
     void pollWifiDevices()
+    void autoReconnectWifi()
     wifiPoll = setInterval(pollWifiDevices, 8_000)
     return () => {
       schemeQuery?.removeEventListener('change', onScheme)

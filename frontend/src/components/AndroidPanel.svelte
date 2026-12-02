@@ -9,6 +9,7 @@
     androidWifiEnable,
     androidWifiPair,
     type AndroidDevice,
+    type AndroidMdnsService,
   } from '../lib/bridge'
 
   let { onClose }: { onClose: () => void } = $props()
@@ -16,6 +17,7 @@
   let devices = $state<AndroidDevice[]>([])
   let busy = $state('')
   let refreshing = $state(false)
+  let autofilling = $state(false)
   let note = $state<{ kind: 'ok' | 'err'; text: string } | null>(null)
 
   // Un bridge que no responde no debe dejar los botones bloqueados para siempre.
@@ -42,7 +44,27 @@
     }
   }
 
-  onMount(refresh)
+  // Al abrir el panel, si el teléfono ya está emparejado se reconecta solo con
+  // el puerto de conexión que anuncia mDNS.
+  async function reconnectWifi() {
+    try {
+      const list = await bounded(androidDevices(), 15000)
+      if (list.some((d) => d.transport === 'wifi' && d.state === 'device')) return
+      const found = await bounded(androidWifiDiscover(), 15000)
+      applyDiscovery(found)
+      const target = found.find((s) => s.type === 'connect')?.address
+      if (!target) return
+      await bounded(androidWifiConnect(target), 20000)
+      await refresh()
+    } catch {
+      // Silencioso: el usuario puede pulsar Conectar a mano.
+    }
+  }
+
+  onMount(() => {
+    void refresh()
+    void reconnectWifi()
+  })
 
   async function run(label: string, fn: () => Promise<unknown>, okText: string, startText = 'Trabajando…') {
     busy = label
@@ -75,33 +97,62 @@
     void run('connect', () => androidWifiConnect(target), `Conectado a ${target}`, `Conectando con ${target}…`)
   }
 
+  function splitAddress(address: string) {
+    const i = address.lastIndexOf(':')
+    return { host: address.slice(0, i), port: address.slice(i + 1) }
+  }
+
+  // Un único sitio rellena los tres campos: Buscar, escribir el código y
+  // Emparejar comparten este resultado para que siempre haya que teclear solo
+  // el código de 6 dígitos.
+  function applyDiscovery(found: AndroidMdnsService[]) {
+    const pairing = found.find((s) => s.type === 'pairing')
+    const conn = found.find((s) => s.type === 'connect')
+    if (pairing) {
+      const { host, port } = splitAddress(pairing.address)
+      pairHost = host
+      pairPort = port
+    } else if (conn && !pairHost) {
+      // Sin diálogo de emparejamiento solo se conoce la IP: se rellena ya y
+      // el puerto se completa al abrir «Emparejar dispositivo con código».
+      pairHost = splitAddress(conn.address).host
+      pairPort = ''
+    }
+    if (conn) addr = conn.address
+    return { pairing, conn }
+  }
+
+  async function autofillPairing(quiet = false) {
+    if (autofilling) return
+    autofilling = true
+    note = { kind: 'ok', text: quiet ? 'Rellenando IP y puerto del teléfono…' : 'Buscando el puerto de emparejamiento…' }
+    try {
+      const found = await bounded(androidWifiDiscover(), 15000)
+      const { pairing } = applyDiscovery(found)
+      note = pairing
+        ? { kind: 'ok', text: `Puerto de emparejamiento ${pairing.address} rellenado. Falta solo el código.` }
+        : { kind: 'err', text: 'El teléfono aún no anuncia emparejamiento. Abre «Emparejar dispositivo con código», vuelve a pulsar Buscar y escribe el código.' }
+    } catch (e) {
+      note = { kind: 'err', text: (e as Error).message }
+    } finally {
+      autofilling = false
+    }
+  }
+
   async function discover() {
     busy = 'discover'
     note = { kind: 'ok', text: 'Buscando teléfonos en la red…' }
     try {
       const found = await bounded(androidWifiDiscover(), 15000)
-      const pairing = found.find((s) => s.type === 'pairing')
-      const conn = found.find((s) => s.type === 'connect')
-      if (pairing) {
-        const i = pairing.address.lastIndexOf(':')
-        pairHost = pairing.address.slice(0, i)
-        pairPort = pairing.address.slice(i + 1)
-      } else if (conn) {
-        // El puerto de emparejamiento solo se anuncia mientras el teléfono
-        // muestra el diálogo. Ahorramos copiar la IP rellenándola ya.
-        const i = conn.address.lastIndexOf(':')
-        if (i > 0) pairHost = conn.address.slice(0, i)
-        pairPort = ''
-      }
-      if (conn) addr = conn.address
+      const { pairing, conn } = applyDiscovery(found)
       note = found.length
         ? {
             kind: 'ok',
             text: pairing && !conn
-              ? 'El teléfono solo anuncia emparejamiento. Abre «Emparejar dispositivo con código», escribe aquí el código de 6 dígitos y pulsa Emparejar. Después aparecerá el puerto de conexión.'
+              ? 'Emparejamiento en ' + pairing.address + '. IP y puerto ya rellenados: escribe solo el código de 6 dígitos y pulsa Emparejar.'
               : pairing
-                ? `Emparejamiento en ${pairing.address}. Si aún no has emparejado, escribe el código y pulsa Emparejar; si ya lo está, conecta con ${conn?.address}.`
-                : `Teléfono encontrado en ${conn?.address}. Ya está emparejado: pulsa Conectar. Para emparejar de nuevo, abre «Emparejar dispositivo con código» en el teléfono, vuelve a pulsar Buscar y solo falta el código.`,
+                ? `Emparejamiento en ${pairing.address}. IP y puerto rellenados: escribe el código y pulsa Emparejar; si ya lo está, conecta con ${conn?.address}.`
+                : `Teléfono encontrado en ${conn?.address}. Ya está emparejado: pulsa Conectar. Para emparejar de nuevo, abre «Emparejar dispositivo con código», vuelve a pulsar Buscar y escribe solo el código.`,
           }
         : {
             kind: 'err',
@@ -115,11 +166,20 @@
   }
 
   async function pair() {
-    const host = pairHost.trim()
-    const port = Number(pairPort)
+    let host = pairHost.trim()
+    let port = Number(pairPort)
     const code = pairCode.trim()
+    // Si el usuario solo escribió el código, se buscan IP y puerto ahora.
+    if ((!host || !port) && !autofilling) {
+      await autofillPairing(true)
+      host = pairHost.trim()
+      port = Number(pairPort)
+    }
     if (!host || !port || !code) {
-      note = { kind: 'err', text: 'Completa IP, puerto de emparejamiento y código.' }
+      note = {
+        kind: 'err',
+        text: 'Abre «Emparejar dispositivo con código» en el teléfono, pulsa Buscar en la red y escribe el código.',
+      }
       return
     }
     busy = 'pair'
@@ -267,8 +327,11 @@
         <div class="adb-form pair">
           <input class="adb-input" placeholder="IP" bind:value={pairHost} />
           <input class="adb-input port" placeholder="Puerto" bind:value={pairPort} />
-          <input class="adb-input code" placeholder="Código" bind:value={pairCode} />
-          <button class="btn-primary" disabled={busy === 'pair'} onclick={pair}>
+          <input class="adb-input code" placeholder="Código" bind:value={pairCode}
+                 oninput={() => {
+                   if (pairCode.trim().length >= 6 && (!pairHost || !pairPort)) void autofillPairing(true)
+                 }} />
+          <button class="btn-primary" disabled={busy === 'pair' || autofilling} onclick={pair}>
             {busy === 'pair' ? 'Emparejando…' : 'Emparejar'}
           </button>
         </div>
@@ -282,8 +345,8 @@
         <ol>
           <li>Activa <b>Opciones de desarrollador → Depuración inalámbrica</b> en el teléfono.</li>
           <li>Teléfono y PC deben estar en la <b>misma red Wi-Fi</b> (sin VPN ni red de invitados).</li>
-          <li>Pulsa <b>Buscar en la red</b>: Compass rellena IP y puerto de emparejamiento.</li>
-          <li>En el teléfono abre <b>Emparejar dispositivo con código</b> y escribe aquí el código de 6 dígitos.</li>
+          <li>En el teléfono abre <b>Emparejar dispositivo con código</b> y déjalo abierto.</li>
+          <li>Pulsa <b>Buscar en la red</b>: Compass rellena IP y puerto. Si abriste el diálogo después, escribe el código y los campos se rellenan solos.</li>
           <li>Pulsa <b>Emparejar</b>. Compass conecta solo; si no, copia la IP:PUERTO de conexión y pulsa <b>Conectar</b>.</li>
         </ol>
         <h4>Android 10 o inferior (o método clásico)</h4>
