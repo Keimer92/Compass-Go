@@ -1854,9 +1854,14 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   ofrece**: adb CLI solo actúa de cliente (`adb pair`), no puede hospedar el
   servicio de emparejamiento que el teléfono necesita escanear. Como adb
   identifica
-  igual un serial USB que uno `IP:PUERTO`, las tareas de desarrollo, la
+  igual un serial USB que uno `IP:PUERTO` (en adb 37 los Wi-Fi salen como
+  `adb-XXXX._adb-tls-connect._tcp`), las tareas de desarrollo, la
   instalación de APK y las capturas ya funcionan sin cambios sobre Wi-Fi; el
-  panel solo gestiona la conexión. `ListAndroidDevices` incluye también estados
+  panel solo gestiona la conexión. `selectAndroidDevice` prefiere USB y solo
+  usa Wi-Fi cuando no hay ningún teléfono por cable; todas las tareas que
+  generan APK (debug y release, Flutter/Kotlin/Go+Wails) lo instalan al
+  terminar con `installBuiltApk`, eligiendo la universal cuando hay splits.
+  `ListAndroidDevices` incluye también estados
   `unauthorized`/`offline` para explicar por qué un teléfono no aparece listo.
   Las operaciones Wi-Fi **no exigen proyecto abierto**: `Bridge.androidCtx()`
   fabrica un contexto mínimo con `project.GlobalAdbPath()` cuando no hay

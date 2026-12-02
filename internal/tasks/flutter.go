@@ -36,6 +36,45 @@ func flutterAppMeta(ctx *project.ProjectContext) (string, string) {
 	return name, version
 }
 
+// flutterApplicationId / flutterMainActivity sirven para instalar el APK
+// compilado. Flutter no expone el paquete de otro modo, así que se lee
+// del gradle de android/app (y como respaldo del AndroidManifest).
+func flutterGradleFiles(ctx *project.ProjectContext) []string {
+	app := filepath.Join(ctx.ScriptDir, "android", "app")
+	return []string{filepath.Join(app, "build.gradle"), filepath.Join(app, "build.gradle.kts")}
+}
+
+func flutterApplicationId(ctx *project.ProjectContext) string {
+	id := gradleProp(flutterGradleFiles(ctx), "applicationId")
+	if id == "" {
+		id = gradleProp(flutterGradleFiles(ctx), "namespace")
+	}
+	if id == "" {
+		manifest := filepath.Join(ctx.ScriptDir, "android", "app", "src", "main", "AndroidManifest.xml")
+		if data, err := os.ReadFile(manifest); err == nil {
+			const key = `package="`
+			if i := strings.Index(string(data), key); i >= 0 {
+				rest := string(data)[i+len(key):]
+				if j := strings.Index(rest, `"`); j > 0 {
+					id = rest[:j]
+				}
+			}
+		}
+	}
+	return id
+}
+
+func flutterMainActivity(ctx *project.ProjectContext) string {
+	ns := gradleProp(flutterGradleFiles(ctx), "namespace")
+	if ns == "" {
+		ns = flutterApplicationId(ctx)
+	}
+	if ns == "" {
+		return ""
+	}
+	return ns + ".MainActivity"
+}
+
 // ensurePubget ejecuta 'flutter pub get' si no existe el directorio .dart_tool.
 func ensurePubget(ctx *project.ProjectContext) error {
 	if dirExists(filepath.Join(ctx.ScriptDir, ".dart_tool")) {
@@ -382,6 +421,7 @@ func FlutterBuildApk(ctx *project.ProjectContext) error {
 	if err != nil {
 		return err
 	}
+	installBuiltApk(ctx, dest)
 	shell.ShowArtifact(dest)
 	ui.PauseFor(10)
 	return nil

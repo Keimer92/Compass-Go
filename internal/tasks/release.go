@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"compass/internal/menu"
-	"compass/internal/prompts"
 	"compass/internal/project"
+	"compass/internal/prompts"
 	"compass/internal/settings"
 	"compass/internal/shell"
 	"compass/internal/sound"
@@ -535,7 +535,54 @@ func flutterArtifacts(ctx *project.ProjectContext, key string) ([]string, error)
 	}
 }
 
+// androidArtifacts compila y, si hay un teléfono listo, instala el APK
+// resultante. Cubre los menús de release por arquitectura de las tres
+// plataformas Android soportadas (Flutter, Kotlin y Go+Wails).
 func androidArtifacts(ctx *project.ProjectContext, key string) ([]string, error) {
+	artifacts, err := androidArtifactsBuild(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	// Con varios splits se instala solo el universal: un split aislado no
+	// sirve para cualquier teléfono.
+	if apk := universalApk(artifacts); apk != "" {
+		installBuiltApk(ctx, apk)
+	}
+	return artifacts, nil
+}
+
+// universalApk elige la APK instalable de una lista de artefactos. El orden
+// no es fiable: Flutter genera la universal primero y Wails/Kotlin al final.
+// Por eso se descartan los splits por ABI por su nombre.
+func universalApk(artifacts []string) string {
+	var apks []string
+	for _, a := range artifacts {
+		if strings.HasSuffix(strings.ToLower(a), ".apk") {
+			apks = append(apks, a)
+		}
+	}
+	if len(apks) == 0 {
+		return ""
+	}
+	abiNames := []string{"arm64", "armv7", "armeabi", "x86"}
+	for _, a := range apks {
+		lower := strings.ToLower(a)
+		split := false
+		for _, abi := range abiNames {
+			if strings.Contains(lower, abi) {
+				split = true
+				break
+			}
+		}
+		if !split {
+			return a
+		}
+	}
+	// Solo hay splits (el usuario eligió una ABI concreta): instalar esa.
+	return apks[len(apks)-1]
+}
+
+func androidArtifactsBuild(ctx *project.ProjectContext, key string) ([]string, error) {
 	if key == archKeyAll {
 		switch ctx.ProjectType {
 		case project.TypeFlutter:
@@ -549,9 +596,6 @@ func androidArtifacts(ctx *project.ProjectContext, key string) ([]string, error)
 			apks, err := wailsBuildReleaseApks(ctx)
 			if err != nil {
 				return nil, err
-			}
-			if len(apks) > 0 {
-				installApkIfDevice(ctx, apks[len(apks)-1], wailsApplicationID(ctx), wailsMainActivity(ctx))
 			}
 			return apks, nil
 		default:
@@ -589,8 +633,6 @@ func androidArtifacts(ctx *project.ProjectContext, key string) ([]string, error)
 			if err != nil {
 				return nil, err
 			}
-			// El universal instala en cualquier teléfono (arm64 o armv7).
-			installApkIfDevice(ctx, apk, wailsApplicationID(ctx), wailsMainActivity(ctx))
 			return []string{apk}, nil
 		}
 	}
@@ -872,7 +914,6 @@ func kotlinBuildApkUniversal(ctx *project.ProjectContext) (string, error) {
 		return "", fmt.Errorf("[ERROR] No se encontro la APK en %s", dir)
 	}
 	apk := shell.RenameArtifact(src, kotlinApkBase(ctx, ""))
-	installReleaseApk(ctx, apk)
 	return apk, nil
 }
 
@@ -914,7 +955,6 @@ func kotlinBuildApksAll(ctx *project.ProjectContext) ([]string, error) {
 		return nil, fmt.Errorf("[ERROR] Gradle no dejo la APK universal en %s", dir)
 	}
 	universal = shell.RenameArtifact(universal, kotlinApkBase(ctx, ""))
-	installReleaseApk(ctx, universal)
 	artifacts = append(artifacts, universal)
 
 	return artifacts, nil

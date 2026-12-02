@@ -192,6 +192,37 @@ func TestReleaseEntriesHaveNoBackCard(t *testing.T) {
 	}
 }
 
+func TestUniversalApkSeleccionaLaUniversal(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []string
+		want string
+	}{
+		{
+			"Flutter genera la universal primero",
+			[]string{"App v1.apk", "App v1 arm64.apk", "App v1 armv7.apk"},
+			"App v1.apk",
+		},
+		{
+			"Wails genera la universal al final",
+			[]string{"App arm64.apk", "App armv7.apk", "App universal.apk"},
+			"App universal.apk",
+		},
+		{
+			"una sola ABI no tiene universal",
+			[]string{"App arm64.apk"},
+			"App arm64.apk",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := universalApk(c.in); got != c.want {
+				t.Fatalf("universalApk = %q, quiero %q", got, c.want)
+			}
+		})
+	}
+}
+
 func TestArtifactBaseOmitsEmptyParts(t *testing.T) {
 	cases := []struct {
 		name, version, label, want string

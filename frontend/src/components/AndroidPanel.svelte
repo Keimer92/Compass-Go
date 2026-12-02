@@ -79,6 +79,12 @@
         const i = pairing.address.lastIndexOf(':')
         pairHost = pairing.address.slice(0, i)
         pairPort = pairing.address.slice(i + 1)
+      } else if (conn) {
+        // El puerto de emparejamiento solo se anuncia mientras el teléfono
+        // muestra el diálogo. Ahorramos copiar la IP rellenándola ya.
+        const i = conn.address.lastIndexOf(':')
+        if (i > 0) pairHost = conn.address.slice(0, i)
+        pairPort = ''
       }
       if (conn) addr = conn.address
       note = found.length
@@ -88,7 +94,7 @@
               ? 'El teléfono solo anuncia emparejamiento. Abre «Emparejar dispositivo con código», escribe aquí el código de 6 dígitos y pulsa Emparejar. Después aparecerá el puerto de conexión.'
               : pairing
                 ? `Emparejamiento en ${pairing.address}. Si aún no has emparejado, escribe el código y pulsa Emparejar; si ya lo está, conecta con ${conn?.address}.`
-                : `Teléfono encontrado en ${conn?.address}. Pulsa Conectar.`,
+                : `Teléfono encontrado en ${conn?.address}. Ya está emparejado: pulsa Conectar. Para emparejar de nuevo, abre «Emparejar dispositivo con código» en el teléfono, vuelve a pulsar Buscar y solo falta el código.`,
           }
         : {
             kind: 'err',

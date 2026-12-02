@@ -265,46 +265,24 @@ func wailsAndroidDir(ctx *project.ProjectContext) string {
 
 // applicationId del módulo Android (build/android/app/build.gradle).
 func wailsApplicationID(ctx *project.ProjectContext) string {
-	gradle := filepath.Join(wailsAndroidDir(ctx), "app", "build.gradle")
-	candidates := []string{gradle, filepath.Join(wailsAndroidDir(ctx), "app", "build.gradle.kts")}
-	for _, p := range candidates {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			continue
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			t := strings.TrimSpace(line)
-			if strings.HasPrefix(t, "applicationId") {
-				v := strings.TrimSpace(t[len("applicationId"):])
-				v = strings.Trim(v, "\"' ")
-				if v != "" {
-					return v
-				}
-			}
-		}
+	app := filepath.Join(wailsAndroidDir(ctx), "app")
+	if id := gradleProp([]string{
+		filepath.Join(app, "build.gradle"),
+		filepath.Join(app, "build.gradle.kts"),
+	}, "applicationId"); id != "" {
+		return id
 	}
 	return "com.wails.app"
 }
 
 // mainActivity: <namespace>.MainActivity de build/android/app/build.gradle.
 func wailsMainActivity(ctx *project.ProjectContext) string {
-	gradle := filepath.Join(wailsAndroidDir(ctx), "app", "build.gradle")
-	candidates := []string{gradle, filepath.Join(wailsAndroidDir(ctx), "app", "build.gradle.kts")}
-	for _, p := range candidates {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			continue
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			t := strings.TrimSpace(line)
-			if strings.HasPrefix(t, "namespace") {
-				v := strings.TrimSpace(t[len("namespace"):])
-				v = strings.Trim(v, "\"' ")
-				if v != "" {
-					return v + ".MainActivity"
-				}
-			}
-		}
+	app := filepath.Join(wailsAndroidDir(ctx), "app")
+	if ns := gradleProp([]string{
+		filepath.Join(app, "build.gradle"),
+		filepath.Join(app, "build.gradle.kts"),
+	}, "namespace"); ns != "" {
+		return ns + ".MainActivity"
 	}
 	return "com.wails.app.MainActivity"
 }
@@ -1172,7 +1150,7 @@ func WailsBuildApk(ctx *project.ProjectContext) error {
 			return err
 		}
 		if len(apks) > 0 {
-			installApkIfDevice(ctx, apks[len(apks)-1], wailsApplicationID(ctx), wailsMainActivity(ctx))
+			installBuiltApk(ctx, apks[len(apks)-1])
 		}
 		return nil
 	}()
@@ -1190,13 +1168,15 @@ func WailsBuildApk(ctx *project.ProjectContext) error {
 // WailsBuildApkArmv7: APK release sólo armv7.
 func WailsBuildApkArmv7(ctx *project.ProjectContext) error {
 	fmt.Print("\n[INFO] Compilando Android APK armv7 (Release) con Wails...\n\n")
-	if _, err := wailsBuildApkArch(ctx, abiArmv7); err != nil {
+	apk, err := wailsBuildApkArch(ctx, abiArmv7)
+	if err != nil {
 		fmt.Println()
 		fmt.Println(err)
 		fmt.Println()
 		ui.Pause()
 		return err
 	}
+	installBuiltApk(ctx, apk)
 	ui.PauseFor(10)
 	return nil
 }
@@ -1212,7 +1192,7 @@ func WailsInstallDebug(ctx *project.ProjectContext) error {
 		if err != nil {
 			return err
 		}
-		installApkIfDevice(ctx, apk, wailsApplicationID(ctx), wailsMainActivity(ctx))
+		installBuiltApk(ctx, apk)
 		return nil
 	}()
 	if result != nil {

@@ -94,29 +94,10 @@ func readKotlinAppMeta(ctx *project.ProjectContext) (string, string) {
 // extractNamespace extrae 'namespace = "..."' del Gradle del módulo.
 func extractNamespace(ctx *project.ProjectContext) string {
 	moduleDir := kotlinAndroidDir(ctx)
-	for _, p := range []string{
+	return gradleProp([]string{
 		filepath.Join(moduleDir, "build.gradle.kts"),
 		filepath.Join(moduleDir, "build.gradle"),
-	} {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			continue
-		}
-		for _, line := range strings.Split(string(data), "") {
-			t := strings.TrimSpace(line)
-			if !strings.HasPrefix(t, "namespace = ") {
-				continue
-			}
-			ns := strings.TrimPrefix(t, "namespace = ")
-			ns = strings.Trim(ns, "\"'")
-			ns = strings.TrimRight(ns, ";")
-			ns = strings.TrimSpace(ns)
-			if ns != "" {
-				return ns
-			}
-		}
-	}
-	return ""
+	}, "namespace")
 }
 
 // extractMainActivityPackage busca 'package x' en MainActivity.kt.
@@ -138,7 +119,7 @@ func extractMainActivityPackage(ctx *project.ProjectContext) string {
 				if err != nil {
 					return
 				}
-				for _, line := range strings.Split(string(data), "") {
+				for _, line := range strings.Split(string(data), "\n") {
 					t := strings.TrimSpace(line)
 					if strings.HasPrefix(t, "package ") {
 						result = strings.TrimRight(strings.TrimSpace(t[len("package "):]), ";")
@@ -315,23 +296,8 @@ func KotlinBuildApk(ctx *project.ProjectContext) error {
 		return fmt.Errorf("[ERROR] No se encontro la APK en %s", dir)
 	}
 	dest := shell.RenameArtifact(src, kotlinApkBase(ctx, ""))
-	installReleaseApk(ctx, dest)
+	installBuiltApk(ctx, dest)
 	return nil
-}
-
-// installReleaseApk instala el APK release si hay un dispositivo conectado.
-func installReleaseApk(ctx *project.ProjectContext, apk string) {
-	if apk == "" {
-		return
-	}
-	namespace := extractNamespace(ctx)
-	activity := extractMainActivityPackage(ctx)
-	if activity != "" {
-		activity = activity + ".MainActivity"
-	} else {
-		activity = namespace + ".MainActivity"
-	}
-	installApkIfDevice(ctx, apk, namespace, activity)
 }
 
 // KotlinBuildAab compila el AAB release y lo revela (con envs de firma).

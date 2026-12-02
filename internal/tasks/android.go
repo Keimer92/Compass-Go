@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,13 @@ type Device struct {
 	Serial string
 }
 
-func (d Device) label() string { return "Físico: " + d.Serial }
+func (d Device) label() string {
+	kind := map[string]string{"usb": "USB", "wifi": "Wi-Fi", "emulator": "Emulador"}[deviceTransport(d.Serial)]
+	if kind == "" {
+		kind = "Físico"
+	}
+	return kind + ": " + d.Serial
+}
 
 // adbCommand ejecuta adb con los argumentos dados en dir (si es "" usa el cwd).
 func adbCommand(ctx *project.ProjectContext, args ...string) (string, error) {
@@ -30,42 +37,27 @@ func adbCommand(ctx *project.ProjectContext, args ...string) (string, error) {
 	return string(out), err
 }
 
-// listPhysicalDevices lista los dispositivos físicos conectados (estado
-// "device", sin emuladores). Es fiel a utils/android.rs::list_physical_devices.
+// listPhysicalDevices lista los destinos listos. Ordena por preferencia:
+// USB primero, después Wi-Fi (depuración inalámbrica). Los emuladores se
+// dejan para el guardia de desarrollo, no para instalar APK en un teléfono.
 func listPhysicalDevices(ctx *project.ProjectContext) ([]Device, error) {
-	out, err := adbCommand(ctx, "devices", "-l")
+	list, err := ListAndroidDevices(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("[ERROR] No se pudo ejecutar adb.\n" +
-			"       Verifica que platform-tools esté instalado y que el servidor\n" +
-			"       adb funcione: adb kill-server && adb start-server")
+		return nil, err
 	}
-	var devices []Device
-	for _, line := range strings.Split(out, "\n")[1:] {
-		t := strings.TrimSpace(line)
-		if t == "" {
+	var usb, wifi []Device
+	for _, d := range list {
+		if d.State != "device" {
 			continue
 		}
-		fields := strings.Fields(t)
-		serial := fields[0]
-		rest := strings.TrimSpace(strings.TrimPrefix(t, serial))
-		if !strings.HasPrefix(rest, "device") {
-			continue
-		}
-		if serial == "" || strings.HasPrefix(serial, "emulator-") {
-			continue
-		}
-		devices = append(devices, Device{Serial: serial})
-	}
-	// dedupe
-	seen := map[string]bool{}
-	var uniq []Device
-	for _, d := range devices {
-		if !seen[d.Serial] {
-			seen[d.Serial] = true
-			uniq = append(uniq, d)
+		switch deviceTransport(d.Serial) {
+		case "usb":
+			usb = append(usb, Device{Serial: d.Serial})
+		case "wifi":
+			wifi = append(wifi, Device{Serial: d.Serial})
 		}
 	}
-	return uniq, nil
+	return append(usb, wifi...), nil
 }
 
 // waitForDeviceBoot espera a que el teléfono termine de arrancar
@@ -92,21 +84,17 @@ func waitForDeviceBoot(ctx *project.ProjectContext, serial string) error {
 // connectedAndroidDevices lista los destinos adb listos (fisicos y emuladores).
 // El guardia de desarrollo no debe bloquear a quien trabaja con un AVD.
 func connectedAndroidDevices(ctx *project.ProjectContext) ([]string, error) {
-	out, err := adbCommand(ctx, "devices")
+	list, err := ListAndroidDevices(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("[ERROR] No se pudo ejecutar adb.\n" +
-			"       Verifica que platform-tools esté instalado y que el servidor\n" +
-			"       adb funcione: adb kill-server && adb start-server")
+		return nil, err
 	}
-	var list []string
-	for _, line := range strings.Split(out, "\n")[1:] {
-		fields := strings.Fields(strings.TrimSpace(line))
-		if len(fields) < 2 || fields[1] != "device" {
-			continue
+	var out []string
+	for _, d := range list {
+		if d.State == "device" {
+			out = append(out, d.Serial)
 		}
-		list = append(list, fields[0])
 	}
-	return list, nil
+	return out, nil
 }
 
 // requireAndroidDevDevice corta las tareas de desarrollo Android cuando no hay
@@ -166,27 +154,33 @@ func selectAndroidDevice(ctx *project.ProjectContext) (string, error) {
 			"    4. Desbloquea la pantalla: el dispositivo sólo aparece cuando\n" +
 			"       está desbloqueado y en modo depuración\n\n" +
 			"  Verifica con: adb devices -l")
-	case 1:
-		fmt.Printf("[OK] Dispositivo físico detectado: %s\n", phys[0].Serial)
-		if err := waitForDeviceBoot(ctx, phys[0].Serial); err != nil {
-			return "", err
+	}
+	// USB manda; si no lo hay se usa Wi-Fi. Solo se pregunta cuando hay
+	// varios dispositivos dentro del transporte preferido.
+	preferred := deviceTransport(phys[0].Serial)
+	var group []Device
+	for _, d := range phys {
+		if deviceTransport(d.Serial) == preferred {
+			group = append(group, d)
 		}
-		return phys[0].Serial, nil
-	default:
-		labels := make([]string, len(phys))
-		for i, d := range phys {
+	}
+	chosen := group[0]
+	if len(group) > 1 {
+		labels := make([]string, len(group))
+		for i, d := range group {
 			labels[i] = d.label()
 		}
-		idx, err := prompts.Select("Varios dispositivos. Selecciona uno:", labels)
+		idx, err := prompts.Select("Varios dispositivos "+strings.ToUpper(preferred)+". Selecciona uno:", labels)
 		if err != nil {
 			return "", err
 		}
-		serial := phys[idx].Serial
-		if err := waitForDeviceBoot(ctx, serial); err != nil {
-			return "", err
-		}
-		return serial, nil
+		chosen = group[idx]
 	}
+	fmt.Printf("[OK] Dispositivo %s elegido: %s\n", strings.ToUpper(preferred), chosen.Serial)
+	if err := waitForDeviceBoot(ctx, chosen.Serial); err != nil {
+		return "", err
+	}
+	return chosen.Serial, nil
 }
 
 // installApk instala un APK ya compilado en el dispositivo y abre la app.
@@ -231,6 +225,64 @@ func installApk(ctx *project.ProjectContext, apk, pkg, activity string) error {
 		}
 	}
 	return nil
+}
+
+// gradleProp lee una propiedad sencilla de build.gradle / build.gradle.kts.
+func gradleProp(paths []string, key string) string {
+	for _, p := range paths {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			t := strings.TrimSpace(line)
+			if !strings.HasPrefix(t, key) {
+				continue
+			}
+			v := strings.TrimSpace(strings.TrimPrefix(t, key))
+			v = strings.TrimPrefix(v, "=")
+			v = strings.Trim(v, "\"' ")
+			if i := strings.IndexAny(v, " \t"); i >= 0 {
+				v = v[:i]
+			}
+			if v != "" {
+				return v
+			}
+		}
+	}
+	return ""
+}
+
+// androidAppIdentity devuelve el paquete y la actividad a abrir según el tipo
+// de proyecto, para poder instalar el APK desde un punto común.
+func androidAppIdentity(ctx *project.ProjectContext) (string, string) {
+	switch ctx.ProjectType {
+	case project.TypeFlutter:
+		return flutterApplicationId(ctx), flutterMainActivity(ctx)
+	case project.TypeKotlin:
+		ns := extractNamespace(ctx)
+		activity := extractMainActivityPackage(ctx)
+		if activity != "" {
+			activity += ".MainActivity"
+		} else if ns != "" {
+			activity = ns + ".MainActivity"
+		}
+		return ns, activity
+	case project.TypeGoWails:
+		return wailsApplicationID(ctx), wailsMainActivity(ctx)
+	}
+	return "", ""
+}
+
+// installBuiltApk instala el APK recién compilado si hay un teléfono listo.
+// Se usa en todas las tareas Android (debug y release) y en todas las
+// plataformas soportadas. Nunca aborta el build por un fallo de instalación.
+func installBuiltApk(ctx *project.ProjectContext, apk string) {
+	if apk == "" || !fileExists(apk) {
+		return
+	}
+	pkg, activity := androidAppIdentity(ctx)
+	installApkIfDevice(ctx, apk, pkg, activity)
 }
 
 // installApkIfDevice instala el APK sólo si hay un dispositivo conectado.
