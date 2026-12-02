@@ -115,19 +115,29 @@ func requireAndroidDevDevice(ctx *project.ProjectContext) error {
 		return err
 	}
 	if len(devices) == 0 {
-		return fmt.Errorf("[ERROR] No hay ningún dispositivo Android conectado.\n" +
-			"\n" +
-			"  Las tareas de desarrollo compilan e instalan en el teléfono, así que\n" +
-			"  necesitan uno conectado (o un emulador encendido).\n" +
-			"\n" +
-			"  Para conectarlo:\n" +
-			"    1. Activa 'Depuración USB' en Opciones de desarrollador\n" +
-			"    2. Conéctalo por cable (o usa depuración por Wi-Fi)\n" +
-			"    3. Acepta la huella RSA que aparece en pantalla\n" +
-			"    4. Desbloquea la pantalla: solo aparece desbloqueado\n" +
-			"\n" +
-			"  Verifica con: adb devices\n" +
-			"  Para compilar sin teléfono, desactiva en Opciones\n" +
+		extra := ""
+		if ctx.ProjectType == project.TypeFlutter {
+			extra = "\n" +
+				"  Si solo quieres comprobar que compila, usa la card Android →\n" +
+				"  'Compilar APK debug': no necesita ningún teléfono.\n"
+		}
+		return fmt.Errorf("%s", "[ERROR] No hay ningún dispositivo Android conectado.\n"+
+			"\n"+
+			"  Las tareas de desarrollo compilan e instalan en el teléfono, así que\n"+
+			"  necesitan uno conectado (o un emulador encendido).\n"+
+			"\n"+
+			"  Para conectarlo:\n"+
+			"    1. Activa 'Depuración USB' en Opciones de desarrollador\n"+
+			"    2. Conéctalo por cable (o usa depuración por Wi-Fi)\n"+
+			"    3. Acepta la huella RSA que aparece en pantalla\n"+
+			"    4. Desbloquea la pantalla: solo aparece desbloqueado\n"+
+			"\n"+
+			"  Si usas Wi-Fi, abre el panel 'Android' del sidebar para emparejar\n"+
+			"  o conectar el teléfono; adb lo trata igual que uno por USB.\n"+
+			extra+
+			"\n"+
+			"  Verifica con: adb devices\n"+
+			"  Para compilar sin teléfono, desactiva en Opciones\n"+
 			"  'Exigir un dispositivo Android para las tareas de desarrollo'.")
 	}
 	return nil

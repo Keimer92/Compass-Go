@@ -89,6 +89,16 @@ func (b *Bridge) Subcards(taskID string) []Subcard {
 				{"flutter-installer", "Instalador", "Setup.exe con todo dentro", "build"},
 			}
 		}
+	case menu.AndroidDev:
+		// Flutter puede compilar una APK debug sin teléfono; el run en
+		// caliente sí necesita un destino. Se ofrece elegir para que la card
+		// "Android" no quede bloqueada por el guardia de dispositivo.
+		if ctx.ProjectType == project.TypeFlutter {
+			return []Subcard{
+				{"android-dev", "Ejecutar en el dispositivo", "flutter run · requiere teléfono o emulador", "android"},
+				{"flutter-apk-debug", "Compilar APK debug", "Sin teléfono · genera app-debug.apk", "build"},
+			}
+		}
 	case menu.AndroidBuildArm64, menu.AndroidBuildAll:
 		return []Subcard{
 			{"android-release-arm64", "Android arm64", "arm64-v8a · móviles modernos", "android"},

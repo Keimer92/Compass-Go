@@ -1840,6 +1840,13 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   había teléfono. Se desactiva con `Settings.AndroidRequireDevice`
   (`android_require_device`, activo por defecto) desde Opciones → General; en
   ese caso las tareas de Wails vuelven a compilar sin dispositivo.
+- **APK debug sin teléfono (Flutter)**: la card **Android** de un proyecto
+  Flutter abre dos subcards: `android-dev` (`flutter run`, necesita destino) y
+  `flutter-apk-debug`, que ejecuta `flutter build apk --debug` y deja
+  `build/app/outputs/flutter-apk/app-debug.apk`. Así se puede comprobar que el
+  proyecto compila aunque no haya teléfono ni emulador; el guardia de
+  dispositivo solo aplica al `run` en caliente. El mensaje de
+  `requireAndroidDevDevice` añade esa alternativa solo para Flutter.
 - **Android por Wi-Fi, además de USB** (`internal/tasks/android_wifi.go`,
   `internal/webui/android_wifi.go`, `AndroidPanel.svelte`): el botón "Android"
   del pie del sidebar abre un panel con los destinos adb (USB, Wi-Fi y

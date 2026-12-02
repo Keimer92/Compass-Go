@@ -27,6 +27,7 @@ func TestMenuTasksAreRegisteredForEveryType(t *testing.T) {
 		"environment":     all,
 
 		"android-dev":           {project.TypeFlutter, project.TypeKotlin, project.TypeGoWails},
+		"flutter-apk-debug":     {project.TypeFlutter},
 		"android-hmr":           {project.TypeGoWails, project.TypePython},
 		"android-aab":           {project.TypeFlutter, project.TypeKotlin, project.TypeGoWails},
 		"android-install-debug": {project.TypeKotlin, project.TypeGoWails},
