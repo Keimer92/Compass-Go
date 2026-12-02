@@ -196,6 +196,58 @@ func parseInetAddr(out string) string {
 	return ""
 }
 
+// AndroidMdnsService es un servicio de depuracion inalambrica anunciado por el
+// telefono. Type distingue el puerto de emparejamiento del de conexion.
+type AndroidMdnsService struct {
+	Name    string `json:"name"`
+	Type    string `json:"type"` // pairing | connect
+	Address string `json:"address"`
+}
+
+// DiscoverAndroidWifi usa mDNS (el mismo mecanismo que Android Studio) para
+// encontrar telefonos con depuracion inalambrica sin escribir la IP a mano.
+// Devuelve los servicios de emparejamiento y de conexion por separado.
+func DiscoverAndroidWifi(ctx *project.ProjectContext) ([]AndroidMdnsService, error) {
+	out, err := adbCommand(ctx, "mdns", "services")
+	if err != nil {
+		return nil, fmt.Errorf("[ERROR] No se pudo buscar por mDNS.\n" +
+			"       Comprueba que adb tenga mDNS activo: adb mdns check\n" +
+			"       y que el teléfono y el PC estén en la misma red Wi-Fi.")
+	}
+	return parseAndroidMdns(out), nil
+}
+
+func parseAndroidMdns(out string) []AndroidMdnsService {
+	var services []AndroidMdnsService
+	seen := map[string]bool{}
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 3 {
+			continue
+		}
+		kind := ""
+		switch {
+		case strings.Contains(fields[1], "_adb-tls-pairing._tcp"):
+			kind = "pairing"
+		case strings.Contains(fields[1], "_adb-tls-connect._tcp"):
+			kind = "connect"
+		default:
+			continue
+		}
+		address := fields[len(fields)-1]
+		if validateAndroidAddress(address) != nil {
+			continue
+		}
+		key := kind + "|" + address
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		services = append(services, AndroidMdnsService{Name: fields[0], Type: kind, Address: address})
+	}
+	return services
+}
+
 // validateAndroidAddress exige HOST:PUERTO con un puerto valido.
 func validateAndroidAddress(address string) error {
 	host, port, err := net.SplitHostPort(address)

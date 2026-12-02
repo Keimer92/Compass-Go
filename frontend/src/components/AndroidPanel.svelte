@@ -4,6 +4,7 @@
     androidDevices,
     androidWifiConnect,
     androidWifiDisconnect,
+    androidWifiDiscover,
     androidWifiEnable,
     androidWifiPair,
     type AndroidDevice,
@@ -57,7 +58,38 @@
     void run('connect', () => androidWifiConnect(target), `Conectado a ${target}`)
   }
 
-  function pair() {
+  async function discover() {
+    busy = 'discover'
+    note = null
+    try {
+      const found = await androidWifiDiscover()
+      const pairing = found.find((s) => s.type === 'pairing')
+      const conn = found.find((s) => s.type === 'connect')
+      if (pairing) {
+        const i = pairing.address.lastIndexOf(':')
+        pairHost = pairing.address.slice(0, i)
+        pairPort = pairing.address.slice(i + 1)
+      }
+      if (conn) addr = conn.address
+      note = found.length
+        ? {
+            kind: 'ok',
+            text: pairing
+              ? 'Teléfono encontrado. Escribe el código de 6 dígitos que muestra y pulsa Emparejar.'
+              : `Teléfono encontrado en ${conn?.address}. Pulsa Conectar.`,
+          }
+        : {
+            kind: 'err',
+            text: 'No se encontró ningún teléfono. Activa la depuración inalámbrica y comprueba que estáis en la misma red Wi-Fi.',
+          }
+    } catch (e) {
+      note = { kind: 'err', text: (e as Error).message }
+    } finally {
+      busy = ''
+    }
+  }
+
+  async function pair() {
     const host = pairHost.trim()
     const port = Number(pairPort)
     const code = pairCode.trim()
@@ -65,19 +97,55 @@
       note = { kind: 'err', text: 'Completa IP, puerto de emparejamiento y código.' }
       return
     }
-    void run(
-      'pair',
-      () => androidWifiPair(host, port, code),
-      'Emparejado. Ahora conecta con la IP y el puerto de conexión que muestra el teléfono.',
-    )
+    busy = 'pair'
+    note = null
+    try {
+      await androidWifiPair(host, port, code)
+      // Tras emparejar, el teléfono anuncia el puerto de conexión por mDNS:
+      // se usa para conectar sin que el usuario lo copie a mano.
+      let target = ''
+      try {
+        const found = await androidWifiDiscover()
+        target = found.find((s) => s.type === 'connect')?.address ?? ''
+      } catch {
+        /* sin mDNS se pide la dirección a mano */
+      }
+      if (target) {
+        addr = target
+        await androidWifiConnect(target)
+        note = { kind: 'ok', text: `Emparejado y conectado a ${target}` }
+      } else {
+        note = {
+          kind: 'ok',
+          text: 'Emparejado. Escribe la IP:PUERTO de conexión que muestra el teléfono y pulsa Conectar.',
+        }
+      }
+      await refresh()
+    } catch (e) {
+      note = { kind: 'err', text: (e as Error).message }
+    } finally {
+      busy = ''
+    }
   }
 
-  function enableWifi(d: AndroidDevice) {
-    void run('enable', async () => {
+  async function enableWifi(d: AndroidDevice) {
+    busy = 'enable'
+    note = null
+    try {
       const res = await androidWifiEnable(d.serial)
-      if (res.address) addr = res.address
-      return res
-    }, 'Modo Wi-Fi activado. Puedes desconectar el cable.')
+      if (res.address) {
+        addr = res.address
+        await androidWifiConnect(res.address)
+        note = { kind: 'ok', text: `Modo Wi-Fi activo y conectado a ${res.address}. Puedes quitar el cable.` }
+      } else {
+        note = { kind: 'ok', text: res.message || 'Modo Wi-Fi activado. Conecta con la IP del teléfono.' }
+      }
+      await refresh()
+    } catch (e) {
+      note = { kind: 'err', text: (e as Error).message }
+    } finally {
+      busy = ''
+    }
   }
 
   function disconnect(d: AndroidDevice) {
@@ -102,9 +170,14 @@
     <section class="adb-sec">
       <div class="adb-head">
         <h3 class="adb-title">Dispositivos</h3>
-        <button class="adb-refresh" disabled={busy === 'refresh'} onclick={refresh}>
-          {busy === 'refresh' ? 'Leyendo…' : 'Actualizar'}
-        </button>
+        <div class="adb-tools">
+          <button class="adb-refresh" disabled={!!busy} onclick={discover} title="Buscar por mDNS en la red Wi-Fi">
+            {busy === 'discover' ? 'Buscando…' : 'Buscar en la red'}
+          </button>
+          <button class="adb-refresh" disabled={!!busy} onclick={refresh}>
+            {busy === 'refresh' ? 'Leyendo…' : 'Actualizar'}
+          </button>
+        </div>
       </div>
       {#if !devices.length}
         <p class="adb-empty">
@@ -160,6 +233,32 @@
       </section>
     </div>
 
+    <details class="adb-help">
+      <summary>Cómo conectar por Wi-Fi</summary>
+      <div class="help-body">
+        <h4>Android 11 o superior (depuración inalámbrica)</h4>
+        <ol>
+          <li>Activa <b>Opciones de desarrollador → Depuración inalámbrica</b> en el teléfono.</li>
+          <li>Teléfono y PC deben estar en la <b>misma red Wi-Fi</b> (sin VPN ni red de invitados).</li>
+          <li>Pulsa <b>Buscar en la red</b>: Compass rellena IP y puerto de emparejamiento.</li>
+          <li>En el teléfono abre <b>Emparejar dispositivo con código</b> y escribe aquí el código de 6 dígitos.</li>
+          <li>Pulsa <b>Emparejar</b>. Compass conecta solo; si no, copia la IP:PUERTO de conexión y pulsa <b>Conectar</b>.</li>
+        </ol>
+        <h4>Android 10 o inferior (o método clásico)</h4>
+        <ol>
+          <li>Conecta el teléfono por <b>USB</b> y acepta la huella RSA.</li>
+          <li>Pulsa <b>Pasar a Wi-Fi</b> en su fila: ejecuta <code>adb tcpip 5555</code> y conecta.</li>
+          <li>Ya puedes quitar el cable.</li>
+        </ol>
+        <p class="help-tip">
+          Una vez conectado, todas las tareas de Android (Dev, APK, Captura) usan el
+          teléfono por Wi-Fi igual que por USB. Si desconecta, pulsa <b>Conectar</b> de nuevo.
+          El emparejamiento por QR de Android Studio no está disponible porque adb CLI no
+          puede hospedar el servicio de emparejamiento; usa el código de 6 dígitos.
+        </p>
+      </div>
+    </details>
+
     {#if note}
       <p class="adb-note" class:err={note.kind === 'err'} class:ok={note.kind === 'ok'}>{note.text}</p>
     {/if}
@@ -174,6 +273,16 @@
   .adb { width: 680px; }
   .adb-sec { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
   .adb-head { display: flex; align-items: center; justify-content: space-between; }
+  .adb-tools { display: flex; gap: 6px; }
+  .adb-help { margin: 0 0 14px; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; background: var(--surface-2); }
+  .adb-help summary { padding: 9px 12px; color: var(--brand); font-size: 11px; font-weight: 700; cursor: pointer; user-select: none; }
+  .adb-help summary:hover { color: var(--text); }
+  .help-body { padding: 0 14px 12px; font-size: 11px; line-height: 1.55; color: var(--text); }
+  .help-body h4 { margin: 10px 0 4px; color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .help-body ol { margin: 0; padding-left: 18px; }
+  .help-body li { margin: 2px 0; }
+  .help-body code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 10px; color: var(--accent); }
+  .help-tip { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); color: var(--muted); font-size: 10px; }
   .adb-title { margin: 0; color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .adb-refresh { padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
   .adb-refresh:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }

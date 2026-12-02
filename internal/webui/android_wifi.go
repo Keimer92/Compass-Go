@@ -28,6 +28,17 @@ func (b *Bridge) AndroidWifiPair(host string, port int, code string) (string, er
 	return tasks.PairAndroidWifi(ctx, host, port, code)
 }
 
+// AndroidWifiDiscover busca telefonos con depuracion inalambrica por mDNS.
+func (b *Bridge) AndroidWifiDiscover() ([]tasks.AndroidMdnsService, error) {
+	b.mu.Lock()
+	ctx := b.ctx
+	b.mu.Unlock()
+	if ctx == nil {
+		return nil, errors.New("no hay proyecto activo")
+	}
+	return tasks.DiscoverAndroidWifi(ctx)
+}
+
 // AndroidWifiConnect conecta con un telefono ya emparejado.
 func (b *Bridge) AndroidWifiConnect(address string) (string, error) {
 	b.mu.Lock()

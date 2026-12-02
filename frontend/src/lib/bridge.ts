@@ -438,7 +438,13 @@ export interface AndroidWifiResult {
   address: string
   message: string
 }
+export interface AndroidMdnsService {
+  name: string
+  type: 'pairing' | 'connect'
+  address: string
+}
 export const androidDevices = () => call<AndroidDevice[]>(M('AndroidDevices'))
+export const androidWifiDiscover = () => call<AndroidMdnsService[]>(M('AndroidWifiDiscover'))
 export const androidWifiPair = (host: string, port: number, code: string) =>
   call<string>(M('AndroidWifiPair'), host, port, code)
 export const androidWifiConnect = (address: string) => call<string>(M('AndroidWifiConnect'), address)

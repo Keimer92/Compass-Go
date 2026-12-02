@@ -24,7 +24,6 @@ func init() {
 	Register("android-arm64", project.TypeFlutter, FlutterBuildApk)
 	Register("clean", project.TypeFlutter, FlutterClean)
 	Register("debug-android", project.TypeFlutter, flutterDebugAndroid)
-	Register("flutter-apk-debug", project.TypeFlutter, FlutterBuildDebugApk)
 }
 
 // flutterAppMeta devuelve el nombre visible (display_name o name) y la versión
@@ -163,30 +162,6 @@ func FlutterRunAndroid(ctx *project.ProjectContext) error {
 // flutterDebugAndroid: Flutter depura con su propio run (no hay logcat propio).
 func flutterDebugAndroid(*project.ProjectContext) error {
 	fmt.Println("[INFO] Para depurar Flutter: flutter run --debug")
-	return nil
-}
-
-// FlutterBuildDebugApk compila una APK debug sin necesitar un teléfono. Sirve
-// para validar que el proyecto compila (y para instalar el APK a mano) cuando
-// `flutter run` no puede arrancar porque no hay dispositivo conectado.
-func FlutterBuildDebugApk(ctx *project.ProjectContext) error {
-	if err := ensurePubget(ctx); err != nil {
-		return err
-	}
-	command := "flutter build apk --debug"
-	fmt.Printf("\n[INFO] Ejecutando: %s\n\n", command)
-	ok, err := shell.RunShellStatus(command, ctx.ScriptDir, nil)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return fmt.Errorf("[ERROR] `%s` falló.", command)
-	}
-	apk, err := flutterApkFromOutput(ctx, "app-debug.apk")
-	if err != nil {
-		return err
-	}
-	fmt.Printf("[OK] APK debug disponible en: %s\n", apk)
 	return nil
 }
 

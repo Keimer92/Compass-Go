@@ -53,6 +53,30 @@ func TestValidateAndroidAddress(t *testing.T) {
 	}
 }
 
+func TestParseAndroidMdns(t *testing.T) {
+	out := "List of discovered mdns services\n" +
+		"adb-R5CT30ABCDE-xyz\t_adb-tls-pairing._tcp\t192.168.1.42:37000\n" +
+		"adb-R5CT30ABCDE-xyz\t_adb-tls-connect._tcp\t192.168.1.42:5555\n" +
+		"otro\t_http._tcp\t192.168.1.10:80\n" +
+		"adb-duplicado\t_adb-tls-connect._tcp\t192.168.1.42:5555\n"
+	got := parseAndroidMdns(out)
+	if len(got) != 2 {
+		t.Fatalf("esperaba 2 servicios adb, obtuve %d: %+v", len(got), got)
+	}
+	if got[0].Type != "pairing" || got[0].Address != "192.168.1.42:37000" {
+		t.Errorf("servicio 0 = %+v", got[0])
+	}
+	if got[1].Type != "connect" || got[1].Address != "192.168.1.42:5555" {
+		t.Errorf("servicio 1 = %+v", got[1])
+	}
+}
+
+func TestParseAndroidMdnsEmpty(t *testing.T) {
+	if got := parseAndroidMdns("List of discovered mdns services\n"); len(got) != 0 {
+		t.Fatalf("esperaba vacio, obtuve %+v", got)
+	}
+}
+
 func TestParseRouteSource(t *testing.T) {
 	out := "192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.42 metric 600"
 	if ip := parseRouteSource(out); ip != "192.168.1.42" {

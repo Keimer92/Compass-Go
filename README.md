@@ -37,8 +37,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   dispositivos adb, empareja con la depuración inalámbrica de Android 11+,
   conecta/desconecta por red y pasa un teléfono USB a Wi-Fi sin tocar la
   terminal. Las tareas de desarrollo, instalación y capturas funcionan igual
-  sobre cualquiera de los dos transportes. En Flutter, la card Android ofrece
-  además **Compilar APK debug** para validar el build sin ningún teléfono.
+  sobre cualquiera de los dos transportes. El panel incluye ayuda paso a paso y
+  descubre el teléfono por mDNS para no escribir la IP.
 - **Capturas Android al portapapeles.** La card Captura toma un screenshot del
   teléfono en debug (`adb exec-out screencap`) y lo deja en el portapapeles de
   Windows como imagen, listo para pegar en cualquier CLI.

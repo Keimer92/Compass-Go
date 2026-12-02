@@ -1840,20 +1840,20 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   había teléfono. Se desactiva con `Settings.AndroidRequireDevice`
   (`android_require_device`, activo por defecto) desde Opciones → General; en
   ese caso las tareas de Wails vuelven a compilar sin dispositivo.
-- **APK debug sin teléfono (Flutter)**: la card **Android** de un proyecto
-  Flutter abre dos subcards: `android-dev` (`flutter run`, necesita destino) y
-  `flutter-apk-debug`, que ejecuta `flutter build apk --debug` y deja
-  `build/app/outputs/flutter-apk/app-debug.apk`. Así se puede comprobar que el
-  proyecto compila aunque no haya teléfono ni emulador; el guardia de
-  dispositivo solo aplica al `run` en caliente. El mensaje de
-  `requireAndroidDevDevice` añade esa alternativa solo para Flutter.
 - **Android por Wi-Fi, además de USB** (`internal/tasks/android_wifi.go`,
   `internal/webui/android_wifi.go`, `AndroidPanel.svelte`): el botón "Android"
   del pie del sidebar abre un panel con los destinos adb (USB, Wi-Fi y
   emuladores), su estado y transporte. Permite **emparejar** con la depuración
   inalámbrica de Android 11+ (`adb pair IP:PUERTO CODIGO`), **conectar**
   (`adb connect IP:PUERTO`), **desconectar** y **pasar un teléfono USB a Wi-Fi**
-  (`adb tcpip 5555`, leyendo la IP de `ip route`/`wlan0`). Como adb identifica
+  (`adb tcpip 5555`, leyendo la IP de `ip route`/`wlan0`). **Buscar en la red**
+  usa `adb mdns services` para rellenar IP/puerto de emparejamiento y conexión
+  sin teclearlos; tras emparejar o pasar a Wi-Fi, Compass conecta solo. El modal
+  incluye una sección de ayuda desplegable con los pasos para Android 11+ y para
+  el método USB→Wi-Fi. El emparejamiento por **QR de Android Studio no se
+  ofrece**: adb CLI solo actúa de cliente (`adb pair`), no puede hospedar el
+  servicio de emparejamiento que el teléfono necesita escanear. Como adb
+  identifica
   igual un serial USB que uno `IP:PUERTO`, las tareas de desarrollo, la
   instalación de APK y las capturas ya funcionan sin cambios sobre Wi-Fi; el
   panel solo gestiona la conexión. `ListAndroidDevices` incluye también estados
