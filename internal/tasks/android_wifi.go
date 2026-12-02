@@ -138,7 +138,40 @@ func ConnectAndroidWifi(ctx *project.ProjectContext, address string) (string, er
 	if err != nil && !strings.Contains(out, "connected to") {
 		return out, fmt.Errorf("[ERROR] No se pudo conectar con %s.\n%s", address, strings.TrimSpace(out))
 	}
-	return out, nil
+	// `adb connect` puede devolver "connected to" y que el dispositivo no
+	// quede registrado (puerto de emparejamiento, red inestable, autorización
+	// pendiente). No damos el éxito por bueno hasta verlo en `adb devices`.
+	d, state := findWifiDevice(ctx, address)
+	if d {
+		if state != "device" {
+			return out, fmt.Errorf("[ERROR] %s aparece como '%s'.\n"+
+				"       Desbloquea el teléfono y acepta el aviso de depuración inalámbrica.", address, state)
+		}
+		return out, nil
+	}
+	return out, fmt.Errorf("[ERROR] adb aceptó %s pero no aparece en 'adb devices'.\n"+
+		"       Comprueba que usas el puerto de CONEXIÓN (no el de emparejamiento),\n"+
+		"       que el teléfono está desbloqueado y que ambos siguen en la misma Wi-Fi.\n"+
+		"       Salida de adb: %s", address, strings.TrimSpace(out))
+}
+
+// findWifiDevice busca una dirección concreta en `adb devices`, con un par de
+// reintentos cortos porque adb tarda un instante en registrar el dispositivo.
+func findWifiDevice(ctx *project.ProjectContext, address string) (bool, string) {
+	for i := 0; i < 3; i++ {
+		devices, err := ListAndroidDevices(ctx)
+		if err == nil {
+			for _, d := range devices {
+				if d.Serial == address {
+					return true, d.State
+				}
+			}
+		}
+		if i < 2 {
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
+	return false, ""
 }
 
 // DisconnectAndroidWifi corta la conexion TCP sin tocar los dispositivos USB.

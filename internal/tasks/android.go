@@ -71,12 +71,18 @@ func listPhysicalDevices(ctx *project.ProjectContext) ([]Device, error) {
 // waitForDeviceBoot espera a que el teléfono termine de arrancar
 // (sys.boot_completed == 1). Equivalente de utils/android.rs::wait_for_device_boot.
 func waitForDeviceBoot(ctx *project.ProjectContext, serial string) error {
-	deadline := time.Now().Add(60 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
-		out, err := adbCommand(ctx, "-s", serial, "shell", "getprop", "sys.boot_completed")
+		out, err := adbCommandTimeout(ctx, 8*time.Second, "-s", serial, "shell", "getprop", "sys.boot_completed")
 		if err == nil && strings.TrimSpace(out) == "1" {
 			fmt.Printf("[OK] Dispositivo listo: %s\n", serial)
 			return nil
+		}
+		// Un telefono Wi-Fi que se desconecto deja de existir para adb. No
+		// tiene sentido esperar 30 s: se corta con una pista accionable.
+		if strings.Contains(out, "device not found") || strings.Contains(out, "no devices/emulators") {
+			return fmt.Errorf("[ERROR] adb ya no ve a %s.\n"+
+				"       Si es un teléfono por Wi-Fi, vuelve a conectarlo desde el panel Android.", serial)
 		}
 		time.Sleep(2 * time.Second)
 	}

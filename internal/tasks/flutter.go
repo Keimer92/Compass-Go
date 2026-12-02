@@ -156,7 +156,7 @@ func FlutterRunAndroid(ctx *project.ProjectContext) error {
 		return err
 	}
 	return shell.SpawnNewWindowInteractive("Flutter Android (Dev)", ctx.ScriptDir,
-		fmt.Sprintf("flutter run -d %s", serial))
+		fmt.Sprintf("flutter run -d \"%s\"", serial))
 }
 
 // flutterDebugAndroid: Flutter depura con su propio run (no hay logcat propio).

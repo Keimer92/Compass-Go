@@ -11,7 +11,7 @@
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
     autoCommitStatusFor, setAutoCommitFor, openExternal,
-    contextDocInstall, contextDocUninstall, takeAndroidScreenshot,
+    contextDocInstall, contextDocUninstall, takeAndroidScreenshot, androidDevices,
   } from './lib/bridge'
   import { notifyRepoChanged } from './lib/repoChanged'
   import { svg } from './lib/icons'
@@ -32,7 +32,7 @@
   import { warmExplorer, warmLog } from './lib/panelCache'
   import { pushToast } from './lib/toast.svelte'
   import { initTaskProgress } from './lib/gitTaskStore.svelte'
-  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, ThemeColors, ThemeMode, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo } from './lib/bridge'
+  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, ThemeColors, ThemeMode, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo, AndroidDevice } from './lib/bridge'
 
   interface Tab {
     key: number
@@ -126,6 +126,18 @@
   let kitD1Open = $state(false)
   let ifaceOpen = $state(false)
   let androidOpen = $state(false)
+  // Banner de teléfonos por Wi-Fi: se consulta al arrancar y se refresca en
+  // segundo plano para reflejar conectados/desconectados sin abrir el modal.
+  let wifiDevices = $state<AndroidDevice[]>([])
+  let wifiPoll: ReturnType<typeof setInterval> | undefined
+  async function pollWifiDevices() {
+    try {
+      const list = await androidDevices()
+      wifiDevices = list.filter((d) => d.transport === 'wifi' && d.state === 'device')
+    } catch {
+      wifiDevices = []
+    }
+  }
   // La card "Version" abre un modal GUI (lista de archivos + versión nueva) en
   // vez de una pestaña ConPTY con un prompt de texto.
   let versionOpen = $state(false)
@@ -594,12 +606,15 @@
     loadKitBadges()
     loadAutoStates()
     autoPoll = setInterval(loadAutoStates, 15_000)
+    void pollWifiDevices()
+    wifiPoll = setInterval(pollWifiDevices, 8_000)
     return () => {
       schemeQuery?.removeEventListener('change', onScheme)
       ro.disconnect()
       vpRo.disconnect()
       if (fitRaf) cancelAnimationFrame(fitRaf)
       if (autoPoll) clearInterval(autoPoll)
+      if (wifiPoll) clearInterval(wifiPoll)
     }
   })
 
@@ -1464,6 +1479,17 @@
 
   <main class="main">
     {#if lastError}<div class="debug-line">{lastError}</div>{/if}
+    {#if wifiDevices.length}
+      <button class="wifi-banner" onclick={() => (androidOpen = true)}
+              title="Abrir el panel Android para gestionar la conexión">
+        <span class="wifi-dot"></span>
+        <span>
+          <b>Android por Wi-Fi conectado</b>
+          <small>{wifiDevices.map((d) => d.serial).join(' · ')}</small>
+        </span>
+        <span class="wifi-open">Gestionar →</span>
+      </button>
+    {/if}
     <section class="content">
       <div class="cards-area" class:dragging={splitDrag} style={`--term-pct: ${termPct}%`}>
         <div class="cards">
