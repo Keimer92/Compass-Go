@@ -2,12 +2,13 @@
  * Migraciones propias de esta instancia. Se ejecutan antes del bootstrap
  * genérico (`ensureSchema`) en el primer arranque en frío del Worker.
  *
- * Fase 1 de la unificación Personas: `users` pasa a llevar los campos del
- * profesor. `teacher` sigue vivo y sincronizándose para no romper equipos
- * con la versión anterior de la app.
+ * Unificación «Personas»: `users` absorbe a `teacher`. La Fase 1 añadió los
+ * campos del profesor a `users`; la Fase 2 reapunta los FK de `student`/`curso`
+ * a `users.id` y archiva `teacher` como `teacher_legacy_merge_v1`.
  */
 
 const FLAG_PEOPLE_COLUMNS = 'people_columns_v1';
+const FLAG_PEOPLE_MERGE = 'people_merge_v1';
 
 const PEOPLE_COLUMNS = [
   'is_teacher INTEGER DEFAULT 0',
@@ -18,22 +19,18 @@ const PEOPLE_COLUMNS = [
   'modality TEXT',
 ];
 
-async function isDone(env: any, key: string): Promise<boolean> {
+async function ensureMeta(env: any): Promise<void> {
   await env.DB.prepare(
     'CREATE TABLE IF NOT EXISTS sync_metadata (key TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)',
   ).run();
+}
+
+async function isDone(env: any, key: string): Promise<boolean> {
+  await ensureMeta(env);
   const row = await env.DB.prepare('SELECT value FROM sync_metadata WHERE key = ?1')
     .bind(key)
     .first();
   return !!row && Number((row as any).value) === 1;
-}
-
-/** ¿Existe ya la tabla de negocio? En una base recién provisionada todavía no. */
-async function tableExists(env: any, name: string): Promise<boolean> {
-  const row = await env.DB.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1",
-  ).bind(name).first();
-  return !!row;
 }
 
 async function markDone(env: any, key: string): Promise<void> {
@@ -43,13 +40,18 @@ async function markDone(env: any, key: string): Promise<void> {
   ).bind(key).run();
 }
 
+async function tableExists(env: any, name: string): Promise<boolean> {
+  const row = await env.DB.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?1",
+  ).bind(name).first();
+  return !!row;
+}
+
+/** Fase 1: columnas del profesor en `users` + copia desde `teacher`. */
 async function migratePeopleColumns(env: any): Promise<void> {
   if (await isDone(env, FLAG_PEOPLE_COLUMNS)) return;
-  // Base recién provisionada: aún no hay tablas de negocio. Se reintentará en
-  // el siguiente arranque en frío, cuando `schema.sql` ya se haya aplicado.
   if (!(await tableExists(env, 'users'))) return;
 
-  // 1. Columnas nuevas (ALTER repetido es inofensivo: se ignoran errores).
   for (const column of PEOPLE_COLUMNS) {
     try {
       await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${column}`).run();
@@ -58,12 +60,16 @@ async function migratePeopleColumns(env: any): Promise<void> {
     }
   }
 
-  // 2. Profesores sin usuario: se crea la cuenta para que no se pierda el
-  //    profesor con cursos/alumnos asignados. Sin contraseña: el administrador
-  //    debe asignarla desde la página «Personas» antes de que pueda entrar.
+  if (!(await tableExists(env, 'teacher'))) {
+    await markDone(env, FLAG_PEOPLE_COLUMNS);
+    return;
+  }
+
+  // Profesores sin usuario: se crea la cuenta para no perder cursos/alumnos.
+  // Sin contraseña: el administrador debe asignarla desde «Personas».
   const orphans = await env.DB.prepare(`
-    SELECT t.id, t.sync_id AS teacher_sync_id, t.name, t.email, t.phone,
-           t.address, t.level, t.modality, t.created_at, t.updated_at, t.sk
+    SELECT t.id, t.name, t.email, t.phone, t.address, t.level, t.modality,
+           t.created_at, t.updated_at, t.sk
     FROM teacher t
     WHERE t.deleted_at IS NULL
       AND NOT EXISTS (
@@ -89,8 +95,6 @@ async function migratePeopleColumns(env: any): Promise<void> {
     console.warn(`[people_columns_v1] cuenta creada para profesor huérfano: ${t.name}`);
   }
 
-  // 3. Copia de los datos del profesor al usuario vinculado. No sobrescribe
-  //    valores que el usuario ya tenga; el flag se deriva del vínculo real.
   await env.DB.prepare(`
     UPDATE users SET
       is_teacher = CASE WHEN is_teacher = 1 OR teacher_id IS NOT NULL
@@ -113,6 +117,87 @@ async function migratePeopleColumns(env: any): Promise<void> {
   await markDone(env, FLAG_PEOPLE_COLUMNS);
 }
 
+/** Fase 2: una sola tabla. Reapunta los FK y archiva `teacher`. */
+async function migratePeopleMerge(env: any): Promise<void> {
+  if (await isDone(env, FLAG_PEOPLE_MERGE)) return;
+  if (!(await tableExists(env, 'teacher'))) {
+    await markDone(env, FLAG_PEOPLE_MERGE);
+    return;
+  }
+
+  // Mapa profesor antiguo → usuario unificado.
+  await env.DB.prepare('DROP TABLE IF EXISTS mig_teacher_map').run();
+  await env.DB.prepare(
+    'CREATE TABLE mig_teacher_map ('
+      + 'old_teacher_id INTEGER PRIMARY KEY, new_user_id INTEGER, new_user_sync_id TEXT)',
+  ).run();
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO mig_teacher_map (old_teacher_id, new_user_id, new_user_sync_id)
+    SELECT t.id, u.id, u.sync_id
+    FROM teacher t
+    JOIN users u ON (u.teacher_id = t.id OR u.username = t.name)
+      AND u.deleted_at IS NULL
+    GROUP BY t.id
+  `).run();
+
+  await env.DB.prepare(
+    'UPDATE users SET is_teacher = 1 WHERE id IN (SELECT new_user_id FROM mig_teacher_map)',
+  ).run();
+
+  await env.DB.prepare(`
+    UPDATE student SET
+      teacher_id = (SELECT m.new_user_id FROM mig_teacher_map m
+                    WHERE m.old_teacher_id = student.teacher_id),
+      teacher_sync_id = (SELECT m.new_user_sync_id FROM mig_teacher_map m
+                         WHERE m.old_teacher_id = student.teacher_id)
+    WHERE teacher_id IN (SELECT old_teacher_id FROM mig_teacher_map)
+  `).run();
+  await env.DB.prepare(`
+    UPDATE curso SET
+      teacher_id = (SELECT m.new_user_id FROM mig_teacher_map m
+                    WHERE m.old_teacher_id = curso.teacher_id),
+      teacher_sync_id = (SELECT m.new_user_sync_id FROM mig_teacher_map m
+                         WHERE m.old_teacher_id = curso.teacher_id)
+    WHERE teacher_id IN (SELECT old_teacher_id FROM mig_teacher_map)
+  `).run();
+
+  // Referencias que solo traían sync_id.
+  await env.DB.prepare(`
+    UPDATE student SET teacher_sync_id = (
+      SELECT u.sync_id FROM teacher t
+      JOIN users u ON (u.teacher_id = t.id OR u.username = t.name)
+        AND u.deleted_at IS NULL
+      WHERE t.sync_id = student.teacher_sync_id LIMIT 1)
+    WHERE teacher_id IS NULL AND teacher_sync_id IS NOT NULL
+  `).run();
+  await env.DB.prepare(`
+    UPDATE curso SET teacher_sync_id = (
+      SELECT u.sync_id FROM teacher t
+      JOIN users u ON (u.teacher_id = t.id OR u.username = t.name)
+        AND u.deleted_at IS NULL
+      WHERE t.sync_id = curso.teacher_sync_id LIMIT 1)
+    WHERE teacher_id IS NULL AND teacher_sync_id IS NOT NULL
+  `).run();
+
+  // La relación ya es implícita (users.is_teacher + student.teacher_id).
+  try {
+    await env.DB.prepare('UPDATE users SET teacher_id = NULL').run();
+  } catch {
+    // La columna pudo eliminarse en una base nueva.
+  }
+
+  await env.DB.prepare('ALTER TABLE teacher RENAME TO teacher_legacy_merge_v1').run();
+  try {
+    await env.DB.prepare("DELETE FROM sync_tombstone WHERE tabla = 'teacher'").run();
+  } catch {
+    // Sin tombstones todavía.
+  }
+  await env.DB.prepare('DROP TABLE IF EXISTS mig_teacher_map').run();
+
+  await markDone(env, FLAG_PEOPLE_MERGE);
+}
+
 export async function legacyMigrations(env: any): Promise<void> {
   await migratePeopleColumns(env);
+  await migratePeopleMerge(env);
 }

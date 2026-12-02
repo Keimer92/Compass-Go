@@ -3,18 +3,6 @@
   "namespace": "ela-academy",
   "tables": [
     {
-      "name": "teacher",
-      "pk": ["sync_id"],
-      "upsert_pk": ["sync_id"],
-      "cols": [
-        "id", "sync_id", "name", "email", "phone", "address", "level",
-        "modality", "permissions", "created_at", "updated_at", "deleted_at"
-      ],
-      "conflict": ["sync_id"],
-      "set_exclude_id": true,
-      "server_assigns_id": true
-    },
-    {
       "name": "curso",
       "pk": ["sync_id"],
       "upsert_pk": ["sync_id"],
@@ -28,7 +16,7 @@
       "computed": [
         {
           "column": "teacher_sync_id",
-          "parent": "teacher",
+          "parent": "users",
           "parent_key": "id",
           "fk": "teacher_id",
           "target": "sync_id",
@@ -52,7 +40,7 @@
       "computed": [
         {
           "column": "teacher_sync_id",
-          "parent": "teacher",
+          "parent": "users",
           "parent_key": "id",
           "fk": "teacher_id",
           "target": "sync_id",
@@ -214,23 +202,13 @@
       "upsert_pk": ["sync_id"],
       "cols": [
         "id", "sync_id", "name", "username", "role", "password_hash",
-        "permissions", "teacher_id", "is_teacher", "email", "phone",
+        "permissions", "is_teacher", "email", "phone",
         "address", "level", "modality",
         "created_at", "updated_at", "deleted_at"
       ],
       "conflict": ["sync_id"],
       "set_exclude_id": true,
-      "server_assigns_id": true,
-      "computed": [
-        {
-          "column": "teacher_sync_id",
-          "parent": "teacher",
-          "parent_key": "id",
-          "fk": "teacher_id",
-          "target": "sync_id",
-          "canonize": true
-        }
-      ]
+      "server_assigns_id": true
     },
     {
       "name": "settings",

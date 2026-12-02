@@ -2,23 +2,6 @@
 -- La identidad cloud es sync_id (UUID estable entre dispositivos); id es
 -- local y lo asigna D1. settings se identifica por key.
 
-CREATE TABLE IF NOT EXISTS teacher (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  sync_id TEXT UNIQUE,
-  name TEXT NOT NULL,
-  email TEXT,
-  phone TEXT,
-  address TEXT,
-  level TEXT,
-  modality TEXT,
-  permissions TEXT,
-  created_at TEXT,
-  updated_at TEXT,
-  deleted_at TEXT,
-  device_id TEXT,
-  sk TEXT
-);
-
 CREATE TABLE IF NOT EXISTS curso (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sync_id TEXT UNIQUE,
@@ -165,7 +148,6 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL,
   password_hash TEXT,
   permissions TEXT,
-  teacher_id INTEGER,
   is_teacher INTEGER DEFAULT 0,
   email TEXT,
   phone TEXT,
@@ -187,7 +169,6 @@ CREATE TABLE IF NOT EXISTS settings (
   sk TEXT
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_teacher_sync_id ON teacher(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_curso_sync_id ON curso(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_student_sync_id ON student(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_attendance_sync_id ON attendance(sync_id);
