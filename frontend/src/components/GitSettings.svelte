@@ -32,6 +32,13 @@
     sound_presets: {},
     terminal_panel_pct: 60,
     vibe_disabled: [],
+    theme_mode: 'system',
+    card_hidden: [],
+    card_order: [],
+    card_size: 'cozy',
+    card_accents: {},
+    sidebar_width: 252,
+    right_width: 300,
   })
   let models = $state<ModelOption[]>([])
   let keyConfigured = $state(false)

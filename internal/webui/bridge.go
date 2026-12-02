@@ -99,18 +99,18 @@ func NewBridge(dir string) *Bridge {
 			b.detect(p.Path)
 		}
 	}
-        // El boton "Auto" del panel Git sobrevive al reinicio: se rearman los
-        // proyectos que lo tenian activado.
-        b.mu.Lock()
-        b.resumeAuto()
-        b.mu.Unlock()
-        // Contexto IA y plantilla de .gitignore se instalan solos en el proyecto
-        // activo; escribir archivos no debe retrasar el arranque de la GUI.
-        setupDir := b.dir
-        b.setupProjectAsync(setupDir)
-        // Cambios de archivo al instante en el panel Git del proyecto activo.
-        b.ensureWatch(b.dir)
-        return b
+	// El boton "Auto" del panel Git sobrevive al reinicio: se rearman los
+	// proyectos que lo tenian activado.
+	b.mu.Lock()
+	b.resumeAuto()
+	b.mu.Unlock()
+	// Contexto IA y plantilla de .gitignore se instalan solos en el proyecto
+	// activo; escribir archivos no debe retrasar el arranque de la GUI.
+	setupDir := b.dir
+	b.setupProjectAsync(setupDir)
+	// Cambios de archivo al instante en el panel Git del proyecto activo.
+	b.ensureWatch(b.dir)
+	return b
 }
 
 // detect intenta convertir dir en el proyecto activo.
@@ -168,12 +168,12 @@ func (b *Bridge) AddProject(dir string) {
 		b.detect(p.Path)
 	}
 	b.resumeAuto()
-        // Igual que en SelectProject: el recorrido del arbol no bloquea el alta.
-        activeDir := b.dir
-        b.allowWatch(activeDir)
-        go b.ensureWatch(activeDir)
-        b.setupProjectAsync(activeDir)
-        Emit("workspace:changed", b.workspaceInfo())
+	// Igual que en SelectProject: el recorrido del arbol no bloquea el alta.
+	activeDir := b.dir
+	b.allowWatch(activeDir)
+	go b.ensureWatch(activeDir)
+	b.setupProjectAsync(activeDir)
+	Emit("workspace:changed", b.workspaceInfo())
 	// Si el proyecto llega desde el menu contextual (otra instancia), trae
 	// esta ventana al frente.
 	b.FocusWindow()
@@ -206,7 +206,10 @@ type ProjectInfo struct {
 
 // MenuItemInfo es una card del menu.
 type MenuItemInfo struct {
-	ID          string `json:"id"`
+	ID string `json:"id"`
+	// Key es la clave estable del modulo (ColorKey) para persistir orden,
+	// visibilidad y acento. No sustituye al ID numerico de las tareas.
+	Key         string `json:"key"`
 	Label       string `json:"label"`
 	Description string `json:"description"`
 	Icon        string `json:"icon"`
@@ -255,13 +258,13 @@ func (b *Bridge) SelectProject(index int) map[string]any {
 	// El vigilante recorre el arbol para registrar sus carpetas y puede tardar
 	// en proyectos grandes: se arma fuera del lock y despues de responder a la
 	// UI, para que el cambio de proyecto no espere por el.
-        dir := b.dir
-        info := b.workspaceInfo()
-        b.mu.Unlock()
-        b.allowWatch(dir)
-        go b.ensureWatch(dir)
-        b.setupProjectAsync(dir)
-        return info
+	dir := b.dir
+	info := b.workspaceInfo()
+	b.mu.Unlock()
+	b.allowWatch(dir)
+	go b.ensureWatch(dir)
+	b.setupProjectAsync(dir)
+	return info
 }
 
 // RemoveProject cierra un proyecto de la lista (lo quita del workspace, no
@@ -293,50 +296,13 @@ func (b *Bridge) RemoveProject(index int) map[string]any {
 	return b.workspaceInfo()
 }
 
-// GetMenu devuelve las cards del menu del proyecto activo.
+// GetMenu devuelve las cards del menu del proyecto activo, ya filtradas y
+// ordenadas segun las preferencias de interfaz del usuario.
 func (b *Bridge) GetMenu() []MenuItemInfo {
 	b.mu.Lock()
 	ctx := b.ctx
 	b.mu.Unlock()
-	out := []MenuItemInfo{}
-	if ctx == nil {
-		return out
-	}
-	for i, item := range allMenuItems {
-		if hiddenMenuItems[item] {
-			continue
-		}
-		label := item.Label(ctx.ProjectType)
-		if label == "" {
-			continue
-		}
-		// Las cards de Android solo tienen sentido si el proyecto trae el
-		// modulo Android generado (build/android, android/ o gradlew). Sin el,
-		// las tareas abortan pidiendo `wails3 update build-assets`.
-		if item.IsAndroid(ctx.ProjectType) && !ctx.HasAndroidProject {
-			continue
-		}
-		// En Go+Wails, Win Dev / Win Release lanzan `wails3 task ...`: sin
-		// Taskfile.yml el CLI aborta con "No Taskfile found".
-		if item.NeedsWailsTasks() && ctx.ProjectType == project.TypeGoWails && !ctx.HasTaskfile {
-			continue
-		}
-		// Solo se muestran cards con una tarea real para este tipo de proyecto:
-		// asi no aparecen (p.ej.) HMR o Android en un proyecto Go puro.
-		if !tasks.Available(taskFor(item, ctx.ProjectType), ctx.ProjectType) {
-			continue
-		}
-		out = append(out, MenuItemInfo{
-			ID:          fmt.Sprintf("%d", i),
-			Label:       label,
-			Description: item.Description(ctx.ProjectType),
-			Icon:        item.Icon(),
-			Color:       item.ColorKey(),
-			Section:     item.Section(),
-			Platform:    item.Platform(ctx.ProjectType),
-		})
-	}
-	return out
+	return applyModulePrefs(buildMenu(ctx), settings.Load(), false)
 }
 
 // RunTask lanza una tarea en una pestana (el frontend abrira un terminal).
@@ -547,6 +513,29 @@ func (b *Bridge) SetSettings(s settings.Settings) {
 	}
 	if k := strings.TrimSpace(s.OpenRouterAPIKey); k != "" {
 		cur.OpenRouterAPIKey = k
+	}
+	// Interfaz: nil/cero significa "no enviado" y conserva lo guardado; una
+	// lista vacia explicita limpia la preferencia.
+	if s.ThemeMode != "" {
+		cur.ThemeMode = settings.NormalizeThemeMode(s.ThemeMode)
+	}
+	if s.CardHidden != nil {
+		cur.CardHidden = settings.NormalizeCardHidden(s.CardHidden)
+	}
+	if s.CardOrder != nil {
+		cur.CardOrder = settings.NormalizeCardOrder(s.CardOrder)
+	}
+	if s.CardSize != "" {
+		cur.CardSize = settings.NormalizeCardSize(s.CardSize)
+	}
+	if s.CardAccents != nil {
+		cur.CardAccents = settings.NormalizeCardAccents(s.CardAccents)
+	}
+	if s.SidebarWidth > 0 {
+		cur.SidebarWidth = settings.ClampSidebarWidth(s.SidebarWidth)
+	}
+	if s.RightWidth > 0 {
+		cur.RightWidth = settings.ClampRightWidth(s.RightWidth)
 	}
 
 	settings.Save(cur)

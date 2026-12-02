@@ -860,8 +860,8 @@
   .remote-warn { margin-top:7px; padding:6px 8px; border-radius:7px; background:color-mix(in srgb, var(--yellow) 13%, transparent); color:var(--yellow); font-size:10px; line-height:1.45; }
   .warn-cta { display:block; margin-top:5px; padding:0; border:none; background:none; color:var(--accent); font:inherit; font-size:10px; font-weight:700; text-decoration:underline; cursor:pointer; }
 
-  .wiz-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(0,0,0,.6); }
-  .wiz { width:400px; max-width:92vw; max-height:88vh; overflow-y:auto; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--bg); box-shadow:var(--shadow-3); }
+  .wiz-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:var(--overlay); backdrop-filter:blur(2px); }
+  .wiz { width:400px; max-width:92vw; max-height:88vh; overflow-y:auto; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface-1); box-shadow:var(--shadow-3); }
   .wiz-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:var(--accent); font-size:12px; font-weight:700; }
   .wiz-x { width:22px; height:22px; padding:0; border:none; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
   .wiz-x:hover:not(:disabled) { color:var(--text); background:color-mix(in srgb, var(--border) 60%, transparent); }

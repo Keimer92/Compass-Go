@@ -10,7 +10,9 @@ import (
 
 	"compass/assets"
 	"compass/internal/prompts"
+	"compass/internal/settings"
 	"compass/internal/tasks"
+	"compass/internal/theme"
 	"compass/internal/webui"
 	"compass/internal/windialog"
 	"compass/internal/workspace"
@@ -143,18 +145,35 @@ func runApp(dir string) {
 	}
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:       "main",
-		Title:      "Compass Go",
-		Width:      1280,
-		Height:     800,
-		MinWidth:   900,
-		MinHeight:  600,
-		StartState: application.WindowStateMaximised,
+		Name:      "main",
+		Title:     "Compass Go",
+		Width:     1280,
+		Height:    800,
+		MinWidth:  900,
+		MinHeight: 600,
+		// Evita el destello del fondo por defecto antes de que el
+		// webview pinte: usa la paleta y el modo guardados.
+		BackgroundColour: initialWindowBackground(),
+		StartState:       application.WindowStateMaximised,
 	})
 
 	if err := app.Run(); err != nil {
 		fail(err)
 	}
+}
+
+// initialWindowBackground pinta el fondo nativo con la paleta guardada. Si el
+// modo es claro usa la variante clara; en "system" se queda con la oscura y el
+// frontend corrige en cuanto conoce la preferencia del sistema.
+func initialWindowBackground() application.RGBA {
+	th := theme.Load()
+	if settings.Load().ThemeMode == "light" {
+		if light := theme.Light(th); light != nil {
+			th = light
+		}
+	}
+	r, g, b := th.Background.RGB()
+	return application.NewRGB(uint8(r), uint8(g), uint8(b))
 }
 
 // fail muestra el error en un dialogo nativo (no hay consola propia).

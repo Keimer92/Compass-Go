@@ -554,6 +554,38 @@ siguiente versión.
   (`sidebar-foot`) al final del sidebar, de modo que cards y terminal ganan esos
   52 px de alto. El modal "Opciones" conserva "Herramientas" (cards de Config:
   Terminal, Entorno) y "General".
+- **Modo de tema y variante clara** (`internal/theme/light.go`,
+  `internal/webui/theme.go`): cada paleta viaja como `ThemeInfo{Name, Mode,
+  Dark, Light}`. `Light(t)` **deriva** la variante clara del tema oscuro: mismo
+  nombre, mismos acentos, fondo casi blanco teñido con el hue del fondo original
+  y textos/acentos pasados por `ensureContrast` (WCAG: texto 7:1, secundarios y
+  acentos 4.5:1, cards 3.2:1). Así no hay 20 paletas claras escritas a mano y
+  cualquier tema nuevo obtiene claro gratis. `SetThemeMode` normaliza
+  `system|light|dark`; `system` lo resuelve el frontend con `matchMedia`, no el
+  backend. `settings.ThemeMode` persiste la elección y
+  `cmd/compass-web/main.go` pinta `BackgroundColour` con la variante inicial
+  para evitar el destello antes de que el webview monte.
+- **Interfaz personalizable** (`frontend/src/components/InterfacePanel.svelte`):
+  el botón "Interfaz" del pie abre densidad (`compact|cozy|large`), ancho de
+  barra lateral (200–360) y panel derecho (240–480), lista de módulos con
+  visibilidad, orden y acento propio. El **orden y la visibilidad se aplican en
+  el backend** (`applyModulePrefs` en `internal/webui/menu.go`) usando
+  `MenuItem.ColorKey()` como clave estable —nunca el `ID` numérico, que sigue
+  mandando en `RunTask`/`Subcards`—, así que `GetMenu` ya devuelve el menú
+  filtrado y ordenado. Las claves nuevas desconocidas se añaden al final, sin
+  migración. Los anchos también se pueden arrastrar con las asas laterales
+  (`.side-resizer`/`.right-resizer`); durante el arrastre solo cambia la variable
+  CSS y el xterm se reajusta una vez al soltar.
+- **Tokens de diseño** (`frontend/src/style.css`): además de los ocho colores
+  históricos (`--bg --panel --sidebar --text --muted --border --brand --accent
+  --green --yellow --red`), hay roles semánticos (`--success --info --warning
+  --danger --dev --mnt --cfg --hover-bg`), superficies (`--surface-0..3`),
+  geometría/densidad (`--sidebar-w --right-w --card-min --card-gap --card-pad-x
+  --card-pad-y --card-radius --control-h --row-pad`), `--overlay`, `--focus-ring`
+  e `--inset-hi`. `applyTheme` en `App.svelte` repinta los colores; los tokens
+  derivados usan `color-mix`, por lo que siguen el tema sin recalcularse. Los
+  componentes nuevos deben leer estos tokens en vez de hex fijos; xterm es la
+  excepción y recibe su paleta ANSI completa desde `lib/theme.ts`.
 - **Rama `main` por defecto**: los repos que crea Compass (GUI `GitInitRepo` y
   CLI `createRepo`) nacen en `main`, sin depender del `init.defaultBranch` del
   equipo. Un repo que ya existía con `master` se respeta: solo se renombra a
@@ -1992,3 +2024,19 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
     del CMake existe), ya que CMake copió su propia copia al Release.
 - **Plataformas soportadas**: solo **Windows** como aplicación de escritorio;
   Android sigue como destino de compilación para los proyectos compatibles.
+
+<!-- compass-go:begin -->
+## Compass Go (herramienta del entorno)
+
+Los builds, releases y tareas de desarrollo de este proyecto se lanzan
+con Compass Go. Si algo falla en un build o en una tarea, revisa el codigo
+de Compass **antes** de culpar a este proyecto.
+
+- Raíz de Compass: `D:\Mis Proyectos\Go + Wails v3\Compass Go UX` (variable `COMPASS_HOME`).
+- Documentación completa y mapa de código: `D:\Mis Proyectos\Go + Wails v3\Compass Go UX\AGENTS.md`.
+- Entrypoint GUI: `D:\Mis Proyectos\Go + Wails v3\Compass Go UX\cmd\compass-web\main.go`.
+- Puente Go/UI: `D:\Mis Proyectos\Go + Wails v3\Compass Go UX\internal\webui`.
+- Tareas por plataforma: `D:\Mis Proyectos\Go + Wails v3\Compass Go UX\internal\tasks`.
+
+Este bloque lo gestiona Compass; editalo solo dentro de los marcadores.
+<!-- compass-go:end -->

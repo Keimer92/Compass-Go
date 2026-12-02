@@ -2,6 +2,7 @@ package webui
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"compass/internal/menu"
@@ -232,4 +233,124 @@ func taskFor(item menu.MenuItem, pt project.ProjectType) string {
 		return "android-screenshot"
 	}
 	return ""
+}
+
+// cardAvailable aplica los filtros que deciden si una card tiene sentido para
+// el proyecto activo. Se usa tanto para GetMenu como para GetModules.
+func cardAvailable(item menu.MenuItem, ctx *project.ProjectContext) bool {
+	if ctx == nil || hiddenMenuItems[item] {
+		return false
+	}
+	if item.Label(ctx.ProjectType) == "" {
+		return false
+	}
+	// Las cards de Android solo tienen sentido si el proyecto trae el
+	// modulo Android generado (build/android, android/ o gradlew).
+	if item.IsAndroid(ctx.ProjectType) && !ctx.HasAndroidProject {
+		return false
+	}
+	// En Go+Wails, Win Dev / Win Release lanzan `wails3 task ...`: sin
+	// Taskfile.yml el CLI aborta con "No Taskfile found".
+	if item.NeedsWailsTasks() && ctx.ProjectType == project.TypeGoWails && !ctx.HasTaskfile {
+		return false
+	}
+	// Solo se muestran cards con una tarea real para este tipo de proyecto.
+	return tasks.Available(taskFor(item, ctx.ProjectType), ctx.ProjectType)
+}
+
+// buildMenu arma las cards disponibles en el orden canonico, sin preferencias.
+func buildMenu(ctx *project.ProjectContext) []MenuItemInfo {
+	out := []MenuItemInfo{}
+	if ctx == nil {
+		return out
+	}
+	for i, item := range allMenuItems {
+		if !cardAvailable(item, ctx) {
+			continue
+		}
+		out = append(out, MenuItemInfo{
+			ID:          fmt.Sprintf("%d", i),
+			Key:         item.ColorKey(),
+			Label:       item.Label(ctx.ProjectType),
+			Description: item.Description(ctx.ProjectType),
+			Icon:        item.Icon(),
+			Color:       item.ColorKey(),
+			Section:     item.Section(),
+			Platform:    item.Platform(ctx.ProjectType),
+		})
+	}
+	return out
+}
+
+// applyModulePrefs oculta las cards desactivadas y ordena segun card_order.
+// Las claves conocidas van primero en el orden guardado; las nuevas o
+// desconocidas conservan el orden canonico detras, sin migracion.
+func applyModulePrefs(items []MenuItemInfo, s settings.Settings, includeHidden bool) []MenuItemInfo {
+	hidden := make(map[string]bool, len(s.CardHidden))
+	for _, k := range s.CardHidden {
+		hidden[strings.ToLower(k)] = true
+	}
+	order := make(map[string]int, len(s.CardOrder))
+	for i, k := range s.CardOrder {
+		order[strings.ToLower(k)] = i
+	}
+
+	out := make([]MenuItemInfo, 0, len(items))
+	for _, it := range items {
+		if !includeHidden && hidden[strings.ToLower(it.Key)] {
+			continue
+		}
+		out = append(out, it)
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		oi, iok := order[strings.ToLower(out[i].Key)]
+		oj, jok := order[strings.ToLower(out[j].Key)]
+		if iok && jok {
+			return oi < oj
+		}
+		if iok != jok {
+			return iok
+		}
+		return false
+	})
+	return out
+}
+
+// ModuleInfo es una card del catalogo de interfaz, incluida su visibilidad.
+type ModuleInfo struct {
+	Key         string `json:"key"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Icon        string `json:"icon"`
+	Section     string `json:"section"`
+	Hidden      bool   `json:"hidden"`
+}
+
+// GetModules devuelve todas las cards disponibles en el proyecto activo para
+// que la UI de personalizacion pueda ocultarlas, reordenarlas y darles acento.
+func (b *Bridge) GetModules() []ModuleInfo {
+	b.mu.Lock()
+	ctx := b.ctx
+	b.mu.Unlock()
+	if ctx == nil {
+		return []ModuleInfo{}
+	}
+	s := settings.Load()
+	hidden := make(map[string]bool, len(s.CardHidden))
+	for _, k := range s.CardHidden {
+		hidden[strings.ToLower(k)] = true
+	}
+	items := applyModulePrefs(buildMenu(ctx), s, true)
+	out := make([]ModuleInfo, 0, len(items))
+	for _, it := range items {
+		out = append(out, ModuleInfo{
+			Key:         it.Key,
+			Label:       it.Label,
+			Description: it.Description,
+			Icon:        it.Icon,
+			Section:     it.Section,
+			Hidden:      hidden[strings.ToLower(it.Key)],
+		})
+	}
+	return out
 }

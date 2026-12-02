@@ -62,6 +62,9 @@ type Theme struct {
 	Info       Color
 	Accent     Color
 	Warning    Color
+	// Danger es el rol de error. Los temas historicos no lo definen (cero), asi
+	// que la UI cae a DefaultDanger; la variante clara lo deriva con contraste.
+	Danger Color
 
 	// CardHexes es el acento propio de cada card (0xRRGGBB), en el orden de
 	// CardKeys.

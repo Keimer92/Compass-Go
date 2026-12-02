@@ -3,6 +3,8 @@ import { Call, Events } from '@wailsio/runtime'
 export interface ProjectInfo { path: string; name: string; type: string }
 export interface MenuItemInfo {
   id: string
+  // Clave estable del módulo (persistencia de orden, visibilidad y acento).
+  key: string
   label: string
   description: string
   icon: string
@@ -57,8 +59,9 @@ export interface TerminalInfo { id: string; label: string; project: string; exit
 export const listTerminals = () => call<TerminalInfo[]>(M('ListTerminals'))
 export const focusWindow = () => call<void>(M('FocusWindow'))
 
-export interface ThemeInfo {
-  name: string
+export type ThemeMode = 'system' | 'light' | 'dark'
+
+export interface ThemeColors {
   bg: string
   panel: string
   sidebar: string
@@ -67,12 +70,30 @@ export interface ThemeInfo {
   border: string
   brand: string
   accent: string
+  success: string
+  info: string
+  warning: string
+  danger: string
+  dev: string
+  mnt: string
+  cfg: string
+  hover_bg: string
   cards: Record<string, string>
+}
+
+export interface ThemeInfo {
+  name: string
+  mode: ThemeMode
+  dark: ThemeColors
+  light: ThemeColors
 }
 
 export const getThemes = () => call<ThemeInfo[]>(M('GetThemes'))
 export const getTheme = () => call<ThemeInfo>(M('GetTheme'))
 export const setTheme = (name: string) => call<ThemeInfo>(M('SetTheme'), name)
+export const setThemeMode = (mode: ThemeMode) => call<ThemeInfo>(M('SetThemeMode'), mode)
+// Pinta el fondo nativo de la ventana al confirmar un tema (no en preview).
+export const setWindowBackground = (hex: string) => call<void>(M('SetWindowBackground'), hex)
 
 export interface Settings {
   open_output_dir: boolean
@@ -92,7 +113,26 @@ export interface Settings {
   sound_presets: Record<string, string>
   terminal_panel_pct: number
   vibe_disabled: string[]
+  // Modo de tema (system/light/dark) y personalización de la interfaz.
+  theme_mode: ThemeMode
+  card_hidden: string[]
+  card_order: string[]
+  card_size: 'compact' | 'cozy' | 'large'
+  card_accents: Record<string, string>
+  sidebar_width: number
+  right_width: number
 }
+
+export interface ModuleInfo {
+  key: string
+  label: string
+  description: string
+  icon: string
+  section: string
+  hidden: boolean
+}
+
+export const getModules = () => call<ModuleInfo[]>(M('GetModules'))
 
 export const getSettings = () => call<Settings>(M('GetSettings'))
 export const setSettings = (s: Settings) => call<void>(M('SetSettings'), s)

@@ -545,6 +545,11 @@
     }
   }
 
+  /* En modo claro la sombra del suelo se aclara para no parecer un borron. */
+  :global(:root[data-mode='light']) .mascot::before {
+    background: radial-gradient(closest-side, rgba(15, 23, 42, .26), transparent 78%);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .float,
     .needle,

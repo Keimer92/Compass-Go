@@ -49,8 +49,11 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   al bloque de contexto IA, al abrir o activar un proyecto compatible.
 - **Dos core kits embebidos**: el motor de WhatsApp y el stack de sincronización
   Cloudflare D1, con un panel propio para administrar este último.
-- **Detalles de comodidad.** 20 temas persistentes, mascota brújula animada con
-  estados, instancia única por proyecto y recarga HMR sin perder las terminales.
+- **Detalles de comodidad.** 20 paletas con modo **Sistema / Claro / Oscuro**
+  (la variante clara se deriva de cada paleta con contraste WCAG), panel
+  **Interfaz** para densidad, anchos laterales, visibilidad, orden y acento por
+  módulo, mascota brújula animada con estados, instancia única por proyecto y
+  recarga HMR sin perder las terminales.
 
 ### Stacks soportados
 

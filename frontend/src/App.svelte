@@ -5,7 +5,8 @@
   import {
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
-    closeTerminal, focusWindow, getDebug, getThemes, getTheme, setTheme, getSettings, setSettings,
+    closeTerminal, focusWindow, getDebug, getThemes, getTheme, setTheme, setThemeMode, setWindowBackground,
+    getSettings, setSettings,
     subcards, onWorkspaceChanged, pickProject as pickProjectDialog, listTerminals,
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
@@ -20,14 +21,17 @@
   import History from './components/History.svelte'
   import GitSettings from './components/GitSettings.svelte'
   import KitD1Panel from './components/KitD1Panel.svelte'
+  import InterfacePanel from './components/InterfacePanel.svelte'
   import Version from './components/Version.svelte'
   import ToastHost from './components/ToastHost.svelte'
   import Mascot from './lib/Mascot.svelte'
+  import { terminalTheme } from './lib/theme'
+  import { ensureContrast } from './lib/color'
   import { loadGitInfo } from './lib/gitCache'
   import { warmExplorer, warmLog } from './lib/panelCache'
   import { pushToast } from './lib/toast.svelte'
   import { initTaskProgress } from './lib/gitTaskStore.svelte'
-  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo } from './lib/bridge'
+  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, ThemeColors, ThemeMode, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo } from './lib/bridge'
 
   interface Tab {
     key: number
@@ -119,13 +123,23 @@
   let optionsOpen = $state(false)
   let gitSettingsOpen = $state(false)
   let kitD1Open = $state(false)
+  let ifaceOpen = $state(false)
   // La card "Version" abre un modal GUI (lista de archivos + versión nueva) en
   // vez de una pestaña ConPTY con un prompt de texto.
   let versionOpen = $state(false)
   let lastError = $state('')
   let themes = $state<ThemeInfo[]>([])
   let theme = $state<ThemeInfo | null>(null)
+  let themeMode = $state<ThemeMode>('system')
+  let prefersDark = $state(true)
   let previewName = $state<string | null>(null)
+  let schemeQuery: MediaQueryList | null = null
+  let effectiveMode = $derived<'light' | 'dark'>(
+    themeMode === 'system' ? (prefersDark ? 'dark' : 'light') : themeMode
+  )
+  let variant = $derived<ThemeColors | null>(
+    theme ? (effectiveMode === 'light' ? theme.light : theme.dark) : null
+  )
   let settings = $state<Settings>({
     open_output_dir: true,
     close_tab_on_build_end: false,
@@ -138,6 +152,13 @@
     sound_presets: {},
     terminal_panel_pct: 60,
     vibe_disabled: [],
+    theme_mode: 'system',
+    card_hidden: [],
+    card_order: [],
+    card_size: 'cozy',
+    card_accents: {},
+    sidebar_width: 252,
+    right_width: 300,
   })
   // Reparto cards/terminal en % del area central. Se cambia arrastrando el
   // separador y se guarda en settings; al no depender del numero de cards, el
@@ -228,32 +249,51 @@
 
   // applyTheme solo pinta (CSS vars + terminales); no toca el tema guardado.
   // Asi se puede llamar en hover para previsualizar sin persistir nada.
-  function applyTheme(t: ThemeInfo) {
-    const root = document.documentElement.style
-    root.setProperty('--bg', t.bg)
-    root.setProperty('--panel', t.panel)
-    root.setProperty('--sidebar', t.sidebar)
-    root.setProperty('--text', t.text)
-    root.setProperty('--muted', t.muted)
-    root.setProperty('--border', t.border)
-    root.setProperty('--brand', t.brand)
-    root.setProperty('--accent', t.accent)
+  function applyTheme(t: ThemeColors, mode: 'light' | 'dark') {
+    const root = document.documentElement
+    root.dataset.mode = mode
+    root.style.colorScheme = mode
+    const css = root.style
+    css.setProperty('--bg', t.bg)
+    css.setProperty('--panel', t.panel)
+    css.setProperty('--sidebar', t.sidebar)
+    css.setProperty('--text', t.text)
+    css.setProperty('--muted', t.muted)
+    css.setProperty('--border', t.border)
+    css.setProperty('--brand', t.brand)
+    css.setProperty('--accent', t.accent)
+    css.setProperty('--green', t.success)
+    css.setProperty('--yellow', t.warning)
+    css.setProperty('--red', t.danger)
+    css.setProperty('--success', t.success)
+    css.setProperty('--info', t.info)
+    css.setProperty('--warning', t.warning)
+    css.setProperty('--danger', t.danger)
+    css.setProperty('--dev', t.dev)
+    css.setProperty('--mnt', t.mnt)
+    css.setProperty('--cfg', t.cfg)
+    css.setProperty('--hover-bg', t.hover_bg)
     for (const entry of terms.values()) {
-      entry.term.options.theme = { background: t.panel, foreground: t.text }
+      entry.term.options.theme = terminalTheme(t, mode)
     }
   }
 
   // Tema que se esta mostrando: el previsualizado si hay hover, si no el guardado.
   const shownTheme = () => (previewName ? themes.find((t) => t.name === previewName) ?? theme : theme)
+  const shownColors = (): ThemeColors | null => {
+    const t = shownTheme()
+    if (!t) return null
+    return effectiveMode === 'light' ? t.light : t.dark
+  }
 
   function hoverTheme(t: ThemeInfo) {
     previewName = t.name
-    applyTheme(t)
+    applyTheme(effectiveMode === 'light' ? t.light : t.dark, effectiveMode)
   }
 
   function endPreview() {
     previewName = null
-    if (theme) applyTheme(theme)
+    if (variant) applyTheme(variant, effectiveMode)
   }
 
   function closeThemeMenu() {
@@ -263,10 +303,28 @@
 
   async function pickTheme(name: string) {
     theme = await setTheme(name)
+    themeMode = theme.mode
     previewName = null
-    applyTheme(theme)
+    const colors = effectiveMode === 'light' ? theme.light : theme.dark
+    applyTheme(colors, effectiveMode)
+    void setWindowBackground(colors.bg)
     themeMenu = false
   }
+
+  async function pickThemeMode(mode: ThemeMode) {
+    theme = await setThemeMode(mode)
+    themeMode = theme.mode
+    const colors = effectiveMode === 'light' ? theme.light : theme.dark
+    applyTheme(colors, effectiveMode)
+    void setWindowBackground(colors.bg)
+  }
+
+  // Al cambiar la paleta, el modo o la preferencia del SO se repinta todo.
+  // No depende de previewName: el hover pinta directamente y este efecto no
+  // lo pisa hasta que se confirma un cambio real.
+  $effect(() => {
+    if (variant) applyTheme(variant, effectiveMode)
+  })
 
   async function installContextDoc() {
     try {
@@ -396,7 +454,13 @@
     await openTask(item)
   }
 
-  const cardAccent = (item: MenuItemInfo) => shownTheme()?.cards?.[item.color] ?? shownTheme()?.accent ?? '#cba6f7'
+  const cardAccent = (item: MenuItemInfo) => {
+    const colors = shownColors()
+    const base = colors?.cards?.[item.color] ?? colors?.accent ?? '#cba6f7'
+    const custom = settings.card_accents?.[item.key]
+    if (!custom) return base
+    return ensureContrast(custom, colors?.bg ?? '#000000', 3.2)
+  }
 
   function b64ToBytes(b64: string): Uint8Array {
     const bin = atob(b64)
@@ -415,9 +479,25 @@
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
     return `${(n / (1024 * 1024)).toFixed(1)} MB`
   }
-  const colors = ['#89b4fa', '#94e2d5', '#a6e3a1', '#f9e2af', '#f38ba8', '#cba6f7']
+  // Color del punto de cada proyecto: sale de la paleta activa, asi en modo
+  // claro los seis tonos siguen teniendo contraste sobre el fondo.
+  function projectDot(i: number) {
+    const c = shownColors()
+    const palette = c
+      ? [c.brand, c.accent, c.success, c.warning, c.danger, c.info]
+      : ['#89b4fa', '#94e2d5', '#a6e3a1', '#f9e2af', '#f38ba8', '#cba6f7']
+    return palette[i % palette.length]
+  }
 
   onMount(() => {
+    // Modo Sistema: reacciona en vivo al cambio de tema de Windows.
+    schemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    prefersDark = schemeQuery.matches
+    const onScheme = (e: MediaQueryListEvent) => {
+      prefersDark = e.matches
+    }
+    schemeQuery.addEventListener('change', onScheme)
+
     onPtyData((d) => {
       const tab = tabs.find((t) => t.ptyId === d.id)
       const entry = tab && terms.get(tab.key)
@@ -513,6 +593,7 @@
     loadAutoStates()
     autoPoll = setInterval(loadAutoStates, 15_000)
     return () => {
+      schemeQuery?.removeEventListener('change', onScheme)
       ro.disconnect()
       vpRo.disconnect()
       if (fitRaf) cancelAnimationFrame(fitRaf)
@@ -557,12 +638,24 @@
     if (first) await activate(first.key)
   }
 
+  // applyInterfaceSettings aplica lo que no son colores: densidad y anchos de
+  // los paneles laterales. Los colores los pinta applyTheme.
+  function applyInterfaceSettings(s: Settings) {
+    document.documentElement.dataset.density = s.card_size
+    document.documentElement.style.setProperty('--sidebar-w', `${s.sidebar_width}px`)
+    document.documentElement.style.setProperty('--right-w', `${s.right_width}px`)
+  }
+
   async function loadTheme() {
     try {
       themes = await getThemes()
-      theme = await getTheme()
-      applyTheme(theme)
+      const loaded = await getTheme()
+      theme = loaded
+      themeMode = loaded.mode
+      const mode = themeMode === 'system' ? (prefersDark ? 'dark' : 'light') : themeMode
+      applyTheme(mode === 'light' ? loaded.light : loaded.dark, mode)
       settings = await getSettings()
+      applyInterfaceSettings(settings)
     } catch (e) {
       lastError = 'ERROR cargando tema: ' + (e as Error).message
     }
@@ -644,7 +737,7 @@
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
       cursorBlink: true,
-      theme: { background: theme?.panel ?? '#11111b', foreground: theme?.text ?? '#cdd6f4' },
+      theme: variant ? terminalTheme(variant, effectiveMode) : { background: '#11111b', foreground: '#cdd6f4' },
       allowProposedApi: true,
       scrollback: 5000,
     })
@@ -907,6 +1000,94 @@
     } catch {
       /* el reparto queda solo en esta sesion */
     }
+  }
+
+  // Vista previa del panel de Interfaz: aplica densidad y anchos en vivo sin
+  // escribir en disco; el guardado real ocurre al confirmar el modal.
+  function previewInterface(patch: Partial<Settings>) {
+    settings = { ...settings, ...patch }
+    applyInterfaceSettings(settings)
+  }
+
+  // Al cerrar Interfaz se relee lo guardado: asi "Cancelar" revierte la vista
+  // previa y "Guardar" confirma exactamente lo que quedo en disco.
+  async function closeInterface() {
+    ifaceOpen = false
+    try {
+      settings = await getSettings()
+      applyInterfaceSettings(settings)
+    } catch {
+      /* se mantiene la vista actual */
+    }
+  }
+
+  // Asas laterales. Igual que el separador del terminal: durante el arrastre
+  // solo se mueve el ancho; el xterm se reajusta una vez al soltar.
+  function sideDrag(e: PointerEvent, side: 'left' | 'right') {
+    const startX = e.clientX
+    const startW = side === 'left' ? settings.sidebar_width : settings.right_width
+    const min = side === 'left' ? 200 : 240
+    const max = side === 'left' ? 360 : 480
+    const varName = side === 'left' ? '--sidebar-w' : '--right-w'
+    const handle = e.currentTarget as HTMLElement
+    e.preventDefault()
+    handle.setPointerCapture(e.pointerId)
+    handle.classList.add('dragging')
+    const move = (ev: PointerEvent) => {
+      const delta = side === 'left' ? ev.clientX - startX : startX - ev.clientX
+      const w = Math.min(max, Math.max(min, Math.round(startW + delta)))
+      if (side === 'left') settings.sidebar_width = w
+      else settings.right_width = w
+      document.documentElement.style.setProperty(varName, `${w}px`)
+    }
+    const up = async () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      handle.classList.remove('dragging')
+      scheduleFit()
+      try {
+        const cur = await getSettings()
+        await setSettings({ ...cur, sidebar_width: settings.sidebar_width, right_width: settings.right_width })
+      } catch {
+        /* el ancho queda solo en esta sesion */
+      }
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  function sideKey(e: KeyboardEvent, side: 'left' | 'right') {
+    const step = e.shiftKey ? 24 : 8
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    const grow = (side === 'left') === (e.key === 'ArrowRight')
+    const cur = side === 'left' ? settings.sidebar_width : settings.right_width
+    const next = cur + (grow ? step : -step)
+    if (side === 'left') settings.sidebar_width = Math.min(360, Math.max(200, next))
+    else settings.right_width = Math.min(480, Math.max(240, next))
+    applyInterfaceSettings(settings)
+    scheduleFit()
+    persistInterfaceSoon()
+  }
+
+  // El teclado puede disparar muchas pulsaciones seguidas: se guarda una sola
+  // vez, poco despues de la ultima.
+  let ifaceSaveTimer: ReturnType<typeof setTimeout> | null = null
+  function persistInterfaceSoon() {
+    if (ifaceSaveTimer) clearTimeout(ifaceSaveTimer)
+    ifaceSaveTimer = setTimeout(async () => {
+      try {
+        const cur = await getSettings()
+        await setSettings({
+          ...cur,
+          sidebar_width: settings.sidebar_width,
+          right_width: settings.right_width,
+          card_size: settings.card_size,
+        })
+      } catch {
+        /* el ajuste queda solo en esta sesion */
+      }
+    }, 350)
   }
 
   async function startPty(tab: Tab, task: string) {
@@ -1262,7 +1443,7 @@
             aria-current={i === workspace.active ? 'true' : undefined}
           ></button>
           <div class="project-top">
-            <span class="dot" style="background:{colors[i % colors.length]}"></span>
+            <span class="dot" style="background:{projectDot(i)}"></span>
             <span class="pname">{p.name}</span>
           </div>
           <button class="project-close" onclick={() => dropProject(i)} aria-label="Cerrar proyecto" title="Cerrar proyecto">×</button>
@@ -1327,6 +1508,9 @@
       <button class="theme-btn" onclick={() => (themeMenu = !themeMenu)}>
         <span>◈</span><span class="theme-btn-text">{theme?.name ?? 'Tema'}</span>
       </button>
+      <button class="theme-btn" onclick={() => (ifaceOpen = true)}>
+        <span>▦</span><span class="theme-btn-text">Interfaz</span>
+      </button>
       <button class="theme-btn" onclick={openOptions}>
         <span>⚙</span><span class="theme-btn-text">Opciones</span>
       </button>
@@ -1341,6 +1525,20 @@
       </button>
     </div>
   </aside>
+
+  <div
+    class="side-resizer"
+    role="separator"
+    aria-orientation="vertical"
+    aria-label={`Ancho de la barra lateral (${settings.sidebar_width}px). Flechas para ajustar`}
+    aria-valuemin="200"
+    aria-valuemax="360"
+    aria-valuenow={settings.sidebar_width}
+    tabindex="0"
+    title="Arrastra para ajustar la barra lateral"
+    onpointerdown={(e) => sideDrag(e, 'left')}
+    onkeydown={(e) => sideKey(e, 'left')}
+  ></div>
 
   <main class="main">
     {#if lastError}<div class="debug-line">{lastError}</div>{/if}
@@ -1408,6 +1606,20 @@
           </div>
         </div>
       </div>
+
+      <div
+        class="right-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={`Ancho del panel derecho (${settings.right_width}px). Flechas para ajustar`}
+        aria-valuemin="240"
+        aria-valuemax="480"
+        aria-valuenow={settings.right_width}
+        tabindex="0"
+        title="Arrastra para ajustar el panel derecho"
+        onpointerdown={(e) => sideDrag(e, 'right')}
+        onkeydown={(e) => sideKey(e, 'right')}
+      ></div>
 
       <aside class="right">
         <div class="right-tabs">
@@ -1515,26 +1727,36 @@
 
 {#if themeMenu}
   <div class="modal-backdrop" onclick={closeThemeMenu} role="presentation">
-    <div class="modal wide" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Temas"
+    <div class="modal wide" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Apariencia"
          onmouseleave={endPreview}>
-      <div class="modal-head"><span>Temas</span><button onclick={closeThemeMenu}>×</button></div>
+      <div class="modal-head"><span>Apariencia</span><button onclick={closeThemeMenu}>×</button></div>
+      <div class="mode-row" role="group" aria-label="Modo de tema">
+        {#each [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Oscuro']] as [id, label]}
+          <button class="mode-btn" class:active={themeMode === id}
+                  onclick={() => pickThemeMode(id as ThemeMode)}>{label}</button>
+        {/each}
+      </div>
       <div class="theme-grid">
         {#each themes as t}
           <button class="theme-swatch" class:active={t.name === shownTheme()?.name}
                   onmouseenter={() => hoverTheme(t)} onclick={() => pickTheme(t.name)}>
             <span class="swatch-colors">
-              <i style="background:{t.bg}"></i>
-              <i style="background:{t.panel}"></i>
-              <i style="background:{t.accent}"></i>
-              <i style="background:{t.brand}"></i>
+              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).bg}"></i>
+              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).panel}"></i>
+              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).accent}"></i>
+              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).brand}"></i>
             </span>
             <span class="swatch-name">{t.name}</span>
           </button>
         {/each}
       </div>
-      <div class="theme-hint">Pasa el cursor para previsualizar · clic para aplicar</div>
+      <div class="theme-hint">Sistema sigue a Windows · pasa el cursor para previsualizar · clic para aplicar</div>
     </div>
   </div>
+{/if}
+
+{#if ifaceOpen}
+  <InterfacePanel onClose={closeInterface} onPreview={previewInterface} />
 {/if}
 
 {#if gitSettingsOpen}

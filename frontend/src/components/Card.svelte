@@ -53,37 +53,40 @@
 
 <style>
   .card {
-    display: flex; align-items: center; gap: 13px;
-    background: color-mix(in srgb, var(--border) 32%, var(--bg));
-    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-    border-radius: 14px; padding: 13px 14px;
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface-2);
+    border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x);
     text-align: left; color: var(--text);
-    box-shadow: var(--shadow-1);
+    box-shadow: var(--shadow-1), inset 0 1px 0 var(--inset-hi);
     transition: background .16s ease, box-shadow .16s ease, transform .16s ease, border-color .16s ease;
   }
   .card:hover {
-    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
-    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
     box-shadow: var(--shadow-2);
     transform: translateY(-1px);
   }
   .card:active { transform: translateY(0) scale(.995); }
+  .card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .icon {
     position: relative;
     display: grid; place-items: center;
-    width: 36px; height: 36px; border-radius: 11px;
-    background: color-mix(in srgb, var(--accent) 26%, transparent);
+    width: calc(var(--control-h) + 4px); height: calc(var(--control-h) + 4px);
+    border-radius: calc(var(--card-radius) - 4px);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
     color: var(--accent); flex-shrink: 0;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    box-shadow: inset 0 1px 0 var(--inset-hi);
   }
   /* Distintivo de plataforma: se superpone al icono de la card. */
   .platform {
     position: absolute; right: -7px; bottom: -7px;
     width: 25px; height: 25px; border-radius: 50%;
     display: grid; place-items: center;
-    background: var(--panel);
+    background: var(--surface-1);
     border: 1px solid color-mix(in srgb, currentColor 55%, var(--border));
-    box-shadow: 0 1px 4px rgba(0,0,0,.45);
+    box-shadow: var(--shadow-1);
   }
   .platform.windows { color: #4cc2ff; }
   .platform.android { color: #3ddc84; }
@@ -101,8 +104,8 @@
     width: max-content; max-width: 280px;
     padding: 9px 11px;
     border: 1px solid var(--border); border-radius: 8px;
-    background: var(--panel); color: var(--text);
-    box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    background: var(--surface-1); color: var(--text);
+    box-shadow: var(--shadow-2);
     pointer-events: none;
     transform: translate(-50%, calc(-100% - 16px));
   }

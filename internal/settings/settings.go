@@ -80,6 +80,27 @@ type Settings struct {
 	// junto al proyecto activo o al exe, con fallback al checkout antiguo
 	// "Core Station/Kit D1". El panel permite fijarlo explícitamente.
 	KitD1Path string `json:"kit_d1_path"`
+
+	// ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
+	// La paleta sigue viviendo en el fichero de tema (theme.Save).
+	ThemeMode string `json:"theme_mode"`
+
+	// CardHidden son las claves estables de los modulos que el usuario oculto.
+	// Se guarda la lista de ocultas (no la de visibles) para que cualquier
+	// modulo nuevo aparezca sin migrar el fichero.
+	CardHidden []string `json:"card_hidden"`
+	// CardOrder es el orden elegido para las cards. Las claves que no esten en
+	// la lista conservan el orden canonico detras de las conocidas.
+	CardOrder []string `json:"card_order"`
+	// CardSize elige la densidad de la cuadricula: compact, cozy o large.
+	CardSize string `json:"card_size"`
+	// CardAccents sobrescribe el acento de una card por clave (#rrggbb).
+	CardAccents map[string]string `json:"card_accents"`
+
+	// SidebarWidth y RightWidth son los anchos en px de los paneles laterales.
+	// Se acotan en Load/SetSettings para que nunca dejen la UI inutilizable.
+	SidebarWidth int `json:"sidebar_width"`
+	RightWidth   int `json:"right_width"`
 }
 
 // Default devuelve los valores de fabrica.
@@ -98,6 +119,11 @@ func Default() Settings {
 		OpenRouterModel:   "",
 		AutoCommitIdleMin: 2,
 		TerminalPanelPct:  60,
+		// Por defecto se sigue el tema del sistema; la paleta se elige aparte.
+		ThemeMode:    "system",
+		CardSize:     "cozy",
+		SidebarWidth: 252,
+		RightWidth:   300,
 		// Los avisos de terminal llegan apagados: un build ya suena desde su
 		// propio proceso y encender ambos duplicaria el aviso.
 		SoundPresets: map[string]string{
@@ -178,7 +204,143 @@ func Load() Settings {
 		s.AutoCommitProjects = clean
 	}
 	s.VibeDisabled = NormalizeVibeDisabled(s.VibeDisabled)
+	s.ThemeMode = NormalizeThemeMode(s.ThemeMode)
+	s.CardSize = NormalizeCardSize(s.CardSize)
+	s.CardHidden = NormalizeCardHidden(s.CardHidden)
+	s.CardOrder = NormalizeCardOrder(s.CardOrder)
+	s.CardAccents = NormalizeCardAccents(s.CardAccents)
+	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
+	s.RightWidth = ClampRightWidth(s.RightWidth)
 	return s
+}
+
+// ThemeModes son los modos de tema admitidos.
+var ThemeModes = []string{"system", "light", "dark"}
+
+// NormalizeThemeMode devuelve un modo valido; cualquier otro valor cae en
+// "system" para que un fichero antiguo o editado a mano siga funcionando.
+func NormalizeThemeMode(mode string) string {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	for _, m := range ThemeModes {
+		if mode == m {
+			return mode
+		}
+	}
+	return "system"
+}
+
+// CardSizes son las densidades admitidas para la cuadricula de cards.
+var CardSizes = []string{"compact", "cozy", "large"}
+
+// NormalizeCardSize devuelve una densidad valida; vacio o desconocido cae en
+// "cozy", que es el aspecto actual.
+func NormalizeCardSize(size string) string {
+	size = strings.ToLower(strings.TrimSpace(size))
+	for _, s := range CardSizes {
+		if size == s {
+			return size
+		}
+	}
+	return "cozy"
+}
+
+// NormalizeCardHidden limpia las claves de modulos ocultos: minusculas, sin
+// espacios y sin duplicados.
+func NormalizeCardHidden(keys []string) []string {
+	if len(keys) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	clean := make([]string, 0, len(keys))
+	for _, k := range keys {
+		k = strings.ToLower(strings.TrimSpace(k))
+		if k == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		clean = append(clean, k)
+	}
+	return clean
+}
+
+// NormalizeCardOrder limpia el orden guardado conservando la primera aparicion
+// de cada clave.
+func NormalizeCardOrder(keys []string) []string {
+	if len(keys) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	clean := make([]string, 0, len(keys))
+	for _, k := range keys {
+		k = strings.ToLower(strings.TrimSpace(k))
+		if k == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		clean = append(clean, k)
+	}
+	return clean
+}
+
+// NormalizeCardAccents descarta claves vacias y valores que no sean #rrggbb.
+func NormalizeCardAccents(accents map[string]string) map[string]string {
+	if len(accents) == 0 {
+		return nil
+	}
+	clean := make(map[string]string, len(accents))
+	for k, v := range accents {
+		k = strings.ToLower(strings.TrimSpace(k))
+		v = strings.TrimSpace(v)
+		if k == "" || !IsHexColor(v) {
+			continue
+		}
+		clean[k] = v
+	}
+	if len(clean) == 0 {
+		return nil
+	}
+	return clean
+}
+
+// IsHexColor comprueba el formato #rrggbb.
+func IsHexColor(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for _, c := range s[1:] {
+		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+			return false
+		}
+	}
+	return true
+}
+
+// ClampSidebarWidth acota el ancho del sidebar; 0 usa el valor por defecto.
+func ClampSidebarWidth(px int) int {
+	if px <= 0 {
+		return 252
+	}
+	if px < 200 {
+		return 200
+	}
+	if px > 360 {
+		return 360
+	}
+	return px
+}
+
+// ClampRightWidth acota el ancho del panel derecho; 0 usa el valor por defecto.
+func ClampRightWidth(px int) int {
+	if px <= 0 {
+		return 300
+	}
+	if px < 240 {
+		return 240
+	}
+	if px > 480 {
+		return 480
+	}
+	return px
 }
 
 // ScreenshotScales son los porcentajes admitidos para las capturas Android.

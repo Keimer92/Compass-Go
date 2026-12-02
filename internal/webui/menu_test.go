@@ -219,3 +219,90 @@ func TestVibeRunScriptFallsBackWhenMissing(t *testing.T) {
 		t.Errorf("script = %q, queria el aviso de CLI no instalada", script)
 	}
 }
+
+// Las claves estables deben ser unicas y no vacias: son la base de la
+// persistencia de orden, visibilidad y acento por modulo.
+func TestModuleKeysAreUnique(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	seen := map[string]bool{}
+	for _, m := range b.GetModules() {
+		if m.Key == "" {
+			t.Errorf("modulo %q sin clave", m.Label)
+		}
+		if seen[m.Key] {
+			t.Errorf("clave repetida: %q", m.Key)
+		}
+		seen[m.Key] = true
+	}
+	if len(seen) == 0 {
+		t.Fatal("GetModules no devolvio ningun modulo")
+	}
+}
+
+func TestGetMenuHidesSavedCards(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	items := b.GetMenu()
+	if len(items) == 0 {
+		t.Fatal("el menu no tiene cards")
+	}
+	hidden := items[0].Key
+	settings.Save(settings.Settings{CardHidden: []string{hidden}})
+
+	for _, it := range b.GetMenu() {
+		if it.Key == hidden {
+			t.Errorf("la card oculta %q sigue en GetMenu", hidden)
+		}
+	}
+	var found bool
+	for _, m := range b.GetModules() {
+		if m.Key == hidden {
+			found = true
+			if !m.Hidden {
+				t.Errorf("GetModules no marca %q como oculta", hidden)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("GetModules perdio la card oculta %q", hidden)
+	}
+}
+
+func TestGetMenuAppliesSavedOrder(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	items := b.GetMenu()
+	if len(items) < 2 {
+		t.Fatal("hacen falta al menos dos cards para probar el orden")
+	}
+	last := items[len(items)-1].Key
+	settings.Save(settings.Settings{CardOrder: []string{last}})
+
+	got := b.GetMenu()
+	if len(got) == 0 || got[0].Key != last {
+		t.Fatalf("primera card = %q, queria la ultima guardada %q", got[0].Key, last)
+	}
+	// Las claves no listadas conservan el orden canonico detras.
+	for _, it := range got[1:] {
+		if it.Key == last {
+			t.Errorf("la clave %q aparece duplicada", last)
+		}
+	}
+}
+
+func TestGetMenuKeepsUnknownKeysLast(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+	items := b.GetMenu()
+	if len(items) == 0 {
+		t.Fatal("el menu no tiene cards")
+	}
+	first := items[0].Key
+	settings.Save(settings.Settings{CardOrder: []string{"clave-inexistente", first}})
+
+	got := b.GetMenu()
+	if len(got) == 0 || got[0].Key != first {
+		t.Fatalf("primera card = %q, queria %q", got[0].Key, first)
+	}
+}

@@ -490,7 +490,7 @@
   .pad { padding:6px 14px; }
   .error { margin:6px 14px; color:var(--red); font-size:11px; }
   .menu-backdrop { position:fixed; inset:0; z-index:60; }
-  .ctx { position:fixed; z-index:61; min-width:190px; padding:6px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb, var(--panel) 92%, var(--bg)); box-shadow:0 14px 34px rgba(0,0,0,.35); backdrop-filter:blur(18px); }
+  .ctx { position:fixed; z-index:61; min-width:190px; padding:6px; border:1px solid var(--border); border-radius:12px; background:color-mix(in srgb, var(--panel) 92%, var(--bg)); box-shadow:var(--shadow-2); backdrop-filter:blur(18px); }
   .ctx-title { padding:4px 8px 6px; color:var(--muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ctx button { display:flex; align-items:center; gap:9px; width:100%; padding:6px 8px; border:none; border-radius:8px; background:none; color:var(--text); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
   .ctx button:hover:not(:disabled) { background:color-mix(in srgb, var(--accent) 22%, transparent); }
