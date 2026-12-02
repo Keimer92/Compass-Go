@@ -57,11 +57,12 @@ var (
 // "device" (unauthorized/offline) para que la UI pueda explicar el problema en
 // vez de esconder el telefono.
 func ListAndroidDevices(ctx *project.ProjectContext) ([]AndroidDevice, error) {
-	out, err := adbCommand(ctx, "devices", "-l")
+	out, err := adbCommandTimeout(ctx, 10*time.Second, "devices", "-l")
 	if err != nil {
-		return nil, fmt.Errorf("[ERROR] No se pudo ejecutar adb.\n" +
-			"       Verifica que platform-tools esté instalado y que el servidor\n" +
-			"       adb funcione: adb kill-server && adb start-server")
+		return nil, fmt.Errorf("[ERROR] No se pudo ejecutar adb (%v).\n"+
+			"       Verifica que platform-tools esté instalado y que el servidor\n"+
+			"       adb funcione: adb kill-server && adb start-server\n"+
+			"       adb usado: %s", err, ctx.AdbPath)
 	}
 	return parseAndroidDevices(out), nil
 }

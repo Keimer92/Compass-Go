@@ -14,7 +14,15 @@
 
   let devices = $state<AndroidDevice[]>([])
   let busy = $state('')
+  let refreshing = $state(false)
   let note = $state<{ kind: 'ok' | 'err'; text: string } | null>(null)
+
+  // Un bridge que no responde no debe dejar los botones bloqueados para siempre.
+  const bounded = <T>(p: Promise<T>, ms = 30000): Promise<T> =>
+    Promise.race([
+      p,
+      new Promise<T>((_, reject) => setTimeout(() => reject(new Error('La operación tardó demasiado. Revisa adb y vuelve a intentarlo.')), ms)),
+    ])
   let addr = $state('')
   let pairHost = $state('')
   let pairPort = $state('')
@@ -23,13 +31,13 @@
   const usbDevices = $derived(devices.filter((d) => d.transport === 'usb' && d.state === 'device'))
 
   async function refresh() {
-    busy = 'refresh'
+    refreshing = true
     try {
-      devices = await androidDevices()
+      devices = await bounded(androidDevices(), 15000)
     } catch (e) {
       note = { kind: 'err', text: (e as Error).message }
     } finally {
-      busy = ''
+      refreshing = false
     }
   }
 
@@ -41,7 +49,7 @@
     // tener que desplazar el modal.
     note = { kind: 'ok', text: startText }
     try {
-      await fn()
+      await bounded(fn())
       note = { kind: 'ok', text: okText }
       await refresh()
     } catch (e) {
@@ -64,7 +72,7 @@
     busy = 'discover'
     note = { kind: 'ok', text: 'Buscando teléfonos en la red…' }
     try {
-      const found = await androidWifiDiscover()
+      const found = await bounded(androidWifiDiscover(), 15000)
       const pairing = found.find((s) => s.type === 'pairing')
       const conn = found.find((s) => s.type === 'connect')
       if (pairing) {
@@ -102,19 +110,19 @@
     busy = 'pair'
     note = { kind: 'ok', text: 'Emparejando…' }
     try {
-      await androidWifiPair(host, port, code)
+      await bounded(androidWifiPair(host, port, code), 30000)
       // Tras emparejar, el teléfono anuncia el puerto de conexión por mDNS:
       // se usa para conectar sin que el usuario lo copie a mano.
       let target = ''
       try {
-        const found = await androidWifiDiscover()
+        const found = await bounded(androidWifiDiscover(), 15000)
         target = found.find((s) => s.type === 'connect')?.address ?? ''
       } catch {
         /* sin mDNS se pide la dirección a mano */
       }
       if (target) {
         addr = target
-        await androidWifiConnect(target)
+        await bounded(androidWifiConnect(target), 20000)
         note = { kind: 'ok', text: `Emparejado y conectado a ${target}` }
       } else {
         note = {
@@ -134,10 +142,10 @@
     busy = 'enable'
     note = { kind: 'ok', text: 'Activando modo Wi-Fi…' }
     try {
-      const res = await androidWifiEnable(d.serial)
+      const res = await bounded(androidWifiEnable(d.serial), 15000)
       if (res.address) {
         addr = res.address
-        await androidWifiConnect(res.address)
+        await bounded(androidWifiConnect(res.address), 20000)
         note = { kind: 'ok', text: `Modo Wi-Fi activo y conectado a ${res.address}. Puedes quitar el cable.` }
       } else {
         note = { kind: 'ok', text: res.message || 'Modo Wi-Fi activado. Conecta con la IP del teléfono.' }
@@ -177,11 +185,11 @@
       <div class="adb-head">
         <h3 class="adb-title">Dispositivos</h3>
         <div class="adb-tools">
-          <button class="adb-refresh" disabled={!!busy} onclick={discover} title="Buscar por mDNS en la red Wi-Fi">
+          <button class="adb-refresh" disabled={busy === 'discover'} onclick={discover} title="Buscar por mDNS en la red Wi-Fi">
             {busy === 'discover' ? 'Buscando…' : 'Buscar en la red'}
           </button>
-          <button class="adb-refresh" disabled={!!busy} onclick={refresh}>
-            {busy === 'refresh' ? 'Leyendo…' : 'Actualizar'}
+          <button class="adb-refresh" disabled={refreshing} onclick={refresh}>
+            {refreshing ? 'Leyendo…' : 'Actualizar'}
           </button>
         </div>
       </div>
@@ -203,11 +211,11 @@
                 {stateLabel[d.state] ?? d.state}
               </span>
               {#if d.transport === 'usb' && d.state === 'device'}
-                <button class="dev-act" disabled={!!busy} onclick={() => enableWifi(d)}>
+                <button class="dev-act" disabled={busy === 'enable'} onclick={() => enableWifi(d)}>
                   {busy === 'enable' ? 'Activando…' : 'Pasar a Wi-Fi'}
                 </button>
               {:else if d.transport === 'wifi'}
-                <button class="dev-act danger" disabled={!!busy} onclick={() => disconnect(d)}>Desconectar</button>
+                <button class="dev-act danger" disabled={busy === 'disconnect'} onclick={() => disconnect(d)}>Desconectar</button>
               {/if}
             </li>
           {/each}
@@ -225,7 +233,7 @@
         <div class="adb-form">
           <input class="adb-input" placeholder="192.168.1.42:5555" bind:value={addr}
                  onkeydown={(e) => e.key === 'Enter' && connect()} />
-          <button class="btn-primary" disabled={!!busy} onclick={connect}>
+          <button class="btn-primary" disabled={busy === 'connect'} onclick={connect}>
             {busy === 'connect' ? 'Conectando…' : 'Conectar'}
           </button>
         </div>
@@ -238,7 +246,7 @@
           <input class="adb-input" placeholder="IP" bind:value={pairHost} />
           <input class="adb-input port" placeholder="Puerto" bind:value={pairPort} />
           <input class="adb-input code" placeholder="Código" bind:value={pairCode} />
-          <button class="btn-primary" disabled={!!busy} onclick={pair}>
+          <button class="btn-primary" disabled={busy === 'pair'} onclick={pair}>
             {busy === 'pair' ? 'Emparejando…' : 'Emparejar'}
           </button>
         </div>
@@ -322,6 +330,7 @@
   .adb-input.port { flex: 0 0 72px; }
   .adb-input.code { flex: 0 0 82px; }
   .adb-form .btn-primary { flex-shrink: 0; padding: 7px 12px; }
+  .adb-refresh:disabled, .adb-form .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
   .adb-note { margin: 0 0 12px; padding: 9px 11px; border-radius: 9px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
   .adb-note.ok { background: color-mix(in srgb, var(--success) 12%, var(--surface-2)); color: var(--text); border-left: 3px solid var(--success); }
   .adb-note.err { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2)); color: var(--text); border-left: 3px solid var(--danger); }
