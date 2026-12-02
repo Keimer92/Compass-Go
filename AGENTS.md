@@ -573,9 +573,9 @@ siguiente versión.
   `MenuItem.ColorKey()` como clave estable —nunca el `ID` numérico, que sigue
   mandando en `RunTask`/`Subcards`—, así que `GetMenu` ya devuelve el menú
   filtrado y ordenado. Las claves nuevas desconocidas se añaden al final, sin
-  migración. Los anchos también se pueden arrastrar con las asas laterales
-  (`.side-resizer`/`.right-resizer`); durante el arrastre solo cambia la variable
-  CSS y el xterm se reajusta una vez al soltar.
+  migración. Los anchos de ambos paneles se cambian **solo** desde este modal:
+  no hay asas de arrastre en la barra lateral ni en el panel derecho, así que la
+  única fuente de verdad es `sidebar_width`/`right_width` en settings.
 - **Tokens de diseño** (`frontend/src/style.css`): además de los ocho colores
   históricos (`--bg --panel --sidebar --text --muted --border --brand --accent
   --green --yellow --red`), hay roles semánticos (`--success --info --warning

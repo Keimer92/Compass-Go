@@ -1023,71 +1023,6 @@
     }
   }
 
-  // Asa del panel derecho. La barra lateral NO se arrastra: su ancho solo se
-  // cambia desde el panel Interfaz. Durante el arrastre solo se mueve el ancho;
-  // el xterm se reajusta una vez al soltar.
-  function rightDrag(e: PointerEvent) {
-    const startX = e.clientX
-    const startW = settings.right_width
-    const min = 240
-    const max = 480
-    const handle = e.currentTarget as HTMLElement
-    e.preventDefault()
-    handle.setPointerCapture(e.pointerId)
-    handle.classList.add('dragging')
-    const move = (ev: PointerEvent) => {
-      const w = Math.min(max, Math.max(min, Math.round(startW + (startX - ev.clientX))))
-      settings.right_width = w
-      document.documentElement.style.setProperty('--right-w', `${w}px`)
-    }
-    const up = async () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      handle.classList.remove('dragging')
-      scheduleFit()
-      try {
-        const cur = await getSettings()
-        await setSettings({ ...cur, right_width: settings.right_width })
-      } catch {
-        /* el ancho queda solo en esta sesion */
-      }
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-
-  function rightKey(e: KeyboardEvent) {
-    const step = e.shiftKey ? 24 : 8
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    const grow = e.key === 'ArrowLeft'
-    const next = settings.right_width + (grow ? step : -step)
-    settings.right_width = Math.min(480, Math.max(240, next))
-    applyInterfaceSettings(settings)
-    scheduleFit()
-    persistInterfaceSoon()
-  }
-
-  // El teclado puede disparar muchas pulsaciones seguidas: se guarda una sola
-  // vez, poco despues de la ultima.
-  let ifaceSaveTimer: ReturnType<typeof setTimeout> | null = null
-  function persistInterfaceSoon() {
-    if (ifaceSaveTimer) clearTimeout(ifaceSaveTimer)
-    ifaceSaveTimer = setTimeout(async () => {
-      try {
-        const cur = await getSettings()
-        await setSettings({
-          ...cur,
-          sidebar_width: settings.sidebar_width,
-          right_width: settings.right_width,
-          card_size: settings.card_size,
-        })
-      } catch {
-        /* el ajuste queda solo en esta sesion */
-      }
-    }, 350)
-  }
-
   async function startPty(tab: Tab, task: string) {
     const entry = terms.get(tab.key)
     if (!entry) return
@@ -1593,20 +1528,6 @@
           </div>
         </div>
       </div>
-
-      <div
-        class="right-resizer"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={`Ancho del panel derecho (${settings.right_width}px). Flechas para ajustar`}
-        aria-valuemin="240"
-        aria-valuemax="480"
-        aria-valuenow={settings.right_width}
-        tabindex="0"
-        title="Arrastra para ajustar el panel derecho"
-        onpointerdown={rightDrag}
-        onkeydown={rightKey}
-      ></div>
 
       <aside class="right">
         <div class="right-tabs">
