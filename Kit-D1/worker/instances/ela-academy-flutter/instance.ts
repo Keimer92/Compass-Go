@@ -9,14 +9,14 @@
 
 const FLAG_PEOPLE_COLUMNS = 'people_columns_v1';
 const FLAG_PEOPLE_MERGE = 'people_merge_v1';
+const FLAG_STUDENT_TEACHER_HISTORY = 'student_teacher_history_v1';
+const FLAG_DROP_LEGACY_COLUMNS = 'drop_legacy_columns_v2';
 
 const PEOPLE_COLUMNS = [
   'is_teacher INTEGER DEFAULT 0',
   'email TEXT',
   'phone TEXT',
   'address TEXT',
-  'level TEXT',
-  'modality TEXT',
 ];
 
 async function ensureMeta(env: any): Promise<void> {
@@ -106,11 +106,7 @@ async function migratePeopleColumns(env: any): Promise<void> {
       phone = COALESCE(NULLIF(phone, ''),
         (SELECT t.phone FROM teacher t WHERE t.id = users.teacher_id AND t.deleted_at IS NULL)),
       address = COALESCE(NULLIF(address, ''),
-        (SELECT t.address FROM teacher t WHERE t.id = users.teacher_id AND t.deleted_at IS NULL)),
-      level = COALESCE(NULLIF(level, ''),
-        (SELECT t.level FROM teacher t WHERE t.id = users.teacher_id AND t.deleted_at IS NULL)),
-      modality = COALESCE(NULLIF(modality, ''),
-        (SELECT t.modality FROM teacher t WHERE t.id = users.teacher_id AND t.deleted_at IS NULL))
+        (SELECT t.address FROM teacher t WHERE t.id = users.teacher_id AND t.deleted_at IS NULL))
     WHERE deleted_at IS NULL
   `).run();
 
@@ -207,7 +203,53 @@ async function migratePeopleMerge(env: any): Promise<void> {
   await markDone(env, FLAG_PEOPLE_MERGE);
 }
 
+/** Historial de profesor: tabla nueva para auditar transferencias. */
+async function migrateStudentTeacherHistory(env: any): Promise<void> {
+  if (await isDone(env, FLAG_STUDENT_TEACHER_HISTORY)) return;
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS student_teacher_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sync_id TEXT UNIQUE,
+      student_id INTEGER NOT NULL,
+      teacher_id INTEGER,
+      teacher_name TEXT,
+      started_at TEXT,
+      ended_at TEXT,
+      created_at TEXT,
+      updated_at TEXT
+    )
+  `).run();
+
+  await markDone(env, FLAG_STUDENT_TEACHER_HISTORY);
+}
+
+/** Nivel/modalidad ya no son del profesor ni del curso; se eliminan. */
+async function migrateDropLegacyColumns(env: any): Promise<void> {
+  if (await isDone(env, FLAG_DROP_LEGACY_COLUMNS)) return;
+
+  for (const [table, column] of [
+    ['users', 'level'],
+    ['users', 'modality'],
+    ['curso', 'level'],
+    ['users', 'teacher_sync_id'],
+    ['users', 'teacher_id'],
+    ['curso', 'teacher_sync_id'],
+    ['curso', 'teacher_id'],
+  ] as const) {
+    try {
+      await env.DB.prepare(`ALTER TABLE ${table} DROP COLUMN ${column}`).run();
+    } catch {
+      // La columna ya no existe o el motor no soporta DROP COLUMN.
+    }
+  }
+
+  await markDone(env, FLAG_DROP_LEGACY_COLUMNS);
+}
+
 export async function legacyMigrations(env: any): Promise<void> {
   await migratePeopleColumns(env);
   await migratePeopleMerge(env);
+  await migrateStudentTeacherHistory(env);
+  await migrateDropLegacyColumns(env);
 }

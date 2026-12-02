@@ -5,9 +5,7 @@
 CREATE TABLE IF NOT EXISTS curso (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sync_id TEXT UNIQUE,
-  teacher_id INTEGER,
   name TEXT NOT NULL,
-  level TEXT,
   modality TEXT,
   start_year INTEGER,
   end_year INTEGER,
@@ -48,6 +46,20 @@ CREATE TABLE IF NOT EXISTS student_curso_history (
   student_id INTEGER NOT NULL,
   curso_id INTEGER,
   curso_name TEXT,
+  started_at TEXT,
+  ended_at TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  device_id TEXT,
+  sk TEXT
+);
+
+CREATE TABLE IF NOT EXISTS student_teacher_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sync_id TEXT UNIQUE,
+  student_id INTEGER NOT NULL,
+  teacher_id INTEGER,
+  teacher_name TEXT,
   started_at TEXT,
   ended_at TEXT,
   created_at TEXT,
@@ -152,8 +164,6 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT,
   phone TEXT,
   address TEXT,
-  level TEXT,
-  modality TEXT,
   created_at TEXT,
   updated_at TEXT,
   deleted_at TEXT,
@@ -178,3 +188,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_modality_sync_id ON modality(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_grade_sync_id ON grade(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_exemption_sync_id ON payment_exemption(sync_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_sync_id ON users(sync_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_student_teacher_history_sync_id ON student_teacher_history(sync_id);

@@ -7,22 +7,12 @@
       "pk": ["sync_id"],
       "upsert_pk": ["sync_id"],
       "cols": [
-        "id", "sync_id", "teacher_id", "name", "level", "modality",
+        "id", "sync_id", "name", "modality",
         "start_year", "end_year", "status", "created_at", "updated_at"
       ],
       "conflict": ["sync_id"],
       "set_exclude_id": true,
-      "server_assigns_id": true,
-      "computed": [
-        {
-          "column": "teacher_sync_id",
-          "parent": "users",
-          "parent_key": "id",
-          "fk": "teacher_id",
-          "target": "sync_id",
-          "canonize": true
-        }
-      ]
+      "server_assigns_id": true
     },
     {
       "name": "student",
@@ -81,6 +71,36 @@
           "parent": "curso",
           "parent_key": "id",
           "fk": "curso_id",
+          "target": "sync_id",
+          "canonize": true
+        }
+      ]
+    },
+    {
+      "name": "student_teacher_history",
+      "pk": ["sync_id"],
+      "upsert_pk": ["sync_id"],
+      "cols": [
+        "id", "sync_id", "student_id", "teacher_id", "teacher_name",
+        "started_at", "ended_at", "created_at", "updated_at"
+      ],
+      "conflict": ["sync_id"],
+      "set_exclude_id": true,
+      "server_assigns_id": true,
+      "computed": [
+        {
+          "column": "student_sync_id",
+          "parent": "student",
+          "parent_key": "id",
+          "fk": "student_id",
+          "target": "sync_id",
+          "canonize": true
+        },
+        {
+          "column": "teacher_sync_id",
+          "parent": "users",
+          "parent_key": "id",
+          "fk": "teacher_id",
           "target": "sync_id",
           "canonize": true
         }
@@ -203,8 +223,7 @@
       "cols": [
         "id", "sync_id", "name", "username", "role", "password_hash",
         "permissions", "is_teacher", "email", "phone",
-        "address", "level", "modality",
-        "created_at", "updated_at", "deleted_at"
+        "address", "created_at", "updated_at", "deleted_at"
       ],
       "conflict": ["sync_id"],
       "set_exclude_id": true,
