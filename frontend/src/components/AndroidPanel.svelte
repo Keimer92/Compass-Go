@@ -84,9 +84,11 @@
       note = found.length
         ? {
             kind: 'ok',
-            text: pairing
-              ? 'Teléfono encontrado. Escribe el código de 6 dígitos que muestra y pulsa Emparejar.'
-              : `Teléfono encontrado en ${conn?.address}. Pulsa Conectar.`,
+            text: pairing && !conn
+              ? 'El teléfono solo anuncia emparejamiento. Abre «Emparejar dispositivo con código», escribe aquí el código de 6 dígitos y pulsa Emparejar. Después aparecerá el puerto de conexión.'
+              : pairing
+                ? `Emparejamiento en ${pairing.address}. Si aún no has emparejado, escribe el código y pulsa Emparejar; si ya lo está, conecta con ${conn?.address}.`
+                : `Teléfono encontrado en ${conn?.address}. Pulsa Conectar.`,
           }
         : {
             kind: 'err',
@@ -111,8 +113,10 @@
     note = { kind: 'ok', text: 'Emparejando…' }
     try {
       await bounded(androidWifiPair(host, port, code), 30000)
+      note = { kind: 'ok', text: 'Emparejado. Acepta el aviso en el teléfono si aparece; buscando el puerto de conexión…' }
       // Tras emparejar, el teléfono anuncia el puerto de conexión por mDNS:
       // se usa para conectar sin que el usuario lo copie a mano.
+      await new Promise((r) => setTimeout(r, 800))
       let target = ''
       try {
         const found = await bounded(androidWifiDiscover(), 15000)

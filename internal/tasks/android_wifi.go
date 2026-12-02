@@ -97,7 +97,9 @@ func deviceTransport(serial string) string {
 	switch {
 	case strings.HasPrefix(serial, "emulator-"):
 		return "emulator"
-	case strings.Contains(serial, ":"):
+	case strings.Contains(serial, ":"), strings.Contains(serial, "_adb-tls-connect"), strings.Contains(serial, "._adb-tls"):
+		// adb 37 (Android 11+) usa como serial el nombre mDNS del servicio,
+		// p.ej. adb-XXXX._adb-tls-connect._tcp, sin IP:puerto.
 		return "wifi"
 	default:
 		return "usb"
@@ -122,9 +124,24 @@ func PairAndroidWifi(ctx *project.ProjectContext, host string, port int, code st
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	out, err := adbCommandTimeout(ctx, 25*time.Second, "pair", addr, code)
 	if err != nil && !strings.Contains(out, "Successfully paired") {
-		return out, fmt.Errorf("[ERROR] No se pudo emparejar con %s.\n%s", addr, strings.TrimSpace(out))
+		hint := ""
+		if isConnectionRefused(out) {
+			hint = "\n       El puerto de emparejamiento solo está abierto mientras el teléfono\n" +
+				"       muestra 'Emparejar dispositivo con código'. Vuelve a abrir esa\n" +
+				"       pantalla, pulsa 'Buscar en la red' en Compass y repite con el\n" +
+				"       código nuevo que aparece."
+		}
+		return out, fmt.Errorf("[ERROR] No se pudo emparejar con %s.\n%s%s", addr, strings.TrimSpace(out), hint)
 	}
 	return out, nil
+}
+
+// isConnectionRefused detecta el rechazo TCP de un puerto ya cerrado.
+func isConnectionRefused(out string) bool {
+	o := strings.ToLower(out)
+	return strings.Contains(o, "actively refused") ||
+		strings.Contains(o, "connection refused") ||
+		strings.Contains(o, "10061")
 }
 
 // ConnectAndroidWifi conecta con un telefono ya emparejado o con uno que
@@ -135,48 +152,98 @@ func ConnectAndroidWifi(ctx *project.ProjectContext, address string) (string, er
 		return "", err
 	}
 	out, err := adbCommandTimeout(ctx, 15*time.Second, "connect", address)
-	if err != nil && !strings.Contains(out, "connected to") {
-		return out, fmt.Errorf("[ERROR] No se pudo conectar con %s.\n%s", address, strings.TrimSpace(out))
+	// adb connect suele devolver exit 0 aunque falle, así que el texto manda.
+	if strings.Contains(out, "failed to connect") || strings.Contains(out, "cannot connect") ||
+		(err != nil && !strings.Contains(out, "connected to")) {
+		hint := ""
+		if isConnectionRefused(out) {
+			hint = wifiAddressHint(ctx, address)
+		}
+		return out, fmt.Errorf("[ERROR] No se pudo conectar con %s.\n%s%s", address, strings.TrimSpace(out), hint)
 	}
-	// `adb connect` puede devolver "connected to" y que el dispositivo no
-	// quede registrado (puerto de emparejamiento, red inestable, autorización
-	// pendiente). No damos el éxito por bueno hasta verlo en `adb devices`.
-	d, state := findWifiDevice(ctx, address)
-	if d {
+	// No basta con que adb diga "connected to": se comprueba en `adb devices`.
+	ok, state := connectedWifiDevice(ctx)
+	if ok {
 		if state != "device" {
-			return out, fmt.Errorf("[ERROR] %s aparece como '%s'.\n"+
-				"       Desbloquea el teléfono y acepta el aviso de depuración inalámbrica.", address, state)
+			return out, fmt.Errorf("[ERROR] El teléfono Wi-Fi aparece como '%s'.\n"+
+				"       Desbloquéalo y acepta el aviso de depuración inalámbrica.", state)
 		}
 		return out, nil
 	}
 	return out, fmt.Errorf("[ERROR] adb aceptó %s pero no aparece en 'adb devices'.\n"+
 		"       Comprueba que usas el puerto de CONEXIÓN (no el de emparejamiento),\n"+
 		"       que el teléfono está desbloqueado y que ambos siguen en la misma Wi-Fi.\n"+
-		"       Salida de adb: %s", address, strings.TrimSpace(out))
+		"       Salida de adb: %s%s", address, strings.TrimSpace(out), wifiAddressHint(ctx, address))
 }
 
-// findWifiDevice busca una dirección concreta en `adb devices`, con un par de
-// reintentos cortos porque adb tarda un instante en registrar el dispositivo.
-func findWifiDevice(ctx *project.ProjectContext, address string) (bool, string) {
-	for i := 0; i < 3; i++ {
+// wifiAddressHint consulta mDNS para distinguir los dos puertos que anuncia
+// Android 11+ y decir al usuario cuál va en cada campo del panel.
+func wifiAddressHint(ctx *project.ProjectContext, address string) string {
+	services, err := DiscoverAndroidWifi(ctx)
+	if err != nil || len(services) == 0 {
+		return "\n       No hay servicios adb por mDNS. En el teléfono desactiva y activa\n" +
+			"       'Depuración inalámbrica' y vuelve a pulsar 'Buscar en la red'."
+	}
+	var b strings.Builder
+	for _, s := range services {
+		switch {
+		case s.Type == "pairing" && s.Address == address:
+			b.WriteString("\n       Ese puerto es de EMPAREJAMIENTO: va en 'Emparejar' con el código\n" +
+				"       de 6 dígitos, no en 'Conectar'. Para conectar usa el puerto de\n" +
+				"       'Dirección IP y puerto' de la pantalla del teléfono.")
+		case s.Type == "connect" && s.Address == address:
+			b.WriteString("\n       mDNS sigue anunciando ese puerto pero el teléfono lo rechaza:\n" +
+				"       desactiva y activa 'Depuración inalámbrica' para regenerarlo y\n" +
+				"       vuelve a pulsar 'Buscar en la red'.")
+		case s.Type == "connect":
+			b.WriteString("\n       Puerto de conexión detectado ahora: " + s.Address + " (úsalo en 'Conectar').")
+		}
+	}
+	return b.String()
+}
+
+// connectedWifiDevice comprueba que haya un dispositivo inalámbrico en
+// `adb devices`. No se compara con la IP:PUERTO: adb 37 registra las
+// conexiones de depuración inalámbrica con el serial mDNS del servicio
+// (adb-XXXX._adb-tls-connect._tcp), no con la dirección usada en `adb connect`.
+func connectedWifiDevice(ctx *project.ProjectContext) (bool, string) {
+	for i := 0; i < 4; i++ {
 		devices, err := ListAndroidDevices(ctx)
 		if err == nil {
 			for _, d := range devices {
-				if d.Serial == address {
+				if deviceTransport(d.Serial) == "wifi" {
 					return true, d.State
 				}
 			}
 		}
-		if i < 2 {
-			time.Sleep(500 * time.Millisecond)
+		if i < 3 {
+			time.Sleep(400 * time.Millisecond)
 		}
 	}
 	return false, ""
 }
 
 // DisconnectAndroidWifi corta la conexion TCP sin tocar los dispositivos USB.
-func DisconnectAndroidWifi(ctx *project.ProjectContext, address string) (string, error) {
-	address = strings.TrimSpace(address)
+func DisconnectAndroidWifi(ctx *project.ProjectContext, target string) (string, error) {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return "", fmt.Errorf("[ERROR] Falta la dirección o el dispositivo a desconectar")
+	}
+	address := target
+	// El panel pasa el serial que devuelve `adb devices`, que en Android 11+
+	// es el nombre mDNS (adb-XXXX._adb-tls-connect._tcp). `adb disconnect`
+	// solo acepta IP:PUERTO, así que se resuelve la dirección desde mDNS.
+	if strings.Contains(target, "_adb-tls") {
+		services, err := DiscoverAndroidWifi(ctx)
+		if err == nil {
+			for _, s := range services {
+				if s.Type == "connect" && strings.Replace(s.Name, "_adb-tls", "._adb-tls", 1) == target {
+					address = s.Address
+					break
+				}
+			}
+		}
+	}
 	if err := validateAndroidAddress(address); err != nil {
 		return "", err
 	}

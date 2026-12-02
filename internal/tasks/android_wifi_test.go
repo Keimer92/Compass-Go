@@ -32,6 +32,21 @@ func TestParseAndroidDevices(t *testing.T) {
 	}
 }
 
+// adb 37 usa el nombre mDNS como serial de la depuración inalámbrica. Debe
+// contar como Wi-Fi para el panel, el banner y la verificación de conexión.
+func TestMdnsSerialIsWifi(t *testing.T) {
+	serial := "adb-RF8X4016KJM-RmNmMM._adb-tls-connect._tcp"
+	if got := deviceTransport(serial); got != "wifi" {
+		t.Fatalf("deviceTransport = %q, quiere wifi", got)
+	}
+	out := "List of devices attached\n" +
+		serial + " device product:a15ub model:SM_A155M device:a15 transport_id:7\n"
+	devices := parseAndroidDevices(out)
+	if len(devices) != 1 || devices[0].Transport != "wifi" || devices[0].State != "device" {
+		t.Fatalf("dispositivo mDNS mal interpretado: %+v", devices)
+	}
+}
+
 func TestParseAndroidDevicesIgnoresHeaderAndBlanks(t *testing.T) {
 	if got := parseAndroidDevices("List of devices attached\n\n"); len(got) != 0 {
 		t.Fatalf("esperaba lista vacia, obtuve %+v", got)
