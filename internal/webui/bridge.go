@@ -99,14 +99,18 @@ func NewBridge(dir string) *Bridge {
 			b.detect(p.Path)
 		}
 	}
-	// El boton "Auto" del panel Git sobrevive al reinicio: se rearman los
-	// proyectos que lo tenian activado.
-	b.mu.Lock()
-	b.resumeAuto()
-	b.mu.Unlock()
-	// Cambios de archivo al instante en el panel Git del proyecto activo.
-	b.ensureWatch(b.dir)
-	return b
+        // El boton "Auto" del panel Git sobrevive al reinicio: se rearman los
+        // proyectos que lo tenian activado.
+        b.mu.Lock()
+        b.resumeAuto()
+        b.mu.Unlock()
+        // Contexto IA y plantilla de .gitignore se instalan solos en el proyecto
+        // activo; escribir archivos no debe retrasar el arranque de la GUI.
+        setupDir := b.dir
+        b.setupProjectAsync(setupDir)
+        // Cambios de archivo al instante en el panel Git del proyecto activo.
+        b.ensureWatch(b.dir)
+        return b
 }
 
 // detect intenta convertir dir en el proyecto activo.
@@ -164,11 +168,12 @@ func (b *Bridge) AddProject(dir string) {
 		b.detect(p.Path)
 	}
 	b.resumeAuto()
-	// Igual que en SelectProject: el recorrido del arbol no bloquea el alta.
-	activeDir := b.dir
-	b.allowWatch(activeDir)
-	go b.ensureWatch(activeDir)
-	Emit("workspace:changed", b.workspaceInfo())
+        // Igual que en SelectProject: el recorrido del arbol no bloquea el alta.
+        activeDir := b.dir
+        b.allowWatch(activeDir)
+        go b.ensureWatch(activeDir)
+        b.setupProjectAsync(activeDir)
+        Emit("workspace:changed", b.workspaceInfo())
 	// Si el proyecto llega desde el menu contextual (otra instancia), trae
 	// esta ventana al frente.
 	b.FocusWindow()
@@ -250,12 +255,13 @@ func (b *Bridge) SelectProject(index int) map[string]any {
 	// El vigilante recorre el arbol para registrar sus carpetas y puede tardar
 	// en proyectos grandes: se arma fuera del lock y despues de responder a la
 	// UI, para que el cambio de proyecto no espere por el.
-	dir := b.dir
-	info := b.workspaceInfo()
-	b.mu.Unlock()
-	b.allowWatch(dir)
-	go b.ensureWatch(dir)
-	return info
+        dir := b.dir
+        info := b.workspaceInfo()
+        b.mu.Unlock()
+        b.allowWatch(dir)
+        go b.ensureWatch(dir)
+        b.setupProjectAsync(dir)
+        return info
 }
 
 // RemoveProject cierra un proyecto de la lista (lo quita del workspace, no

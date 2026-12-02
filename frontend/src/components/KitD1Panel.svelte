@@ -55,6 +55,16 @@
     { id: 'kit', label: 'Kit' },
   ]
 
+  // Marca corta de cada bloque de acciones: distingue los grupos de un vistazo.
+  function groupMark(id: string): string {
+    switch (id) {
+      case 'worker': return 'W'
+      case 'nube': return 'C'
+      case 'claves': return 'K'
+      default: return 'T'
+    }
+  }
+
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') onClose()
   }
@@ -277,13 +287,31 @@
     onclick={(e) => e.stopPropagation()}
     onkeydown={onKey}
   >
-    <div class="modal-head">
-      <span>Kit D1</span>
-      <button onclick={onClose} aria-label="Cerrar">×</button>
-    </div>
+    <header class="kd-head">
+      <div class="kd-id">
+        <div class="kd-logo">◫</div>
+        <div class="kd-names">
+          <div class="kd-title">Kit D1</div>
+          <div class="kd-sub" title={info.path || ''}>
+            {info.exists ? (info.path || 'Ruta automática') : 'Sin kit detectado'}
+          </div>
+        </div>
+      </div>
+      <div class="kd-head-right">
+        {#if loading}
+          <span class="kd-state">Cargando…</span>
+        {:else if info.exists}
+          <span class="kd-state ok"><i></i>Listo</span>
+        {:else}
+          <span class="kd-state off"><i></i>Sin kit</span>
+        {/if}
+        <button class="kd-close" onclick={onClose} aria-label="Cerrar">×</button>
+      </div>
+    </header>
 
+    <div class="kd-body">
     {#if loading}
-      <p class="hint">Leyendo el kit…</p>
+      <div class="kd-loading"><span class="kd-spinner"></span>Leyendo el kit…</div>
     {:else}
       <section class="sec">
         <div class="sec-title">Ubicación</div>
@@ -308,7 +336,7 @@
 
       {#if info.exists}
         <section class="sec">
-          <div class="sec-title">
+          <div class="sec-title"><span class="sec-dot"></span>
             Wrangler
             <button class="lnk" onclick={refreshWhoami} disabled={whoLoading}>
               {whoLoading ? 'consultando…' : 'Actualizar'}
@@ -318,7 +346,7 @@
         </section>
 
         <section class="sec">
-          <div class="sec-title">
+          <div class="sec-title"><span class="sec-dot"></span>
             Bases D1
             <button class="lnk" onclick={loadDatabases} disabled={dbLoading}>
               {dbLoading ? 'consultando…' : 'Actualizar'}
@@ -365,7 +393,7 @@
         </section>
 
         <section class="sec">
-          <div class="sec-title">Instancias del worker</div>
+          <div class="sec-title"><span class="sec-dot"></span>Instancias del worker</div>
           {#if info.instances.length}
             <div class="inst-grid">
               {#each info.instances as ins (ins.name)}
@@ -394,7 +422,7 @@
         </section>
 
         <section class="sec">
-          <div class="sec-title">
+          <div class="sec-title"><span class="sec-dot"></span>
             Claves de instancia
             {#if keysLoaded}
               <button class="lnk" onclick={loadKeys} disabled={keyLoading || keyBusy !== ''}>
@@ -458,7 +486,7 @@
         </section>
 
         <section class="sec">
-          <div class="sec-title">Consumidores del workspace</div>
+          <div class="sec-title"><span class="sec-dot"></span>Consumidores del workspace</div>
           {#if info.consumers.length}
             <div class="consumer-list">
               {#each info.consumers as c (c.path)}
@@ -480,45 +508,52 @@
         </section>
 
         <section class="sec actions">
+          <div class="sec-title"><span class="sec-dot"></span>Acciones</div>
           {#each groups as g (g.id)}
             {@const inGroup = actions.filter((a) => a.group === g.id)}
             {#if inGroup.length}
-              <div class="sec-title">{g.label}</div>
-              <div class="action-grid">
-                {#each inGroup as a (a.id)}
-                  {#if a.id === 'tag'}
-                    <div class="tag-row">
-                      <input
-                        class="set-input ver"
-                        bind:value={version}
-                        placeholder="v0.1.0"
-                        spellcheck="false"
-                      />
+              <div class="group" data-group={g.id}>
+                <div class="group-head">
+                  <span class="group-mark">{groupMark(g.id)}</span>
+                  <span>{g.label}</span>
+                  <span class="group-count">{inGroup.length}</span>
+                </div>
+                <div class="action-grid">
+                  {#each inGroup as a (a.id)}
+                    {#if a.id === 'tag'}
+                      <div class="tag-row">
+                        <input
+                          class="set-input ver"
+                          bind:value={version}
+                          placeholder="v0.1.0"
+                          spellcheck="false"
+                        />
+                        <button
+                          class="pill"
+                          class:danger={a.dangerous && armed === a.id}
+                          title={a.description}
+                          onclick={() => run(a)}
+                        >
+                          {a.dangerous && armed === a.id ? '¿Seguro? pulsa de nuevo' : a.label}
+                        </button>
+                      </div>
+                    {:else}
                       <button
-                        class="pill"
+                        class="pill act"
                         class:danger={a.dangerous && armed === a.id}
                         title={a.description}
                         onclick={() => run(a)}
+                        disabled={a.needsInstance && !selected}
                       >
                         {a.dangerous && armed === a.id ? '¿Seguro? pulsa de nuevo' : a.label}
                       </button>
-                    </div>
-                  {:else}
-                    <button
-                      class="pill act"
-                      class:danger={a.dangerous && armed === a.id}
-                      title={a.description}
-                      onclick={() => run(a)}
-                      disabled={a.needsInstance && !selected}
-                    >
-                      {a.dangerous && armed === a.id ? '¿Seguro? pulsa de nuevo' : a.label}
-                    </button>
-                  {/if}
-                {/each}
+                    {/if}
+                  {/each}
+                </div>
               </div>
             {/if}
           {/each}
-          <p class="hint">
+          <p class="hint foot">
             Las acciones peligrosas piden confirmación dos veces. Se ejecutan en una pestaña del terminal de Compass.
           </p>
         </section>
@@ -526,84 +561,168 @@
 
       {#if error}<div class="msg error">{error}</div>{/if}
     {/if}
+    </div>
   </div>
 </div>
 
 <style>
-  :global(.modal.kitd1) { width: 620px; max-width: 95vw; max-height: 88vh; overflow-y: auto; }
-  .hint { margin: 6px 0 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
-  .warn { margin: 8px 0 0; font-size: 11px; color: var(--yellow); }
-  .sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .sec:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
-  .sec-title {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; font-weight: 700; color: var(--accent);
+  :global(.modal.kitd1) {
+    width: 720px; max-width: 94vw; max-height: 90vh;
+    display: flex; flex-direction: column; padding: 0; overflow: hidden;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
   }
-  .lnk {
-    border: none; background: none; color: var(--muted);
-    font: inherit; font-size: 10px; cursor: pointer;
+
+  /* Cabecera fija: el cuerpo se desplaza solo, asi el titulo y el estado
+     siguen visibles con media docena de secciones. */
+  .kd-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex-shrink: 0; padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 70%, var(--bg)), transparent);
   }
-  .lnk:hover { color: var(--accent); }
-  .path-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-  .path {
-    flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-    white-space: nowrap; font-size: 11px; color: var(--text);
-    padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px;
+  .kd-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .kd-logo {
+    display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: 11px; background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent); font-size: 19px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+  }
+  .kd-names { min-width: 0; }
+  .kd-title { font-size: 15px; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+  .kd-sub {
+    max-width: 480px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 10px; color: var(--muted);
+  }
+  .kd-head-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .kd-state {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+    border: 1px solid var(--border); border-radius: 20px;
     background: color-mix(in srgb, var(--panel) 60%, transparent);
+    font-size: 10px; color: var(--muted);
   }
-  .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .kd-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .kd-state.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+  .kd-state.ok i { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent); }
+  .kd-state.off i { background: var(--yellow); }
+  .kd-close {
+    width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: var(--muted); font-size: 19px; line-height: 1; cursor: pointer;
+    transition: background .14s ease, color .14s ease, border-color .14s ease;
+  }
+  .kd-close:hover { color: var(--text); border-color: var(--border); background: color-mix(in srgb, var(--border) 45%, transparent); }
+
+  .kd-body { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px 20px; }
+  .kd-body::-webkit-scrollbar { width: 8px; }
+  .kd-body::-webkit-scrollbar-thumb { border-radius: 8px; background: color-mix(in srgb, var(--border) 80%, transparent); }
+  .kd-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 48px 0; color: var(--muted); font-size: 12px; }
+  .kd-spinner {
+    width: 14px; height: 14px; border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-top-color: var(--accent); border-radius: 50%; animation: kd-spin .8s linear infinite;
+  }
+  @keyframes kd-spin { to { transform: rotate(360deg); } }
+
+  .sec {
+    padding: 13px 14px; border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+    border-radius: 12px; background: color-mix(in srgb, var(--panel) 42%, var(--bg));
+  }
+  .sec-title {
+    display: flex; align-items: center; gap: 7px; margin-bottom: 10px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+  }
+  .sec-dot { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .hint { margin: 8px 0 0; font-size: 10px; line-height: 1.5; color: var(--muted); }
+  .hint.foot {
+    margin: 10px 0 0; padding: 9px 11px; border-radius: 9px;
+    border-left: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .warn {
+    margin: 9px 0 0; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--yellow) 35%, transparent);
+    background: color-mix(in srgb, var(--yellow) 10%, transparent);
+    font-size: 11px; color: var(--yellow);
+  }
+  .lnk { margin-left: auto; border: none; background: none; color: var(--muted); font: inherit; font-size: 10px; cursor: pointer; }
+  .lnk:hover { color: var(--accent); }
+
+  .pill {
+    padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px;
+    background: color-mix(in srgb, var(--panel) 70%, var(--bg));
+    color: var(--text); font: inherit; font-size: 11px; cursor: pointer;
+    transition: background .14s ease, border-color .14s ease, transform .1s ease;
+  }
+  .pill:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .pill:active:not(:disabled) { transform: translateY(1px); }
+  .pill:disabled { opacity: .45; cursor: not-allowed; }
+  .pill.act { border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .pill.mini { padding: 4px 9px; font-size: 10px; }
+  .pill.danger { color: var(--red) !important; border-color: var(--red) !important; background: color-mix(in srgb, var(--red) 16%, transparent) !important; }
+
+  .path-row { display: flex; align-items: center; gap: 7px; }
+  .path {
+    flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
+    font-size: 11px; color: var(--text);
+  }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .badge {
-    padding: 2px 7px; border: 1px solid var(--border); border-radius: 20px;
+    padding: 3px 9px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+    border-radius: 20px; background: color-mix(in srgb, var(--accent) 9%, transparent);
     font-size: 10px; color: var(--muted);
   }
   .who {
-    margin: 8px 0 0; padding: 8px 10px; border: 1px solid var(--border);
-    border-radius: 8px; background: color-mix(in srgb, var(--panel) 60%, transparent);
+    margin: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px;
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
     font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
     max-height: 120px; overflow-y: auto; color: var(--muted);
   }
-  .inst-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+
+  .inst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
   .inst {
-    display: flex; flex-direction: column; gap: 3px; text-align: left;
-    padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px;
-    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    position: relative; display: flex; flex-direction: column; gap: 3px; text-align: left;
+    padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px;
+    background: color-mix(in srgb, var(--panel) 50%, transparent);
     color: var(--text); font: inherit; cursor: pointer;
+    transition: border-color .14s ease, background .14s ease;
   }
-  .inst:hover { border-color: var(--accent); }
-  .inst.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .inst:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+  .inst.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .inst.sel::after { content: '✓'; position: absolute; top: 7px; right: 9px; font-size: 11px; color: var(--accent); }
   .inst-name { font-size: 11px; font-weight: 700; }
-  .inst-worker { font-size: 10px; color: var(--muted); }
-  .inst-url { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .inst-db { font-size: 9px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .db-list {
-    margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-  }
-  .db-head, .db {
-    display: grid; grid-template-columns: 1.9fr .8fr 1.1fr 1.2fr;
-    gap: 8px; align-items: center; padding: 5px 9px;
-  }
+  .inst-worker, .inst-url, .inst-db { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inst-db { font-size: 9px; }
+
+  .db-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .db-head, .db { display: grid; grid-template-columns: 1.9fr .8fr 1.1fr 1.2fr; gap: 8px; align-items: center; padding: 7px 10px; }
   .db-head {
-    font-size: 9px; text-transform: uppercase; letter-spacing: .04em;
-    color: var(--muted); background: color-mix(in srgb, var(--panel) 80%, transparent);
-    border-bottom: 1px solid var(--border);
+    font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    background: color-mix(in srgb, var(--panel) 80%, transparent); border-bottom: 1px solid var(--border);
   }
-  .db { font-size: 11px; border-bottom: 1px solid var(--border); }
+  .db { font-size: 11px; border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); }
   .db:last-child { border-bottom: none; }
   .db.missing { opacity: .7; }
-  .db-name {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
-    min-width: 0; font-weight: 600;
-  }
+  .db-name { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; font-weight: 600; }
   .db-map { flex-basis: 100%; font-size: 9px; font-weight: 400; color: var(--muted); }
   .num { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .tag.bad { color: var(--red); }
   .tags { display: flex; gap: 4px; }
-  .tag { font-size: 9px; color: var(--accent); opacity: 0.85; }
-  .consumer-list { margin-top: 8px; }
-  .key-list { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .tag { font-size: 9px; color: var(--accent); opacity: .85; }
+  .tag.bad { color: var(--red); }
+
+  .consumer-list { display: flex; flex-direction: column; }
+  .consumer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); font-size: 11px;
+  }
+  .consumer:last-child { border-bottom: none; }
+  .consumer-name { font-weight: 600; }
+  .consumer-meta { color: var(--muted); font-size: 10px; }
+
+  .key-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   .key-row {
-    display: flex; align-items: center; gap: 8px; padding: 6px 9px;
-    border-bottom: 1px solid var(--border); font-size: 11px;
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); font-size: 11px;
   }
   .key-row:last-child { border-bottom: none; }
   .key-name { display: flex; flex-direction: column; min-width: 110px; font-weight: 600; }
@@ -613,24 +732,34 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
     color: var(--text); letter-spacing: .02em;
   }
-  .pill.mini { padding: 3px 8px; font-size: 10px; }
-  .msg.note { color: var(--muted); background: color-mix(in srgb, var(--panel) 60%, transparent); }
-  .consumer {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 5px 8px; border-bottom: 1px solid var(--border); font-size: 11px;
+
+  .actions .sec-title { margin-bottom: 4px; }
+  .group { padding: 10px 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+  .group:last-of-type { border-bottom: none; }
+  .group-head { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; color: var(--text); }
+  .group-mark {
+    display: grid; place-items: center; width: 19px; height: 19px; flex-shrink: 0;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border)); border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    font-size: 9px; font-weight: 700; color: var(--accent);
   }
-  .consumer-name { font-weight: 600; }
-  .consumer-meta { color: var(--muted); font-size: 10px; }
-  .action-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; margin-bottom: 6px; }
-  .act { font-size: 11px; }
-  .danger { color: var(--red) !important; border-color: var(--red) !important; }
-  .tag-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .group[data-group='nube'] .group-mark { border-color: color-mix(in srgb, var(--brand) 45%, transparent); background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand); }
+  .group[data-group='claves'] .group-mark { border-color: color-mix(in srgb, var(--yellow) 45%, transparent); background: color-mix(in srgb, var(--yellow) 12%, transparent); color: var(--yellow); }
+  .group[data-group='kit'] .group-mark { border-color: color-mix(in srgb, var(--green) 45%, transparent); background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--green); }
+  .group-count { margin-left: auto; font-size: 9px; font-weight: 400; color: var(--muted); }
+  .action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; margin-top: 9px; }
+  .group[data-group='nube'] .pill.act { border-color: color-mix(in srgb, var(--brand) 38%, var(--border)); background: color-mix(in srgb, var(--brand) 10%, var(--panel)); }
+  .group[data-group='claves'] .pill.act { border-color: color-mix(in srgb, var(--yellow) 34%, var(--border)); background: color-mix(in srgb, var(--yellow) 9%, var(--panel)); }
+  .group[data-group='kit'] .pill.act { border-color: color-mix(in srgb, var(--green) 34%, var(--border)); background: color-mix(in srgb, var(--green) 9%, var(--panel)); }
+  .tag-row { display: flex; gap: 7px; align-items: center; }
   .set-input {
-    padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px;
     background: var(--panel); color: var(--text); font: inherit; font-size: 11px; outline: none;
   }
   .set-input:focus { border-color: var(--accent); }
   .set-input.ver { width: 100px; }
-  .msg { margin: 8px 0 0; padding: 6px 9px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; }
+
+  .msg { margin: 9px 0 0; padding: 7px 10px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; }
   .msg.error { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+  .msg.note { color: var(--muted); background: color-mix(in srgb, var(--panel) 60%, transparent); }
 </style>
