@@ -78,3 +78,37 @@ func TestParseHexColor(t *testing.T) {
 		}
 	}
 }
+
+// La previsualizacion del acento no escribe en disco ni afecta a GetTheme.
+func TestThemePreviewDoesNotSave(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	b := &Bridge{}
+	info := b.ThemePreview("#2dd4bf")
+	if info.Dark.AccentSolid != "#2dd4bf" || info.Light.AccentSolid != "#2dd4bf" {
+		t.Fatalf("el preview no aplico el acento: dark=%s light=%s",
+			info.Dark.AccentSolid, info.Light.AccentSolid)
+	}
+	if got := settings.Load().AccentColor; got != "" {
+		t.Errorf("el preview guardo el acento: %q", got)
+	}
+	if got := b.GetTheme().Dark.AccentSolid; got == "#2dd4bf" {
+		t.Error("GetTheme no deberia usar el acento del preview")
+	}
+}
+
+func TestAccentColorPersistsAndNormalizes(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	s := settings.Load()
+	s.AccentColor = "#2DD4BF"
+	settings.Save(s)
+	if got := (&Bridge{}).GetTheme().Dark.AccentSolid; got != "#2dd4bf" {
+		t.Errorf("GetTheme no uso el acento guardado: %s", got)
+	}
+
+	s = settings.Load()
+	s.AccentColor = "no-es-color"
+	settings.Save(s)
+	if got := settings.Load().AccentColor; got != "" {
+		t.Errorf("un acento invalido deberia caer en el de fabrica, got %q", got)
+	}
+}

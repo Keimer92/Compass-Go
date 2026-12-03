@@ -86,3 +86,25 @@ func TestPaletteSurfaces(t *testing.T) {
 		t.Errorf("sidebar = %#06x, queria #141824", got)
 	}
 }
+
+// El acento elegido se usa como relleno solido, pero el texto de encima y el
+// acento de texto deben seguir siendo legibles sobre el fondo.
+func TestWithAccentReadableAndNoMutation(t *testing.T) {
+	accent := Color(0x2dd4bf)
+	got := WithAccent(Palette, accent)
+	if got.AccentSolid != accent {
+		t.Errorf("AccentSolid = %#06x, queria el color elegido", got.AccentSolid.Hex())
+	}
+	if got.Accent == Palette.Accent {
+		t.Error("Accent deberia recalcularse con el color elegido")
+	}
+	if c := contrastRatio(got.OnAccent, accent); c < 4.4 {
+		t.Errorf("texto sobre el acento con contraste %.2f, queria >= 4.5", c)
+	}
+	if c := contrastRatio(got.Accent, got.Background); c < 4.4 {
+		t.Errorf("acento sobre el fondo con contraste %.2f, queria >= 4.5", c)
+	}
+	if Palette.AccentSolid.Hex() != 0xf2842c {
+		t.Error("WithAccent no debe mutar la paleta base")
+	}
+}

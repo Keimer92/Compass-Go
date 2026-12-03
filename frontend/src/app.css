@@ -118,8 +118,9 @@
 .right-tabs button:hover { color: var(--text); border-color: color-mix(in srgb, var(--teal) 35%, transparent); }
 .right-tabs button.active { background: var(--accent-solid); border-color: transparent; color: var(--on-accent); }
 .right-body { flex: 1; overflow-y: auto; overflow-x: hidden; }
-.modal-backdrop { position: fixed; inset: 0; z-index: 50; background: var(--overlay); backdrop-filter: blur(2px); display: grid; place-items: center; padding: 24px; }
-.modal { width: 380px; max-height: 88vh; display: flex; flex-direction: column; overflow-y: auto; background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-3); }
+/* Cristal: el fondo se desenfoca y el panel deja pasar una pizca de color. */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 52%, transparent); backdrop-filter: blur(10px) saturate(125%); display: grid; place-items: center; padding: 24px; }
+.modal { width: 380px; max-height: 88vh; display: flex; flex-direction: column; overflow-y: auto; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(20px) saturate(140%); border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border)); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-3), inset 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent); }
 .modal.wide { width: 620px; max-width: 92vw; }
 .modal-head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--text); font-weight: 700; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .modal-head > span { flex: 1; min-width: 0; }

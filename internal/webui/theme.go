@@ -99,9 +99,26 @@ func themeInfo(t *theme.Theme, mode string) ThemeInfo {
 	}
 }
 
-// GetTheme devuelve la paleta activa con el modo actual.
+// themeWithAccent aplica el acento global (#rrggbb) sobre la paleta base.
+// Un valor vacio o invalido deja la paleta tal cual.
+func themeWithAccent(t *theme.Theme, accentHex string) *theme.Theme {
+	r, g, bl, ok := parseHexColor(accentHex)
+	if !ok {
+		return t
+	}
+	return theme.WithAccent(t, theme.Color(uint32(r)<<16|uint32(g)<<8|uint32(bl)))
+}
+
+// GetTheme devuelve la paleta activa con el modo y el acento guardados.
 func (b *Bridge) GetTheme() ThemeInfo {
-	return themeInfo(theme.Palette, settings.Load().ThemeMode)
+	s := settings.Load()
+	return themeInfo(themeWithAccent(theme.Palette, s.AccentColor), s.ThemeMode)
+}
+
+// ThemePreview calcula la paleta con un acento sin guardarlo: el modal de
+// Interfaz lo usa para previsualizar el color antes de confirmar.
+func (b *Bridge) ThemePreview(accentHex string) ThemeInfo {
+	return themeInfo(themeWithAccent(theme.Palette, accentHex), settings.Load().ThemeMode)
 }
 
 // SetThemeMode cambia entre seguir al sistema o forzar claro/oscuro.
@@ -109,7 +126,7 @@ func (b *Bridge) SetThemeMode(mode string) ThemeInfo {
 	s := settings.Load()
 	s.ThemeMode = settings.NormalizeThemeMode(mode)
 	settings.Save(s)
-	return themeInfo(theme.Palette, s.ThemeMode)
+	return themeInfo(themeWithAccent(theme.Palette, s.AccentColor), s.ThemeMode)
 }
 
 // SetWindowBackground pinta el fondo nativo de la ventana para que el primer

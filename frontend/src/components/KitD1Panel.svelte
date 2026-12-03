@@ -569,8 +569,11 @@
   :global(.modal.kitd1) {
     width: 720px; max-width: 94vw; max-height: 90vh;
     display: flex; flex-direction: column; padding: 0; overflow: hidden;
-    background: var(--surface-1); border: 1px solid var(--border);
-    border-radius: 16px; box-shadow: var(--shadow-3);
+    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border));
+    border-radius: 16px;
+    box-shadow: var(--shadow-3), inset 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent);
   }
 
   /* Cabecera fija: el cuerpo se desplaza solo, asi el titulo y el estado

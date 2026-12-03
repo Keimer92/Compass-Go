@@ -114,22 +114,22 @@ func Default() *Theme { return Palette }
 // se aclara u oscurece hasta leerse sobre el fondo y OnAccent se elige por
 // contraste para que el texto del boton siempre sea legible.
 func WithAccent(t *Theme, accent Color) *Theme {
-        if t == nil {
-                return nil
-        }
-        out := *t
-        out.AccentSolid = accent
-        out.Accent = ensureContrast(accent, t.Background, 4.5)
-        out.OnAccent = readableOn(accent)
-        return &out
+	if t == nil {
+		return nil
+	}
+	out := *t
+	out.AccentSolid = accent
+	out.Accent = ensureContrast(accent, t.Background, 4.5)
+	out.OnAccent = readableOn(accent)
+	return &out
 }
 
 // readableOn devuelve el texto con mas contraste sobre el color indicado.
 func readableOn(c Color) Color {
-        white := hex(0xffffff)
-        dark := hex(0x171b29)
-        if contrastRatio(c, white) >= contrastRatio(c, dark) {
-                return white
-        }
-        return dark
+	white := hex(0xffffff)
+	dark := hex(0x171b29)
+	if contrastRatio(c, white) >= contrastRatio(c, dark) {
+		return white
+	}
+	return dark
 }

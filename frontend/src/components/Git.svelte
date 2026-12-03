@@ -839,8 +839,8 @@
   .remote-warn { margin-top:7px; padding:6px 8px; border-radius:7px; background:color-mix(in srgb, var(--yellow) 13%, transparent); color:var(--yellow); font-size:10px; line-height:1.45; }
   .warn-cta { display:block; margin-top:5px; padding:0; border:none; background:none; color:var(--accent); font:inherit; font-size:10px; font-weight:700; text-decoration:underline; cursor:pointer; }
 
-  .wiz-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:var(--overlay); backdrop-filter:blur(2px); }
-  .wiz { width:400px; max-width:92vw; max-height:88vh; overflow-y:auto; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface-1); box-shadow:var(--shadow-3); }
+  .wiz-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:color-mix(in srgb, var(--bg) 52%, transparent); backdrop-filter:blur(10px) saturate(125%); }
+  .wiz { width:400px; max-width:92vw; max-height:88vh; overflow-y:auto; box-sizing:border-box; padding:16px; border:1px solid color-mix(in srgb, var(--text) 12%, var(--border)); border-radius:var(--r-lg); background:color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter:blur(20px) saturate(140%); box-shadow:var(--shadow-3), inset 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent); }
   .wiz-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:var(--accent); font-size:12px; font-weight:700; }
   .wiz-x { display:grid; place-items:center; width:30px; height:30px; padding:0; border:1px solid var(--border); border-radius:50%; background:color-mix(in srgb, var(--panel) 55%, transparent); color:var(--muted); font-size:16px; line-height:1; cursor:pointer; transition:color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease; }
   .wiz-x:hover:not(:disabled) { color:var(--text); border-color:color-mix(in srgb, var(--danger) 55%, var(--border)); background:color-mix(in srgb, var(--danger) 16%, transparent); transform:rotate(90deg); }

@@ -510,6 +510,7 @@ func (b *Bridge) SetSettings(s settings.Settings) {
 	cur.TerminalPanelPct = s.TerminalPanelPct
 	vibeChanged := !settings.SameVibeDisabled(cur.VibeDisabled, s.VibeDisabled)
 	cur.VibeDisabled = settings.NormalizeVibeDisabled(s.VibeDisabled)
+	cur.AccentColor = settings.NormalizeAccentColor(s.AccentColor)
 	if s.AutoCommitIdleMin > 0 {
 		cur.AutoCommitIdleMin = s.AutoCommitIdleMin
 	}

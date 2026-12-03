@@ -5,7 +5,7 @@
   import {
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
-    closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground,
+    closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground, themePreview,
     getSettings, setSettings,
     subcards, onWorkspaceChanged, pickProject as pickProjectDialog, listTerminals,
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
@@ -1035,9 +1035,16 @@
 
   // Vista previa del panel de Interfaz: aplica densidad y anchos en vivo sin
   // escribir en disco; el guardado real ocurre al confirmar el modal.
+  let accentSeq = 0
   function previewInterface(patch: Partial<Settings>) {
     settings = { ...settings, ...patch }
     applyInterfaceSettings(settings)
+    if (patch.accent_color !== undefined) {
+      const seq = ++accentSeq
+      void themePreview(patch.accent_color).then((info) => {
+        if (seq === accentSeq) theme = info
+      })
+    }
   }
 
   // Al cerrar Interfaz se relee lo guardado: asi "Cancelar" revierte la vista
@@ -1047,6 +1054,9 @@
     try {
       settings = await getSettings()
       applyInterfaceSettings(settings)
+      // Guardar o cancelar debe dejar el acento que hay en disco.
+      accentSeq++
+      theme = await getTheme()
     } catch {
       /* se mantiene la vista actual */
     }

@@ -28,6 +28,7 @@
   let order = $state<string[]>([])
   let accents = $state<Record<string, string>>({})
   let size = $state<Settings['card_size']>('cozy')
+  let accentColor = $state('')
   let sidebarWidth = $state(252)
   let rightWidth = $state(300)
   let busy = $state(false)
@@ -70,6 +71,7 @@
       order = [...(saved.card_order ?? [])]
       accents = { ...(saved.card_accents ?? {}) }
       size = saved.card_size
+      accentColor = saved.accent_color ?? ''
       sidebarWidth = saved.sidebar_width
       rightWidth = saved.right_width
     } catch (e) {
@@ -84,6 +86,16 @@
 
   function preview(patch: Partial<Settings>) {
     onPreview(patch)
+  }
+
+  function setAccentColor(value: string) {
+    accentColor = value
+    preview({ accent_color: value })
+  }
+
+  function resetAccentColor() {
+    accentColor = ''
+    preview({ accent_color: '' })
   }
 
   function setSize(next: Settings['card_size']) {
@@ -179,6 +191,7 @@
         card_order: order,
         card_accents: accents,
         card_size: size,
+        accent_color: accentColor,
         sidebar_width: sidebarWidth,
         right_width: rightWidth,
       })
@@ -205,6 +218,27 @@
         {/each}
       </div>
       <p class="iface-hint">El modo se aplica al instante; no depende de Guardar.</p>
+    </section>
+
+    <section class="iface-sec">
+      <div class="iface-head">
+        <h3 class="iface-title">Acento de la interfaz</h3>
+        <button class="iface-reset" onclick={resetAccentColor}>Restablecer</button>
+      </div>
+      <div class="accent-row">
+        <label class="accent-swatch" title="Elegir color de énfasis">
+          <input
+            type="color"
+            value={accentColor || '#f2842c'}
+            aria-label="Color de énfasis de la interfaz"
+            oninput={(e) => setAccentColor(e.currentTarget.value)}
+          />
+        </label>
+        <div class="accent-text">
+          <span class="accent-value">{accentColor ? accentColor.toUpperCase() : 'Naranja predeterminado'}</span>
+          <span class="accent-sub">Botones, bordes de foco, pestañas activas y realces</span>
+        </div>
+      </div>
     </section>
 
     <section class="iface-sec">
@@ -289,6 +323,15 @@
   .iface-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.5; }
   .iface-reset { padding: 3px 9px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
   .iface-reset:hover { color: var(--text); border-color: var(--accent); }
+  .accent-row { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .accent-swatch { position: relative; display: grid; place-items: center; flex-shrink: 0; }
+  .accent-swatch input { width: 34px; height: 34px; padding: 0; border: 1px solid var(--border-strong); border-radius: 9px; background: none; cursor: pointer; transition: box-shadow .14s ease, border-color .14s ease, transform .12s ease; }
+  .accent-swatch input:hover, .accent-swatch input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); outline: none; transform: scale(1.05); }
+  .accent-swatch input::-webkit-color-swatch-wrapper { padding: 2px; }
+  .accent-swatch input::-webkit-color-swatch { border: none; border-radius: 6px; }
+  .accent-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .accent-value { font-size: 12px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .accent-sub { font-size: 10px; color: var(--muted); }
   .iface-slider { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
   .iface-slider span { display: flex; justify-content: space-between; color: var(--text); }
   .iface-slider b { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }

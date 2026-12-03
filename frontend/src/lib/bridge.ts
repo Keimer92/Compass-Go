@@ -96,6 +96,8 @@ export interface ThemeInfo {
 
 export const getTheme = () => call<ThemeInfo>(M('GetTheme'))
 export const setThemeMode = (mode: ThemeMode) => call<ThemeInfo>(M('SetThemeMode'), mode)
+// Acento global sin guardar: el modal de Interfaz lo previsualiza al mover el color.
+export const themePreview = (accent: string) => call<ThemeInfo>(M('ThemePreview'), accent)
 // Pinta el fondo nativo de la ventana al cambiar de modo.
 export const setWindowBackground = (hex: string) => call<void>(M('SetWindowBackground'), hex)
 
@@ -117,6 +119,8 @@ export interface Settings {
   sound_presets: Record<string, string>
   terminal_panel_pct: number
   vibe_disabled: string[]
+  // Acento global #rrggbb; vacío = naranja de fábrica.
+  accent_color: string
   // Modo de tema (system/light/dark) y personalización de la interfaz.
   theme_mode: ThemeMode
   card_hidden: string[]

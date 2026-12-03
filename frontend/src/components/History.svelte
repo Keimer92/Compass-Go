@@ -198,8 +198,8 @@
   .subject { margin-top:3px; font-size:12px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .author { margin-top:2px; font-size:10px; color:var(--muted); }
 
-  .modal-backdrop { position:fixed; inset:0; z-index:70; background:var(--overlay); backdrop-filter:blur(2px); display:grid; place-items:center; }
-  .modal.commit { width:560px; max-width:92vw; max-height:82vh; display:flex; flex-direction:column; background:var(--surface-1); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow-3); }
+  .modal-backdrop { position:fixed; inset:0; z-index:70; background:color-mix(in srgb, var(--bg) 52%, transparent); backdrop-filter:blur(10px) saturate(125%); display:grid; place-items:center; }
+  .modal.commit { width:560px; max-width:92vw; max-height:82vh; display:flex; flex-direction:column; background:color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter:blur(20px) saturate(140%); border:1px solid color-mix(in srgb, var(--text) 12%, var(--border)); border-radius:16px; padding:18px; box-shadow:var(--shadow-3), inset 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent); }
   .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .modal-title { color:var(--text); font-size:14px; font-weight:600; line-height:1.35; }
   .modal-head button { display:grid; place-items:center; flex-shrink:0; width:30px; height:30px; padding:0; border:1px solid var(--border); border-radius:50%; background:color-mix(in srgb, var(--panel) 55%, transparent); color:var(--muted); font-size:16px; line-height:1; cursor:pointer; transition:color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease; }

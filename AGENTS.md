@@ -567,10 +567,18 @@ siguiente versión.
   `SetThemeMode` normaliza `system|light|dark`; `system` lo resuelve el
   frontend con `matchMedia`. El modo se elige en el panel **Interfaz**; no hay
   botón "Tema" ni selector de paletas.
+  - **Acento global**: `settings.AccentColor` (`#rrggbb`, vacío = naranja)
+    sobrescribe botones, bordes de foco, pestañas activas y realces.
+    `theme.WithAccent` conserva el color elegido en `AccentSolid`, ajusta
+    `Accent` con `ensureContrast` sobre el fondo y elige `OnAccent` (claro u
+    oscuro) por contraste. `GetTheme` y `SetThemeMode` lo aplican al leer;
+    `ThemePreview` calcula la paleta sin guardar para el modal de Interfaz, y
+    al cerrar (guardar o cancelar) `App.svelte` relee `GetTheme`.
 - **Interfaz personalizable** (`frontend/src/components/InterfacePanel.svelte`):
-  el botón "Interfaz" del pie abre densidad (`compact|cozy|large`), ancho de
-  barra lateral (200–360) y panel derecho (240–480), lista de módulos con
-  visibilidad, orden y acento propio. El **orden y la visibilidad se aplican en
+  el botón "Interfaz" del pie abre modo de color, **acento global** (muestra de
+  color + Restablecer), densidad (`compact|cozy|large`), ancho de barra lateral
+  (200–360) y panel derecho (240–480), y la lista de módulos con visibilidad,
+  orden y acento propio (este último pisa al global solo en su card). El **orden y la visibilidad se aplican en
   el backend** (`applyModulePrefs` en `internal/webui/menu.go`) usando
   `MenuItem.ColorKey()` como clave estable —nunca el `ID` numérico, que sigue
   mandando en `RunTask`/`Subcards`—, así que `GetMenu` ya devuelve el menú
@@ -585,7 +593,13 @@ siguiente versión.
   --dev --mnt --cfg`), superficies (`--surface-0..3`), geometría/densidad,
   `--overlay`, `--focus-ring` e `--inset-hi`. Los botones primarios usan
   `--accent-solid` con `--on-accent`; nunca `--accent` sobre `--text`, que no
-  pasa contraste. `applyTheme` en `App.svelte` repinta las variables al arrancar
+  pasa contraste.
+- **Modales glass**: `.modal-backdrop` y `.modal` (más `.wiz`/`.wiz-backdrop`
+  de Git y `.modal.commit`/`.modal.kitd1`) usan fondo translúcido
+  (`color-mix` con `--panel`/`--bg`), `backdrop-filter: blur(...) saturate(...)`,
+  borde con mezcla de `--text` y un brillo interior de 1 px. Los componentes con
+  modal propio repiten la receta en su `<style>` scoped para no perderla por
+  especificidad. `applyTheme` en `App.svelte` repinta las variables al arrancar
   y al cambiar de modo; los derivados usan `color-mix`, por lo que siguen la
   paleta sin recalcularse. Los componentes deben leer estos tokens en vez de hex
   fijos; xterm recibe su paleta ANSI completa desde `lib/theme.ts`.
