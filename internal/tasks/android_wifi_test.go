@@ -90,8 +90,24 @@ func TestParseAndroidMdns(t *testing.T) {
 }
 
 func TestParseAndroidMdnsEmpty(t *testing.T) {
-	if got := parseAndroidMdns("List of discovered mdns services\n"); len(got) != 0 {
+	got := parseAndroidMdns("List of discovered mdns services\n")
+	if got == nil || len(got) != 0 {
 		t.Fatalf("esperaba vacio, obtuve %+v", got)
+	}
+}
+
+func TestIsMdnsConnectSerial(t *testing.T) {
+	if !isMdnsConnectSerial("adb-RF8X4016KJM-RmNmMM._adb-tls-connect._tcp") {
+		t.Fatal("no reconoció el serial mDNS de conexión")
+	}
+	for _, serial := range []string{
+		"adb-RF8X4016KJM-RmNmMM._adb-tls-pairing._tcp",
+		"192.168.1.42:5555",
+		"-adb._adb-tls-connect._tcp",
+	} {
+		if isMdnsConnectSerial(serial) {
+			t.Errorf("reconoció serial inválido %q", serial)
+		}
 	}
 }
 
@@ -100,9 +116,13 @@ func TestResolvePairAddressCorrigeOCalificaElPuerto(t *testing.T) {
 		{Type: "pairing", Address: "192.168.100.5:37299"},
 		{Type: "connect", Address: "192.168.100.5:37300"},
 	}
-	// El puerto de conexión nunca sirve para adb pair.
-	if addr, hint := resolvePairAddress("192.168.100.5:37300", services); addr != "" || !strings.Contains(hint, "CONEXIÓN") {
-		t.Fatalf("puerto de conexión = %q / %q", addr, hint)
+	// Si se escribió el puerto de conexión por error, se corrige al pairing
+	// anunciado para ese mismo teléfono.
+	if addr, hint := resolvePairAddress("192.168.100.5:37300", services); addr != "192.168.100.5:37299" || !strings.Contains(hint, "CONEXIÓN") {
+		t.Fatalf("puerto de conexión corregido = %q / %q", addr, hint)
+	}
+	if addr, hint := resolvePairAddress("192.168.100.5:37300", services[1:]); addr != "" || !strings.Contains(hint, "No se detectó el servicio") {
+		t.Fatalf("sin servicio de pairing = %q / %q", addr, hint)
 	}
 	// Si el diálogo se reabrió, Compass usa el puerto nuevo.
 	if addr, hint := resolvePairAddress("192.168.100.5:37201", services); addr != "192.168.100.5:37299" || hint == "" {
@@ -121,6 +141,29 @@ func TestIsPairingProtocolFault(t *testing.T) {
 	}
 	if isPairingProtocolFault("Successfully paired to 192.168.100.5") {
 		t.Fatal("un emparejamiento correcto no es un fault")
+	}
+}
+
+func TestWifiAddressHintDoesNotAssumeMdnsMeansPaired(t *testing.T) {
+	address := "192.168.100.5:45719"
+	services := []AndroidMdnsService{
+		{Type: "connect", Address: address},
+		{Type: "pairing", Address: "192.168.100.5:40123"},
+	}
+	hint := wifiAddressHintFromServices(address, services)
+	if !strings.Contains(hint, "no confirma que este PC esté") ||
+		!strings.Contains(hint, "192.168.100.5:40123") {
+		t.Fatalf("no explica el emparejamiento requerido: %q", hint)
+	}
+}
+
+func TestWifiAddressHintExplainsMissingPairDialog(t *testing.T) {
+	address := "192.168.100.5:45719"
+	hint := wifiAddressHintFromServices(address, []AndroidMdnsService{
+		{Type: "connect", Address: address},
+	})
+	if !strings.Contains(hint, "El diálogo de emparejamiento no está abierto") {
+		t.Fatalf("no explica cómo detectar el puerto de emparejamiento: %q", hint)
 	}
 }
 

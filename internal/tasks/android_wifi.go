@@ -68,7 +68,7 @@ func ListAndroidDevices(ctx *project.ProjectContext) ([]AndroidDevice, error) {
 }
 
 func parseAndroidDevices(out string) []AndroidDevice {
-	var devices []AndroidDevice
+	devices := make([]AndroidDevice, 0)
 	seen := map[string]bool{}
 	for _, line := range strings.Split(out, "\n")[1:] {
 		fields := strings.Fields(strings.TrimSpace(line))
@@ -163,6 +163,7 @@ func resolvePairAddress(addr string, services []AndroidMdnsService) (string, str
 		return addr, ""
 	}
 	var pairing string
+	connectionPort := false
 	for _, s := range services {
 		sHost, sPort, err := net.SplitHostPort(s.Address)
 		if err != nil || !strings.EqualFold(sHost, host) {
@@ -173,14 +174,15 @@ func resolvePairAddress(addr string, services []AndroidMdnsService) (string, str
 			pairing = s.Address
 		case "connect":
 			if sPort == port {
-				msg := "Ese puerto es de CONEXIÓN, no de emparejamiento. Abre «Emparejar\n" +
-					"       dispositivo con código» en el teléfono y pulsa «Buscar en la red»."
-				if pairing != "" {
-					msg += " El puerto de emparejamiento detectado ahora es " + pairing + "."
-				}
-				return "", msg
+				connectionPort = true
 			}
 		}
+	}
+	if connectionPort {
+		if pairing != "" {
+			return pairing, "[INFO] El puerto introducido era de CONEXIÓN; se usa el puerto de emparejamiento detectado: " + pairing + "."
+		}
+		return "", "Ese puerto es de CONEXIÓN, no de emparejamiento. No se detectó el servicio de emparejamiento: abre «Emparejar dispositivo con código» y usa la IP y el puerto que aparecen en ese diálogo (son distintos de los de la pantalla principal)."
 	}
 	if pairing != "" && pairing != addr {
 		return pairing, "[INFO] El puerto de emparejamiento había cambiado: se usa " + pairing + "."
@@ -236,10 +238,7 @@ func ConnectAndroidWifi(ctx *project.ProjectContext, address string) (string, er
 	// adb connect suele devolver exit 0 aunque falle, así que el texto manda.
 	if strings.Contains(out, "failed to connect") || strings.Contains(out, "cannot connect") ||
 		(err != nil && !strings.Contains(out, "connected to")) {
-		hint := ""
-		if isConnectionRefused(out) {
-			hint = wifiAddressHint(ctx, address)
-		}
+		hint := wifiAddressHint(ctx, address)
 		return out, fmt.Errorf("[ERROR] No se pudo conectar con %s.\n%s%s", address, strings.TrimSpace(out), hint)
 	}
 	// No basta con que adb diga "connected to": se comprueba en `adb devices`.
@@ -265,20 +264,51 @@ func wifiAddressHint(ctx *project.ProjectContext, address string) string {
 		return "\n       No hay servicios adb por mDNS. En el teléfono desactiva y activa\n" +
 			"       'Depuración inalámbrica' y vuelve a pulsar 'Buscar en la red'."
 	}
+	return wifiAddressHintFromServices(address, services)
+}
+
+func wifiAddressHintFromServices(address string, services []AndroidMdnsService) string {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		host = ""
+	}
+	var pairingAddress string
+	for _, s := range services {
+		if s.Type == "pairing" {
+			pairingHost, _, splitErr := net.SplitHostPort(s.Address)
+			if splitErr == nil && strings.EqualFold(pairingHost, host) {
+				pairingAddress = s.Address
+			}
+			if s.Address == address {
+				return "\n       Ese es el puerto de EMPAREJAMIENTO, no el de conexión. Empareja\n" +
+					"       con el código del teléfono y usa el puerto de conexión para conectar."
+			}
+		}
+	}
+
 	var b strings.Builder
 	for _, s := range services {
-		switch {
-		case s.Type == "pairing" && s.Address == address:
-			b.WriteString("\n       Ese puerto es de EMPAREJAMIENTO: va en 'Emparejar' con el código\n" +
-				"       de 6 dígitos, no en 'Conectar'. Para conectar usa el puerto de\n" +
-				"       'Dirección IP y puerto' de la pantalla del teléfono.")
-		case s.Type == "connect" && s.Address == address:
-			b.WriteString("\n       mDNS sigue anunciando ese puerto pero el teléfono lo rechaza:\n" +
-				"       desactiva y activa 'Depuración inalámbrica' para regenerarlo y\n" +
-				"       vuelve a pulsar 'Buscar en la red'.")
-		case s.Type == "connect":
+		if s.Type == "connect" && s.Address == address {
+			b.WriteString("\n       Android anuncia el puerto, pero eso no confirma que este PC esté\n" +
+				"       emparejado. Si aún no lo emparejaste, abre en el teléfono\n" +
+				"       'Emparejar dispositivo con código' y usa esa sección en Compass.")
+			if pairingAddress != "" {
+				b.WriteString("\n       Puerto de emparejamiento detectado ahora: " + pairingAddress + ".")
+			} else {
+				b.WriteString("\n       El diálogo de emparejamiento no está abierto: ábrelo y pulsa\n" +
+					"       'Buscar en la red' para detectar su puerto y luego introduce el código.")
+			}
+			return b.String()
+		}
+	}
+	for _, s := range services {
+		if s.Type == "connect" {
 			b.WriteString("\n       Puerto de conexión detectado ahora: " + s.Address + " (úsalo en 'Conectar').")
 		}
+	}
+	if b.Len() == 0 {
+		return "\n       Comprueba que el puerto sea el de conexión, que el teléfono esté\n" +
+			"       desbloqueado y que ambos sigan en la misma red Wi-Fi."
 	}
 	return b.String()
 }
@@ -311,25 +341,20 @@ func DisconnectAndroidWifi(ctx *project.ProjectContext, target string) (string, 
 		return "", fmt.Errorf("[ERROR] Falta la dirección o el dispositivo a desconectar")
 	}
 	address := target
-	// El panel pasa el serial que devuelve `adb devices`, que en Android 11+
-	// es el nombre mDNS (adb-XXXX._adb-tls-connect._tcp). `adb disconnect`
-	// solo acepta IP:PUERTO, así que se resuelve la dirección desde mDNS.
+	// adb 37 expone conexiones inalámbricas con el serial mDNS y acepta ese
+	// mismo serial en `adb disconnect`; desconectar por su IP:PUERTO falla.
 	if strings.Contains(target, "_adb-tls") {
-		services, err := DiscoverAndroidWifi(ctx)
-		if err == nil {
-			for _, s := range services {
-				if s.Type == "connect" && strings.Replace(s.Name, "_adb-tls", "._adb-tls", 1) == target {
-					address = s.Address
-					break
-				}
-			}
+		if !isMdnsConnectSerial(target) {
+			return "", fmt.Errorf("[ERROR] Identificador de conexión inalámbrica no válido: %q", target)
 		}
-	}
-	if err := validateAndroidAddress(address); err != nil {
+	} else if err := validateAndroidAddress(address); err != nil {
 		return "", err
 	}
 	out, err := adbCommandTimeout(ctx, 10*time.Second, "disconnect", address)
 	if err != nil {
+		if strings.Contains(strings.ToLower(out), "no such device") {
+			return "El dispositivo ya no estaba conectado.", nil
+		}
 		return out, fmt.Errorf("[ERROR] No se pudo desconectar %s.\n%s", address, strings.TrimSpace(out))
 	}
 	return out, nil
@@ -407,6 +432,12 @@ type AndroidMdnsService struct {
 	Address string `json:"address"`
 }
 
+func isMdnsConnectSerial(serial string) bool {
+	serial = strings.ToLower(strings.TrimSpace(serial))
+	return strings.HasPrefix(serial, "adb-") &&
+		strings.HasSuffix(serial, "_adb-tls-connect._tcp")
+}
+
 // DiscoverAndroidWifi usa mDNS (el mismo mecanismo que Android Studio) para
 // encontrar telefonos con depuracion inalambrica sin escribir la IP a mano.
 // Devuelve los servicios de emparejamiento y de conexion por separado.
@@ -421,7 +452,7 @@ func DiscoverAndroidWifi(ctx *project.ProjectContext) ([]AndroidMdnsService, err
 }
 
 func parseAndroidMdns(out string) []AndroidMdnsService {
-	var services []AndroidMdnsService
+	services := make([]AndroidMdnsService, 0)
 	seen := map[string]bool{}
 	for _, line := range strings.Split(out, "\n") {
 		fields := strings.Fields(strings.TrimSpace(line))

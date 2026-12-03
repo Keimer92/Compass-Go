@@ -443,8 +443,14 @@ export interface AndroidMdnsService {
   type: 'pairing' | 'connect'
   address: string
 }
-export const androidDevices = () => call<AndroidDevice[]>(M('AndroidDevices'))
-export const androidWifiDiscover = () => call<AndroidMdnsService[]>(M('AndroidWifiDiscover'))
+export const androidDevices = async () => {
+  const devices = await call<AndroidDevice[] | null>(M('AndroidDevices'))
+  return Array.isArray(devices) ? devices : []
+}
+export const androidWifiDiscover = async () => {
+  const services = await call<AndroidMdnsService[] | null>(M('AndroidWifiDiscover'))
+  return Array.isArray(services) ? services : []
+}
 export const androidWifiPair = (host: string, port: number, code: string) =>
   call<string>(M('AndroidWifiPair'), host, port, code)
 export const androidWifiConnect = (address: string) => call<string>(M('AndroidWifiConnect'), address)

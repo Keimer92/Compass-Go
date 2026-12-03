@@ -19,6 +19,7 @@
   let refreshing = $state(false)
   let autofilling = $state(false)
   let note = $state<{ kind: 'ok' | 'err'; text: string } | null>(null)
+  let forgetDevice = $state<AndroidDevice | null>(null)
 
   // Un bridge que no responde no debe dejar los botones bloqueados para siempre.
   const bounded = <T>(p: Promise<T>, ms = 30000): Promise<T> =>
@@ -112,9 +113,8 @@
       const { host, port } = splitAddress(pairing.address)
       pairHost = host
       pairPort = port
-    } else if (conn && !pairHost) {
-      // Sin diálogo de emparejamiento solo se conoce la IP: se rellena ya y
-      // el puerto se completa al abrir «Emparejar dispositivo con código».
+    } else if (conn) {
+      // No conservar un puerto de emparejamiento anterior si ya no se anuncia.
       pairHost = splitAddress(conn.address).host
       pairPort = ''
     }
@@ -131,12 +131,16 @@
       const { pairing } = applyDiscovery(found)
       note = pairing
         ? { kind: 'ok', text: `Puerto de emparejamiento ${pairing.address} rellenado. Falta solo el código.` }
-        : { kind: 'err', text: 'El teléfono aún no anuncia emparejamiento. Abre «Emparejar dispositivo con código», vuelve a pulsar Buscar y escribe el código.' }
+        : { kind: 'err', text: 'No se detectó el puerto de emparejamiento. Abre «Emparejar dispositivo con código» y usa la IP y el puerto de ese diálogo, no los de la pantalla principal.' }
     } catch (e) {
       note = { kind: 'err', text: (e as Error).message }
     } finally {
       autofilling = false
     }
+  }
+
+  function searchPairing() {
+    void autofillPairing()
   }
 
   async function discover() {
@@ -152,7 +156,7 @@
               ? 'Emparejamiento en ' + pairing.address + '. IP y puerto ya rellenados: escribe solo el código de 6 dígitos y pulsa Emparejar.'
               : pairing
                 ? `Emparejamiento en ${pairing.address}. IP y puerto rellenados: escribe el código y pulsa Emparejar; si ya lo está, conecta con ${conn?.address}.`
-                : `Teléfono encontrado en ${conn?.address}. Ya está emparejado: pulsa Conectar. Para emparejar de nuevo, abre «Emparejar dispositivo con código», vuelve a pulsar Buscar y escribe solo el código.`,
+              : `Solo se detectó el puerto de conexión ${conn?.address}. Para emparejar, abre «Emparejar dispositivo con código» y usa el puerto distinto que muestra ese diálogo; no uses el puerto de la pantalla principal.`,
           }
         : {
             kind: 'err',
@@ -236,8 +240,13 @@
     }
   }
 
-  function disconnect(d: AndroidDevice) {
-    void run('disconnect', () => androidWifiDisconnect(d.serial), `Desconectado ${d.serial}`)
+  async function disconnect(d: AndroidDevice, explainForget = false) {
+    await run(
+      'disconnect',
+      () => androidWifiDisconnect(d.serial),
+      `Conexión eliminada: ${d.model || d.serial}`,
+    )
+    if (explainForget && note?.kind === 'ok') forgetDevice = d
   }
 
   const stateLabel: Record<string, string> = {
@@ -297,7 +306,9 @@
                   {busy === 'enable' ? 'Activando…' : 'Pasar a Wi-Fi'}
                 </button>
               {:else if d.transport === 'wifi'}
-                <button class="dev-act danger" disabled={busy === 'disconnect'} onclick={() => disconnect(d)}>Desconectar</button>
+                <button class="dev-act danger" disabled={busy === 'disconnect'} onclick={() => disconnect(d, true)}>
+                  {busy === 'disconnect' ? 'Eliminando…' : 'Eliminar'}
+                </button>
               {/if}
             </li>
           {/each}
@@ -322,11 +333,18 @@
       </section>
 
       <section class="adb-sec">
-        <h3 class="adb-title">Emparejar (Android 11+)</h3>
-        <p class="adb-hint">Datos del diálogo «Emparejar dispositivo con código».</p>
+        <div class="adb-pair-head">
+          <div>
+            <h3 class="adb-title">Emparejar (Android 11+)</h3>
+            <p class="adb-hint">Busca los datos del diálogo del teléfono; luego solo escribe el código.</p>
+          </div>
+          <button class="adb-refresh" disabled={autofilling} onclick={searchPairing}>
+            {autofilling ? 'Buscando…' : 'Buscar IP y puerto'}
+          </button>
+        </div>
         <div class="adb-form pair">
-          <input class="adb-input" placeholder="IP" bind:value={pairHost} />
-          <input class="adb-input port" placeholder="Puerto" bind:value={pairPort} />
+          <input class="adb-input" aria-label="IP de emparejamiento" placeholder="IP" bind:value={pairHost} />
+          <input class="adb-input port" aria-label="Puerto de emparejamiento" placeholder="Puerto" bind:value={pairPort} />
           <input class="adb-input code" placeholder="Código" bind:value={pairCode}
                  oninput={() => {
                    if (pairCode.trim().length >= 6 && (!pairHost || !pairPort)) void autofillPairing(true)
@@ -377,8 +395,35 @@
   </div>
 </div>
 
+{#if forgetDevice}
+  <div class="modal-backdrop" onclick={() => (forgetDevice = null)} role="presentation">
+    <div class="modal forget-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Olvidar dispositivo Android">
+      <div class="modal-head">
+        <span>Conexión eliminada</span>
+        <button onclick={() => (forgetDevice = null)}>×</button>
+      </div>
+      <p>
+        Se desconectó <b>{forgetDevice.model || forgetDevice.serial}</b> de Compass.
+        El emparejamiento sigue guardado en el teléfono.
+      </p>
+      <p>Para olvidarlo también, en Android abre:</p>
+      <ol>
+        <li><b>Opciones de desarrollador → Depuración inalámbrica</b>.</li>
+        <li>En <b>Dispositivos emparejados</b>, selecciona este PC y pulsa <b>Olvidar</b>.</li>
+      </ol>
+      <div class="modal-actions">
+        <button onclick={() => (forgetDevice = null)}>Entendido</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
   .adb { width: 680px; }
+  .forget-modal { width: min(440px, calc(100vw - 32px)); }
+  .forget-modal p, .forget-modal ol { margin: 12px 0; color: var(--text); font-size: 12px; line-height: 1.55; }
+  .forget-modal ol { padding-left: 22px; }
+  .forget-modal li { margin: 4px 0; }
   .adb-sec { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
   .adb-head { display: flex; align-items: center; justify-content: space-between; }
   .adb-tools { display: flex; gap: 6px; }
@@ -415,6 +460,7 @@
   .dev-act:disabled { opacity: .5; cursor: default; }
   .adb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 640px) { .adb-cols { grid-template-columns: 1fr; } }
+  .adb-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .adb-form { display: flex; gap: 6px; }
   .adb-form.pair { flex-wrap: wrap; }
   .adb-input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text); font: inherit; font-size: 11px; }
