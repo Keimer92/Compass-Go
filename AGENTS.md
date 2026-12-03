@@ -1827,6 +1827,14 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   cada una (`terminal.go`). Al montar, `restoreTerminals` llama a
   `ListTerminals()` y reconstruye las pestañas con el mismo id, repintando el
   búfer, así que un build en curso no se interrumpe al editar la UI.
+- **Las CLI cierran su pestaña al salir**: las pestañas de Vibe Coding
+  (`launchVibe` → `runNamedTask(..., autoClose=true)`) se marcan `autoClose` y,
+  al llegar `pty:exit`, `closeTerminal` + `closeTab` las eliminan tras 500 ms.
+  Así `workbuddy-switch` puede matar CodeBuddy al cambiar de cuenta y la
+  pestaña desaparece, como una terminal de Windows al terminar su comando. Las
+  tareas (builds, tests) **no** llevan la marca: conservan la salida y el aviso
+  «─ proceso terminado ─». Las sesiones restauradas de una CLI que ya había
+  muerto se descartan en vez de reaparecer muertas.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

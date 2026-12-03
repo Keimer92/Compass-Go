@@ -65,8 +65,9 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   desenfoque, modales de cristal, ojos con imagen propia a todo el ancho de ambos paneles
   (Rinnegan a la izquierda, Mangekyō a la derecha; un clic abre el selector y la
   imagen se copia a la carpeta de Compass para no depender del original),
-  estados para las tareas, instancia única por proyecto y recarga HMR sin perder
-  las terminales.
+  estados para las tareas, CLI que cierran su pestaña al salir (cambiar de
+  cuenta en CodeBuddy ya no deja terminales muertas), instancia única por
+  proyecto y recarga HMR sin perder las terminales.
   Los eventos se anuncian con voces en español («Tarea terminada», «Commit
   realizado») elegibles por evento desde Opciones.
 

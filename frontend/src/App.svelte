@@ -41,6 +41,11 @@
     ptyId: string | null
     exited: boolean
     project: string
+    // autoClose: la pestana pertenece a una CLI interactiva (CodeBuddy,
+    // Claude Code, opencode...). Al morir el proceso se cierra sola, igual que
+    // una terminal de Windows al salir su comando. Las tareas (builds, tests)
+    // no lo llevan: su salida se queda para leerla.
+    autoClose?: boolean
   }
 
   let workspace = $state<WorkspaceInfo>({ projects: [], active: 0 })
@@ -457,7 +462,7 @@
         return
       }
       lastError = ''
-      await runNamedTask(tool.title, t, true)
+      await runNamedTask(tool.title, t, true, true)
     } catch (e) {
       lastError = 'ERROR: ' + (e as Error).message
     }
@@ -583,15 +588,17 @@
         // Una TUI que muere sin desactivar el mouse deja la rueda capturada:
         // al cerrar el proceso se restauran los modos para poder hacer scroll.
         entry.term.write('\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1005l\x1b[?1006l')
-        entry.term.writeln('\r\n\x1b[2m─ proceso terminado ─\x1b[0m')
+        // Las CLI se cierran solas: no tiene sentido dejar el aviso de fin.
+        if (!tab?.autoClose) entry.term.writeln('\r\n\x1b[2m─ proceso terminado ─\x1b[0m')
       }
       if (tab) {
         tab.exited = true
         tab.ptyId = null
       }
       // El ojo celebra o se lamenta. Un codigo negativo es un cierre
-      // forzado (cerrar la pestana): no es un fallo de la tarea.
-      if (typeof d.code === 'number') {
+      // forzado (cerrar la pestana): no es un fallo de la tarea. Las CLI que
+      // se cierran solas no avisan: el cambio de cuenta las mata a proposito.
+      if (typeof d.code === 'number' && !tab?.autoClose) {
         if (d.code === 0) {
           flashMood('success')
           // Las terminales manuales no son tareas: no merecen un toast.
@@ -608,6 +615,18 @@
       // El comando/tarea pudo tocar el repo (git, builds, generacion de
       // codigo): que el explorador vuelva a leer el estado.
       notifyRepoChanged()
+      // Las CLI interactivas cierran su pestana al salir, como una terminal de
+      // Windows al terminar su comando. Las tareas no: su salida se conserva.
+      if (tab?.autoClose) {
+        const key = tab.key
+        const pty = d.id
+        // La pausa minima deja pintar la ultima salida y evita desmontar xterm
+        // mientras aun llegan bytes del tap.
+        setTimeout(() => {
+          if (!tabs.some((t) => t.key === key)) return
+          void closeTerminal(pty).finally(() => void closeTab(key))
+        }, 500)
+      }
     })
     // El alto/ancho del terminal cambia al cargar las cards de otro proyecto,
     // al plegar el panel derecho o al redimensionar la ventana. El observer
@@ -692,14 +711,25 @@
       return
     }
     if (!list.length) return
+    // Para saber si una sesion restaurada es una CLI interactiva (y debe
+    // cerrarse al salir) hace falta el catalogo, que puede no haber llegado.
+    if (!vibeTools.length) await loadVibeTools()
+    const isCliLabel = (label: string) =>
+      vibeTools.some((t) => label === t.title || label.startsWith(t.title + ' · '))
 
     for (const s of list) {
       if (tabs.some((t) => t.ptyId === s.id)) continue
+      // Una CLI que ya habia terminado no se resucita como pestana muerta:
+      // se descarta la sesion y se sigue, igual que al cerrarse sola.
+      if (s.exited && isCliLabel(s.label || '')) {
+        void closeTerminal(s.id)
+        continue
+      }
       const key = ++seq
       // ptyId se fija DESPUES de pintar el bufer: si se fijara antes, un
       // chunk que llegue mientras se monta el xterm se escribiria antes que
       // la salida historica y el orden quedaria invertido.
-      tabs.push({ key, label: s.label || 'Terminal', ptyId: null, exited: s.exited, project: s.project })
+      tabs.push({ key, label: s.label || 'Terminal', ptyId: null, exited: s.exited, project: s.project, autoClose: isCliLabel(s.label || '') })
       mountTerm(key)
       await attachTerm(key)
       const entry = terms.get(key)
@@ -1336,7 +1366,7 @@
   // fresh = true crea siempre una pestaña nueva (CLIs interactivas); con false
   // se reutiliza la pestaña de la card para tareas de build, que no tiene
   // sentido lanzar dos veces.
-  async function runNamedTask(label: string, task: string, fresh = false) {
+  async function runNamedTask(label: string, task: string, fresh = false, autoClose = false) {
     // Reutiliza la pestana de esa card solo si es del MISMO proyecto; asi dos
     // proyectos con una card "Windows" no comparten terminal.
     const project = workspace.projects[workspace.active]?.path ?? ''
@@ -1355,7 +1385,7 @@
 
     const key = ++seq
     const tabLabel = fresh ? uniqueTabLabel(label, project) : label
-    tabs.push({ key, label: tabLabel, ptyId: null, exited: false, project })
+    tabs.push({ key, label: tabLabel, ptyId: null, exited: false, project, autoClose })
     mountTerm(key)
     await attachTerm(key)
     await activate(key)
