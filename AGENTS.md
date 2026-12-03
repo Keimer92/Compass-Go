@@ -658,8 +658,10 @@ siguiente versión.
   El marco ocupa **todo el ancho del panel** y la altura la marca la imagen
   (`width:100%`, `height:auto`, tope de 340 px), así que las imágenes grandes
   ganan tamaño con el panel. `ResizeObserver` mide el marco real: si la imagen
-  se ampliaría más de 2×, el rótulo avisa en ámbar («Resolución baja») con las
-  medidas y el tamaño recomendado en el tooltip. Los SVG quedan exentos.
+  se ampliaría más de 2×, el tooltip avisa («Resolución baja») con las
+  medidas y el tamaño recomendado. Los SVG quedan exentos. Bajo la imagen no
+  se pinta ningún texto: solo la imagen (el nombre y los avisos van en el
+  `title`).
   Las imágenes elegidas se **copian** a `%LOCALAPPDATA%\compass\eyes\<panel>.<ext>`
   (`storeEye`) y se guarda esa ruta: mover o borrar el original no rompe el
   panel. Las rutas antiguas externas se migran al leer; `ResetEyeImage` borra la

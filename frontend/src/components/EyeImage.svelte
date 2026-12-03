@@ -46,15 +46,6 @@
       ? `${natural.w}×${natural.h} px · recomendado ${Math.ceil(frameSize.w * 2)}×${Math.ceil(frameSize.h * 2)}`
       : ''
   )
-  let detail = $derived(
-    error
-      ? error
-      : quality
-        ? quality
-        : info?.default || !fileName
-          ? 'Predeterminada'
-          : fileName
-  )
 
   // Reduce la imagen a 32x32 y agrupa los pixeles opacos en cubos de color.
   // El cubo con mas presencia da el color medio de esa zona dominante.
@@ -203,11 +194,6 @@
       >↺</button>
     {/if}
   </div>
-
-  <div class="eye-meta">
-    <span class="eye-name">{label}</span>
-    <span class="eye-detail" class:bad={!!error} class:warn={!!quality && !error}>{detail}</span>
-  </div>
 </div>
 
 <style>
@@ -318,20 +304,6 @@
   .eye-widget.success .eye-button img { filter: drop-shadow(0 0 13px rgba(255, 190, 92, .9)); }
   .eye-widget.error .eye-frame { animation: eyeShake .5s ease-in-out 2; }
   .eye-widget.error .eye-button img { filter: drop-shadow(0 0 15px rgba(240, 32, 52, .95)); }
-
-  .eye-meta { display: flex; align-items: baseline; justify-content: center; gap: 7px; width: 100%; line-height: 1.2; }
-  .eye-name { color: #ff8b78; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; flex-shrink: 0; }
-  .left .eye-name { color: #d8a7ff; }
-  .eye-detail {
-    color: var(--muted);
-    font-size: 10px;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .eye-detail.bad { color: var(--danger); }
-  .eye-detail.warn { color: var(--warning); }
 
   @keyframes haloPulse { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
   @keyframes eyeShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
