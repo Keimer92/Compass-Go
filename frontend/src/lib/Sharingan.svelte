@@ -69,6 +69,13 @@
           <circle cx="60" cy="38" r="30" fill={`url(#iris-${uid})`} />
           <circle cx="60" cy="38" r="30.5" fill="none" stroke="#ff7a66" stroke-width=".8" opacity=".55" />
           <circle cx="60" cy="38" r="17" fill="none" stroke="#ffc0a7" stroke-width=".7" opacity=".26" />
+          {#each [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as angle}
+            <line
+              x1="60" y1="9" x2="60" y2="20"
+              stroke="#2a0209" stroke-width=".7" opacity=".28"
+              transform={`rotate(${angle} 60 38)`}
+            />
+          {/each}
 
           <g class="pattern">
             {#each [0, 60, 120, 180, 240, 300] as angle}
@@ -85,6 +92,7 @@
                 <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207" />
               </g>
             {/each}
+            <circle cx="60" cy="38" r="12.5" fill="none" stroke="#ff6b57" stroke-width=".8" opacity=".35" />
             <circle class="pupil" cx="60" cy="38" r="9" fill={`url(#pupil-${uid})`} />
           </g>
 
