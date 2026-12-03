@@ -23,6 +23,16 @@
     onmode: (mode: ThemeMode) => void
   } = $props()
 
+  // Ribbon de acentos predefinidos. El primero es el de fabrica (vacio).
+  const ACCENTS: { value: string; color: string; label: string }[] = [
+    { value: '', color: '#f2842c', label: 'Naranja' },
+    { value: '#3ddc97', color: '#3ddc97', label: 'Mint' },
+    { value: '#f472b6', color: '#f472b6', label: 'Pink' },
+    { value: '#22d3ee', color: '#22d3ee', label: 'Cyan' },
+    { value: '#a78bfa', color: '#a78bfa', label: 'Púrpura' },
+    { value: '#ef4444', color: '#ef4444', label: 'Escarlata' },
+  ]
+
   let modules = $state<ModuleInfo[]>([])
   let hidden = $state<string[]>([])
   let order = $state<string[]>([])
@@ -91,11 +101,6 @@
   function setAccentColor(value: string) {
     accentColor = value
     preview({ accent_color: value })
-  }
-
-  function resetAccentColor() {
-    accentColor = ''
-    preview({ accent_color: '' })
   }
 
   function setSize(next: Settings['card_size']) {
@@ -221,24 +226,26 @@
     </section>
 
     <section class="iface-sec">
-      <div class="iface-head">
-        <h3 class="iface-title">Acento de la interfaz</h3>
-        <button class="iface-reset" onclick={resetAccentColor}>Restablecer</button>
+      <h3 class="iface-title">Acento de la interfaz</h3>
+      <div class="accent-ribbon" role="radiogroup" aria-label="Acento de la interfaz">
+        {#each ACCENTS as a}
+          <button
+            type="button"
+            class="accent-chip"
+            class:active={accentColor === a.value}
+            style={`--chip:${a.color}`}
+            role="radio"
+            aria-checked={accentColor === a.value}
+            aria-label={a.label}
+            title={a.label}
+            onclick={() => setAccentColor(a.value)}
+          >
+            <span class="accent-dot" aria-hidden="true"></span>
+            <span class="accent-name">{a.label}</span>
+          </button>
+        {/each}
       </div>
-      <div class="accent-row">
-        <label class="accent-swatch" title="Elegir color de énfasis">
-          <input
-            type="color"
-            value={accentColor || '#f2842c'}
-            aria-label="Color de énfasis de la interfaz"
-            oninput={(e) => setAccentColor(e.currentTarget.value)}
-          />
-        </label>
-        <div class="accent-text">
-          <span class="accent-value">{accentColor ? accentColor.toUpperCase() : 'Naranja predeterminado'}</span>
-          <span class="accent-sub">Botones, bordes de foco, pestañas activas y realces</span>
-        </div>
-      </div>
+      <p class="iface-hint">Tiñe botones, bordes de foco, pestañas activas y realces. Se previsualiza al instante.</p>
     </section>
 
     <section class="iface-sec">
@@ -323,15 +330,13 @@
   .iface-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.5; }
   .iface-reset { padding: 3px 9px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
   .iface-reset:hover { color: var(--text); border-color: var(--accent); }
-  .accent-row { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
-  .accent-swatch { position: relative; display: grid; place-items: center; flex-shrink: 0; }
-  .accent-swatch input { width: 34px; height: 34px; padding: 0; border: 1px solid var(--border-strong); border-radius: 9px; background: none; cursor: pointer; transition: box-shadow .14s ease, border-color .14s ease, transform .12s ease; }
-  .accent-swatch input:hover, .accent-swatch input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); outline: none; transform: scale(1.05); }
-  .accent-swatch input::-webkit-color-swatch-wrapper { padding: 2px; }
-  .accent-swatch input::-webkit-color-swatch { border: none; border-radius: 6px; }
-  .accent-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .accent-value { font-size: 12px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
-  .accent-sub { font-size: 10px; color: var(--muted); }
+  .accent-ribbon { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .accent-chip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 4px 7px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, background .14s ease, transform .12s ease, color .14s ease; }
+  .accent-chip:hover { border-color: color-mix(in srgb, var(--chip) 55%, var(--border)); transform: translateY(-1px); color: var(--text); }
+  .accent-chip.active { border-color: var(--chip); background: color-mix(in srgb, var(--chip) 15%, var(--surface-2)); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--chip) 45%, transparent); }
+  .accent-chip:focus-visible { outline: 2px solid var(--chip); outline-offset: 2px; }
+  .accent-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--chip); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 7px color-mix(in srgb, var(--chip) 45%, transparent); transition: box-shadow .14s ease, transform .12s ease; }
+  .accent-chip.active .accent-dot { box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), 0 0 12px color-mix(in srgb, var(--chip) 75%, transparent); transform: scale(1.06); }
   .iface-slider { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
   .iface-slider span { display: flex; justify-content: space-between; color: var(--text); }
   .iface-slider b { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }

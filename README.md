@@ -60,12 +60,12 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Detalles de comodidad.** Una paleta propia (azul marino con acento naranja
   y acentos violeta/turquesa) y modo **Sistema / Claro / Oscuro**; la variante
   clara se deriva con contraste WCAG. Panel **Interfaz** para densidad, anchos
-  laterales, acento global y por módulo, visibilidad, orden, modales de cristal,
-  ojos con imagen propia en
-  lo alto de ambos paneles (Rinnegan a la izquierda, Mangekyō a la derecha; un
-  clic abre el selector de archivos y la elección se guarda por panel), estados
-  para las tareas, instancia única por proyecto y recarga HMR sin perder las
-  terminales.
+  laterales, ribbon de acentos globales y acento por módulo, visibilidad, orden,
+  modales de cristal, ojos con imagen propia a todo el ancho de ambos paneles
+  (Rinnegan a la izquierda, Mangekyō a la derecha; un clic abre el selector y la
+  imagen se copia a la carpeta de Compass para no depender del original),
+  estados para las tareas, instancia única por proyecto y recarga HMR sin perder
+  las terminales.
   Los eventos se anuncian con voces en español («Tarea terminada», «Commit
   realizado») elegibles por evento desde Opciones.
 

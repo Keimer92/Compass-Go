@@ -23,24 +23,28 @@
   let natural = $state({ w: 0, h: 0 })
   // Color dominante de la imagen: rellena las bandas que deja el encuadre.
   let dominant = $state('')
+  // Tamano real del marco: el ojo ocupa todo el ancho del panel, asi que el
+  // aviso de resolucion se calcula con estas medidas y no con una constante.
+  let frameEl: HTMLDivElement
+  let frameSize = $state({ w: 138, h: 88 })
 
   let label = $derived(panel === 'left' ? 'Rinnegan' : 'Sharingan')
   let src = $derived(info?.src ?? '')
   let fileName = $derived(
     (info?.path ?? '').split(/[\\/]/).pop() ?? ''
   )
-  // El hueco mide 138x88 CSS px; a 2x hacen falta 276x176 reales. Los SVG son
+  // A 2x hacen falta el doble de pixeles que el marco real. Los SVG son
   // vectoriales y no se degradan, asi que quedan fuera del aviso.
   let quality = $derived.by(() => {
     if (!natural.w || !natural.h || src.startsWith('data:image/svg')) return ''
-    const scale = Math.min(138 / natural.w, 88 / natural.h)
+    const scale = Math.min(frameSize.w / natural.w, frameSize.h / natural.h)
     if (scale > 0.5) return 'Resolución baja'
-    const ratio = natural.w / natural.h
-    if (ratio < 0.85 || ratio > 2.6) return 'Proporción rara'
     return ''
   })
   let qualityTitle = $derived(
-    quality ? `${natural.w}×${natural.h} px · recomendado 276×176` : ''
+    quality
+      ? `${natural.w}×${natural.h} px · recomendado ${Math.ceil(frameSize.w * 2)}×${Math.ceil(frameSize.h * 2)}`
+      : ''
   )
   let detail = $derived(
     error
@@ -108,6 +112,20 @@
     }
   })
 
+  // El ancho del panel se puede ajustar desde Interfaz: el aviso de calidad
+  // debe seguir al marco en vivo, no a un tamano fijo.
+  onMount(() => {
+    if (!frameEl) return
+    const ro = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect
+      if (box && box.width > 0 && box.height > 0) {
+        frameSize = { w: box.width, h: box.height }
+      }
+    })
+    ro.observe(frameEl)
+    return () => ro.disconnect()
+  })
+
   async function choose() {
     if (busy) return
     busy = true
@@ -156,7 +174,12 @@
   title={error ||
     `${label} · ${fileName || 'Predeterminada'}${qualityTitle ? ` · ${qualityTitle}` : ''}`}
 >
-  <div class="eye-frame" class:has-fill={!!dominant} style={`--eye-fill: ${dominant || 'transparent'}`}>
+  <div
+    class="eye-frame"
+    class:has-fill={!!dominant}
+    style={`--eye-fill: ${dominant || 'transparent'}`}
+    bind:this={frameEl}
+  >
     <span class="halo" aria-hidden="true"></span>
     <button
       class="eye-button"
@@ -202,8 +225,8 @@
 
   .eye-frame {
     position: relative;
-    width: 138px;
-    height: 88px;
+    width: 100%;
+    min-height: 76px;
     border-radius: 10px;
     transition: background .2s ease, box-shadow .2s ease;
   }
@@ -227,7 +250,7 @@
     position: relative;
     display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
     padding: 0;
     border: 0;
     background: none;
@@ -240,7 +263,8 @@
   .eye-button img {
     display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
+    max-height: 340px;
     object-fit: contain;
     filter: drop-shadow(0 0 7px color-mix(in srgb, var(--eye-red) 44%, transparent));
     user-select: none;
@@ -295,16 +319,16 @@
   .eye-widget.error .eye-frame { animation: eyeShake .5s ease-in-out 2; }
   .eye-widget.error .eye-button img { filter: drop-shadow(0 0 15px rgba(240, 32, 52, .95)); }
 
-  .eye-meta { display: flex; align-items: baseline; gap: 7px; max-width: 100%; line-height: 1.2; }
+  .eye-meta { display: flex; align-items: baseline; justify-content: center; gap: 7px; width: 100%; line-height: 1.2; }
   .eye-name { color: #ff8b78; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; flex-shrink: 0; }
   .left .eye-name { color: #d8a7ff; }
   .eye-detail {
     color: var(--muted);
     font-size: 10px;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 84px;
   }
   .eye-detail.bad { color: var(--danger); }
   .eye-detail.warn { color: var(--warning); }

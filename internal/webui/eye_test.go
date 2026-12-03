@@ -37,8 +37,9 @@ func TestEyeImageDefaultsPerPanel(t *testing.T) {
 	}
 }
 
-func TestEyeImageCustomIsPerPanelAndResets(t *testing.T) {
-	t.Setenv("LOCALAPPDATA", t.TempDir())
+func TestEyeImageCustomIsCopiedPerPanelAndResets(t *testing.T) {
+	local := t.TempDir()
+	t.Setenv("LOCALAPPDATA", local)
 	dir := t.TempDir()
 	png, err := base64.StdEncoding.DecodeString(tinyPNG)
 	if err != nil {
@@ -55,8 +56,11 @@ func TestEyeImageCustomIsPerPanelAndResets(t *testing.T) {
 
 	b := &Bridge{}
 	left := b.EyeImage("left")
-	if left.Default || left.Path != path {
+	if left.Default {
 		t.Fatalf("el panel izquierdo deberia usar la imagen elegida: %+v", left)
+	}
+	if left.Path == path || !insideEyeDir(left.Path) {
+		t.Fatalf("la imagen deberia copiarse a la carpeta de Compass, got %q", left.Path)
 	}
 	if !strings.HasPrefix(left.Src, "data:image/png;base64,") {
 		t.Fatalf("src inesperado: %.40s", left.Src)
@@ -71,6 +75,39 @@ func TestEyeImageCustomIsPerPanelAndResets(t *testing.T) {
 	}
 	if settings.Load().EyeImages != nil {
 		t.Fatal("reset debe borrar la entrada guardada")
+	}
+	if _, err := os.Stat(left.Path); !os.IsNotExist(err) {
+		t.Errorf("reset deberia borrar la copia guardada: %v", err)
+	}
+}
+
+// La copia debe sobrevivir a que el usuario mueva o borre el original.
+func TestEyeImageCopySurvivesOriginalDeletion(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	dir := t.TempDir()
+	png, err := base64.StdEncoding.DecodeString(tinyPNG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "original.png")
+	if err := os.WriteFile(path, png, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	s := settings.Load()
+	s.EyeImages = map[string]string{"right": path}
+	settings.Save(s)
+
+	b := &Bridge{}
+	if got := b.EyeImage("right"); got.Default {
+		t.Fatalf("la primera lectura deberia migrar la copia: %+v", got)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	got := b.EyeImage("right")
+	if got.Default || got.Src == "" || got.Error != "" {
+		t.Fatalf("la copia deberia seguir disponible tras borrar el original: %+v", got)
 	}
 }
 

@@ -575,8 +575,9 @@ siguiente versión.
     `ThemePreview` calcula la paleta sin guardar para el modal de Interfaz, y
     al cerrar (guardar o cancelar) `App.svelte` relee `GetTheme`.
 - **Interfaz personalizable** (`frontend/src/components/InterfacePanel.svelte`):
-  el botón "Interfaz" del pie abre modo de color, **acento global** (muestra de
-  color + Restablecer), densidad (`compact|cozy|large`), ancho de barra lateral
+  el botón "Interfaz" del pie abre modo de color, **acento global** (ribbon de
+  presets: Naranja, Mint, Pink, Cyan, Púrpura y Escarlata; sin color picker),
+  densidad (`compact|cozy|large`), ancho de barra lateral
   (200–360) y panel derecho (240–480), y la lista de módulos con visibilidad,
   orden y acento propio (este último pisa al global solo en su card). El **orden y la visibilidad se aplican en
   el backend** (`applyModulePrefs` en `internal/webui/menu.go`) usando
@@ -645,10 +646,15 @@ siguiente versión.
   guarda la ruta solo para ese panel en `settings.EyeImages` (`left`/`right`);
   el botón ↺ (`Bridge.ResetEyeImage`) vuelve a la predeterminada. Si el archivo
   desaparece o no es una imagen, se muestra la predeterminada con un aviso.
-  La imagen se pinta con `object-fit: contain` (nunca se deforma); si se
-  ampliaría más de 2× o su proporción se aleja de 120:76, el rótulo avisa en
-  ámbar («Resolución baja» / «Proporción rara») con las medidas reales en el
-  tooltip. El tamaño recomendado es 276×176 px o mayor; los SVG quedan exentos.
+  El marco ocupa **todo el ancho del panel** y la altura la marca la imagen
+  (`width:100%`, `height:auto`, tope de 340 px), así que las imágenes grandes
+  ganan tamaño con el panel. `ResizeObserver` mide el marco real: si la imagen
+  se ampliaría más de 2×, el rótulo avisa en ámbar («Resolución baja») con las
+  medidas y el tamaño recomendado en el tooltip. Los SVG quedan exentos.
+  Las imágenes elegidas se **copian** a `%LOCALAPPDATA%\compass\eyes\<panel>.<ext>`
+  (`storeEye`) y se guarda esa ruta: mover o borrar el original no rompe el
+  panel. Las rutas antiguas externas se migran al leer; `ResetEyeImage` borra la
+  copia y vuelve a la predeterminada.
   `App.svelte` mantiene `mood` (`idle` / `working` / `success` / `error`) y
   destella `success` o `error` 2.6 s al recibir `pty:exit` con `code` 0 o >0
   (un código negativo es un cierre forzado y no cuenta): `working` acelera el
