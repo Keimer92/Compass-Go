@@ -1,0 +1,230 @@
+<script lang="ts">
+  // Imagen del ojo de cada panel. Por defecto se usa la version embebida; el
+  // clic abre el selector nativo y la eleccion se guarda solo para ese panel.
+  import { onMount } from 'svelte'
+  import {
+    eyeImage,
+    pickEyeImage,
+    resetEyeImage,
+    type EyeImageInfo,
+  } from '../lib/bridge'
+
+  type Mood = 'idle' | 'working' | 'success' | 'error'
+
+  let {
+    panel = 'right' as 'left' | 'right',
+    mood = 'idle' as Mood,
+  }: { panel?: 'left' | 'right'; mood?: Mood } = $props()
+
+  let info = $state<EyeImageInfo | null>(null)
+  let busy = $state(false)
+  let error = $state('')
+
+  let label = $derived(panel === 'left' ? 'Rinnegan' : 'Sharingan')
+  let src = $derived(info?.src ?? '')
+  let fileName = $derived(
+    (info?.path ?? '').split(/[\\/]/).pop() ?? ''
+  )
+  let detail = $derived(
+    error
+      ? error
+      : info?.default || !fileName
+        ? 'Predeterminada'
+        : fileName
+  )
+
+  onMount(async () => {
+    try {
+      info = await eyeImage(panel)
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+    }
+  })
+
+  async function choose() {
+    if (busy) return
+    busy = true
+    error = ''
+    try {
+      const next = await pickEyeImage(panel)
+      if (next?.src) info = next
+      if (next?.error) error = next.error
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function reset() {
+    if (busy) return
+    busy = true
+    error = ''
+    try {
+      const next = await resetEyeImage(panel)
+      if (next?.src) info = next
+      if (next?.error) error = next.error
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e)
+    } finally {
+      busy = false
+    }
+  }
+</script>
+
+<div
+  class="eye-widget"
+  class:left={panel === 'left'}
+  class:working={mood === 'working'}
+  class:success={mood === 'success'}
+  class:error={mood === 'error'}
+  title={error || `${label} · ${detail}`}
+>
+  <div class="eye-frame">
+    <span class="halo" aria-hidden="true"></span>
+    <button
+      class="eye-button"
+      onclick={choose}
+      disabled={busy}
+      aria-label={`${label}. Clic para elegir otra imagen`}
+      title="Clic para elegir otra imagen"
+    >
+      {#if src}
+        <img {src} alt={label} draggable="false" />
+      {/if}
+      <span class="eye-overlay">{busy ? 'Leyendo…' : 'Cambiar imagen'}</span>
+    </button>
+    {#if info && !info.default}
+      <button
+        class="eye-reset"
+        onclick={reset}
+        disabled={busy}
+        title="Volver a la imagen predeterminada"
+        aria-label="Volver a la imagen predeterminada"
+      >↺</button>
+    {/if}
+  </div>
+
+  <div class="eye-meta">
+    <span class="eye-name">{label}</span>
+    <span class="eye-detail" class:bad={!!error}>{detail}</span>
+  </div>
+</div>
+
+<style>
+  .eye-widget {
+    --eye-red: #e6384f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 10px 11px;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--eye-red) 13%, transparent), transparent 70%);
+  }
+  .eye-widget.left { --eye-red: #a855f7; }
+
+  .eye-frame { position: relative; width: 138px; height: 88px; }
+
+  .halo {
+    position: absolute;
+    inset: 4px -6px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--eye-red) 34%, transparent), transparent 70%);
+    filter: blur(10px);
+    animation: haloPulse 3.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .eye-button {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+  .eye-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .eye-button:disabled { cursor: progress; }
+
+  .eye-button img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--eye-red) 44%, transparent));
+    user-select: none;
+  }
+
+  .eye-overlay {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 34px;
+    padding-bottom: 3px;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(to top, rgba(8, 10, 16, .82), transparent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    opacity: 0;
+    transition: opacity .16s ease;
+    pointer-events: none;
+  }
+  .eye-button:hover .eye-overlay,
+  .eye-button:focus-visible .eye-overlay { opacity: 1; }
+
+  .eye-reset {
+    position: absolute;
+    top: 2px;
+    right: -2px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .eye-frame:hover .eye-reset,
+  .eye-reset:focus-visible { opacity: 1; }
+  .eye-reset:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent-solid) 55%, var(--border)); }
+
+  .eye-widget.working .halo { animation-duration: .9s; }
+  .eye-widget.success .eye-button img { filter: drop-shadow(0 0 13px rgba(255, 190, 92, .9)); }
+  .eye-widget.error .eye-frame { animation: eyeShake .5s ease-in-out 2; }
+  .eye-widget.error .eye-button img { filter: drop-shadow(0 0 15px rgba(240, 32, 52, .95)); }
+
+  .eye-meta { display: flex; align-items: baseline; gap: 7px; max-width: 100%; line-height: 1.2; }
+  .eye-name { color: #ff8b78; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; flex-shrink: 0; }
+  .left .eye-name { color: #d8a7ff; }
+  .eye-detail {
+    color: var(--muted);
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 84px;
+  }
+  .eye-detail.bad { color: var(--danger); }
+
+  @keyframes haloPulse { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
+  @keyframes eyeShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .halo, .eye-frame { animation: none !important; }
+  }
+</style>

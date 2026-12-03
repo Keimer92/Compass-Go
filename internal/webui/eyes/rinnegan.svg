@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 76" width="120" height="76" role="img" aria-label="Rinnegan">
+  <defs>
+    <radialGradient id="sclera" cx="46%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#fff8f6"/>
+      <stop offset=".66" stop-color="#f2d9d8"/>
+      <stop offset="1" stop-color="#a95f6c"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="52%">
+      <stop offset="0" stop-color="#e9c6ff"/>
+      <stop offset=".26" stop-color="#b16be8"/>
+      <stop offset=".7" stop-color="#6f2aa3"/>
+      <stop offset="1" stop-color="#250a3b"/>
+    </radialGradient>
+    <radialGradient id="pupil" cx="38%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#290106"/>
+      <stop offset="1" stop-color="#050005"/>
+    </radialGradient>
+    <clipPath id="eye">
+      <path d="M4 38 Q60 -12 116 38 Q60 88 4 38Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M4 38 Q60 -12 116 38 Q60 88 4 38Z" fill="url(#sclera)"/>
+
+  <g clip-path="url(#eye)">
+    <circle cx="60" cy="38" r="30" fill="url(#iris)"/>
+    <circle cx="60" cy="38" r="30.5" fill="none" stroke="#d9a4ff" stroke-width=".8" opacity=".55"/>
+    <circle cx="60" cy="38" r="17" fill="none" stroke="#e9c6ff" stroke-width=".7" opacity=".26"/>
+
+    <g stroke="#220636" stroke-width=".7" opacity=".28">
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(0 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(30 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(60 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(90 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(120 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(150 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(180 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(210 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(240 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(270 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(300 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(330 60 38)"/>
+    </g>
+
+    <circle cx="60" cy="38" r="24" fill="none" stroke="#3b0b57" stroke-width="1.1" opacity=".85"/>
+    <circle cx="60" cy="38" r="17" fill="none" stroke="#3b0b57" stroke-width="1" opacity=".8"/>
+    <circle cx="60" cy="38" r="11" fill="none" stroke="#3b0b57" stroke-width=".9" opacity=".75"/>
+
+    <g fill="#1b0428">
+      <g transform="rotate(0 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(40 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(80 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(120 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(160 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(200 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(240 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(280 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+      <g transform="rotate(320 60 38)">
+        <circle cx="60" cy="20" r="3.4"/>
+        <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z"/>
+      </g>
+    </g>
+
+    <circle cx="60" cy="38" r="11" fill="none" stroke="#d9a4ff" stroke-width=".8" opacity=".4"/>
+    <circle cx="60" cy="38" r="7.5" fill="url(#pupil)"/>
+
+    <ellipse cx="48" cy="22" rx="6" ry="3" fill="#fff" opacity=".34"/>
+    <circle cx="78" cy="52" r="2" fill="#fff" opacity=".2"/>
+  </g>
+</svg>

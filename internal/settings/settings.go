@@ -83,6 +83,10 @@ type Settings struct {
 	// "Core Station/Kit D1". El panel permite fijarlo explícitamente.
 	KitD1Path string `json:"kit_d1_path"`
 
+	// EyeImages guarda la imagen elegida para cada ojo de los paneles
+	// laterales ("left" y "right"). Vacio = imagen predeterminada embebida.
+	EyeImages map[string]string `json:"eye_images"`
+
 	// ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
 	// La paleta es fija (theme.Palette); el modo solo decide que variante se pinta.
 	ThemeMode string `json:"theme_mode"`
@@ -212,6 +216,7 @@ func Load() Settings {
 	s.CardHidden = NormalizeCardHidden(s.CardHidden)
 	s.CardOrder = NormalizeCardOrder(s.CardOrder)
 	s.CardAccents = NormalizeCardAccents(s.CardAccents)
+	s.EyeImages = NormalizeEyeImages(s.EyeImages)
 	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
 	s.RightWidth = ClampRightWidth(s.RightWidth)
 	return s
@@ -298,6 +303,26 @@ func NormalizeCardAccents(accents map[string]string) map[string]string {
 			continue
 		}
 		clean[k] = v
+	}
+	if len(clean) == 0 {
+		return nil
+	}
+	return clean
+}
+
+// EyePanels son los paneles con ojo propio.
+var EyePanels = []string{"left", "right"}
+
+// NormalizeEyeImages deja solo los paneles conocidos con una ruta no vacia.
+func NormalizeEyeImages(images map[string]string) map[string]string {
+	if len(images) == 0 {
+		return nil
+	}
+	clean := make(map[string]string, len(EyePanels))
+	for _, panel := range EyePanels {
+		if p := strings.TrimSpace(images[panel]); p != "" {
+			clean[panel] = p
+		}
 	}
 	if len(clean) == 0 {
 		return nil

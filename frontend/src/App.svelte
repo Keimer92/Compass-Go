@@ -26,7 +26,7 @@
   import AndroidPanel from './components/AndroidPanel.svelte'
   import Version from './components/Version.svelte'
   import ToastHost from './components/ToastHost.svelte'
-  import Sharingan from './lib/Sharingan.svelte'
+  import EyeImage from './components/EyeImage.svelte'
   import { terminalTheme } from './lib/theme'
   import { ensureContrast } from './lib/color'
   import { loadGitInfo } from './lib/gitCache'
@@ -1377,7 +1377,7 @@
 
 <div class="app">
   <aside class="sidebar">
-    <Sharingan {mood} variant="rinnegan" />
+    <EyeImage {mood} panel="left" />
     {#if workspace.projects.length}
       <div class="project-name">{workspace.projects[workspace.active]?.name}</div>
       <div class="project-type">{workspace.projects[workspace.active]?.type}</div>
@@ -1561,7 +1561,7 @@
       </div>
 
       <aside class="right">
-        <Sharingan {mood} />
+        <EyeImage {mood} panel="right" />
         <div class="right-tabs">
           <button class:active={rightTab === 'explorer'} onclick={() => (rightTab = 'explorer')}>Explorador</button>
           <button class:active={rightTab === 'git'} onclick={() => (rightTab = 'git')}>Git</button>

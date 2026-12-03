@@ -622,20 +622,20 @@ siguiente versión.
   las mismas acciones que `git credential-manager github login/logout`, pero
   sin consola; Compass no guarda tokens. Los nombres se validan contra
   `[A-Za-z0-9][A-Za-z0-9-]{0,38}` antes de pasarlos como argumento.
-- **Ojos de los paneles** (`frontend/src/lib/Sharingan.svelte`): un mismo
-  componente en SVG puro (sin assets) dibuja el Mangekyō eterno del panel
-  derecho (sobre Explorador/Git/Historial) y el Rinnegan del izquierdo (en lo
-  que antes era la marca; el rótulo «Compass Go» ya no se muestra). El
-  `variant="rinnegan"` cambia iris, anillos y nueve tomoe por el mismo tamaño,
-  hueco, movimientos y reacciones. Clic en el ojo cicla cinco movimientos:
-  giro eterno, parpadeo, mirada lateral, destello (Amaterasu) y foco en la
-  pupila; el rótulo y los puntos indican cuál está activo. `App.svelte` mantiene `mood` (`idle` / `working` /
-  `success` / `error`) y destella `success` o `error` 2.6 s al recibir
-  `pty:exit` con `code` 0 o >0 (un código negativo es un cierre forzado y no
-  cuenta): `working` acelera el giro, `success` da un halo dorado y `error`
-  sacude el ojo, sin borrar el modo elegido a clic. Respeta
-  `prefers-reduced-motion`. Solo se animan transformaciones de grupos SVG
-  pequeños (disco, párpados, pupila), no el layout del panel.
+- **Ojos de los paneles** (`frontend/src/components/EyeImage.svelte`): cada
+  panel pinta una imagen, no un SVG animado. Las predeterminadas viven en
+  `internal/webui/eyes/` (`rinnegan.svg` para el izquierdo y `sharingan.svg`
+  para el derecho) y se embeben con `//go:embed`; `Bridge.EyeImage` las devuelve
+  como data URL. Un clic sobre el ojo abre el selector nativo
+  (`Bridge.PickEyeImage`, filtros png/jpg/jpeg/webp/gif/bmp/svg, máximo 8 MB) y
+  guarda la ruta solo para ese panel en `settings.EyeImages` (`left`/`right`);
+  el botón ↺ (`Bridge.ResetEyeImage`) vuelve a la predeterminada. Si el archivo
+  desaparece o no es una imagen, se muestra la predeterminada con un aviso.
+  `App.svelte` mantiene `mood` (`idle` / `working` / `success` / `error`) y
+  destella `success` o `error` 2.6 s al recibir `pty:exit` con `code` 0 o >0
+  (un código negativo es un cierre forzado y no cuenta): `working` acelera el
+  halo, `success` da un resplandor dorado y `error` sacude la imagen. Respeta
+  `prefers-reduced-motion`.
   - **Cambio de proyecto**: `pickProject` resalta el proyecto de forma optimista
     antes de esperar al backend y solapa `getMenu` con la activación de la
     terminal; `SelectProject`/`AddProject` arman el vigilante fsnotify fuera del

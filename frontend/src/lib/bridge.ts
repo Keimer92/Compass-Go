@@ -392,6 +392,20 @@ export const kitD1GenerateKey = (instance: string) =>
 export const kitD1GenerateAllKeys = () => call<KitD1Key[]>(M('KitD1GenerateAllKeys'))
 export const kitD1SetPath = (path: string) => call<KitD1Info>(M('KitD1SetPath'), path)
 export const kitD1PickPath = () => call<KitD1Info>(M('KitD1PickPath'))
+
+// Ojos de los paneles laterales: imagen embebida o archivo elegido por panel.
+export interface EyeImageInfo {
+  panel: 'left' | 'right'
+  src: string
+  path: string
+  default: boolean
+  error?: string
+}
+export const eyeImage = (panel: 'left' | 'right') => call<EyeImageInfo>(M('EyeImage'), panel)
+export const pickEyeImage = (panel: 'left' | 'right') =>
+  call<EyeImageInfo>(M('PickEyeImage'), panel)
+export const resetEyeImage = (panel: 'left' | 'right') =>
+  call<EyeImageInfo>(M('ResetEyeImage'), panel)
 export const kitD1Script = (action: string, instance: string, arg: string) =>
   call<string>(M('KitD1Script'), action, instance, arg)
 export const gitSync = () => call<string>(M('GitSync'))

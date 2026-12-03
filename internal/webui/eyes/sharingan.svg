@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 76" width="120" height="76" role="img" aria-label="Sharingan">
+  <defs>
+    <radialGradient id="sclera" cx="46%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#fff8f6"/>
+      <stop offset=".66" stop-color="#f2d9d8"/>
+      <stop offset="1" stop-color="#a95f6c"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="52%">
+      <stop offset="0" stop-color="#ff9a63"/>
+      <stop offset=".26" stop-color="#e33b48"/>
+      <stop offset=".7" stop-color="#9c0f27"/>
+      <stop offset="1" stop-color="#39050f"/>
+    </radialGradient>
+    <radialGradient id="pupil" cx="38%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#290106"/>
+      <stop offset="1" stop-color="#050005"/>
+    </radialGradient>
+    <clipPath id="eye">
+      <path d="M6 38 Q60 -4 114 38 Q60 80 6 38Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M6 38 Q60 -4 114 38 Q60 80 6 38Z" fill="url(#sclera)"/>
+
+  <g clip-path="url(#eye)">
+    <circle cx="60" cy="38" r="30" fill="url(#iris)"/>
+    <circle cx="60" cy="38" r="30.5" fill="none" stroke="#ff7a66" stroke-width=".8" opacity=".55"/>
+    <circle cx="60" cy="38" r="17" fill="none" stroke="#ffc0a7" stroke-width=".7" opacity=".26"/>
+
+    <g stroke="#2a0209" stroke-width=".7" opacity=".28">
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(0 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(30 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(60 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(90 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(120 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(150 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(180 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(210 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(240 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(270 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(300 60 38)"/>
+      <line x1="60" y1="9" x2="60" y2="20" transform="rotate(330 60 38)"/>
+    </g>
+
+    <g fill="#140207">
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(0 60 38)"/>
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(60 60 38)"/>
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(120 60 38)"/>
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(180 60 38)"/>
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(240 60 38)"/>
+      <path d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z" transform="rotate(300 60 38)"/>
+    </g>
+
+    <g transform="rotate(0 60 38)">
+      <circle cx="60" cy="15" r="5.2" fill="#140207"/>
+      <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207"/>
+    </g>
+    <g transform="rotate(120 60 38)">
+      <circle cx="60" cy="15" r="5.2" fill="#140207"/>
+      <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207"/>
+    </g>
+    <g transform="rotate(240 60 38)">
+      <circle cx="60" cy="15" r="5.2" fill="#140207"/>
+      <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207"/>
+    </g>
+
+    <circle cx="60" cy="38" r="12.5" fill="none" stroke="#ff6b57" stroke-width=".8" opacity=".35"/>
+    <circle cx="60" cy="38" r="9" fill="url(#pupil)"/>
+
+    <ellipse cx="49" cy="25" rx="9" ry="5" fill="#fff" opacity=".52"/>
+    <circle cx="76" cy="49" r="3" fill="#fff" opacity=".26"/>
+  </g>
+</svg>
