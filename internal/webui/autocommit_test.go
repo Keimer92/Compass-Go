@@ -12,6 +12,41 @@ import (
 	"compass/internal/workspace"
 )
 
+// waitProjectSetup espera a que el alta asincrona del proyecto termine de
+// escribir .gitignore y AGENTS.md. Sin esto, esos archivos nuevos cambian la
+// firma despues de que el test retroceda el reloj y el commit no llega.
+func waitProjectSetup(t *testing.T, dir string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		_, gerr := os.Stat(filepath.Join(dir, ".gitignore"))
+		_, aerr := os.Stat(filepath.Join(dir, "AGENTS.md"))
+		if gerr == nil && aerr == nil {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatal("el setup del proyecto no termino a tiempo")
+}
+
+// armForTest deja el vigilante listo para disparar ya: sincroniza la firma
+// actual y retrocede el reloj de inactividad.
+func armForTest(t *testing.T, b *Bridge, dir string, idle time.Duration) *autoTrack {
+	t.Helper()
+	sig, _, _ := autoSig(dir)
+	b.autoMu.Lock()
+	r := b.autoRuns[commitKey(dir)]
+	if r == nil {
+		b.autoMu.Unlock()
+		t.Fatal("el vigilante de auto-commit no esta armado")
+	}
+	r.sig = sig
+	r.pending = strings.TrimSpace(sig) != ""
+	r.changedAt = time.Now().Add(-idle)
+	b.autoMu.Unlock()
+	return r
+}
+
 func TestIsConflict(t *testing.T) {
 	cases := []struct {
 		in   string
@@ -158,14 +193,8 @@ func TestAutoCommitCommitsAfterIdle(t *testing.T) {
 	settings.Save(cfg)
 
 	b := NewBridge(dir)
-	if err := b.SetAutoCommit(true); err != nil {
-		t.Fatalf("activar Auto: %v", err)
-	}
-
-	b.autoMu.Lock()
-	r := b.autoRuns[commitKey(dir)]
-	r.changedAt = r.changedAt.Add(-2 * time.Minute)
-	b.autoMu.Unlock()
+	waitProjectSetup(t, dir)
+	r := armForTest(t, b, dir, 2*time.Minute)
 
 	b.autoStep(r)
 
@@ -229,13 +258,8 @@ func TestAutoCommitEmitsResultEvent(t *testing.T) {
 	settings.Save(cfg)
 
 	b := NewBridge(dir)
-	if err := b.SetAutoCommit(true); err != nil {
-		t.Fatalf("activar Auto: %v", err)
-	}
-	b.autoMu.Lock()
-	r := b.autoRuns[commitKey(dir)]
-	r.changedAt = r.changedAt.Add(-2 * time.Minute)
-	b.autoMu.Unlock()
+	waitProjectSetup(t, dir)
+	r := armForTest(t, b, dir, 2*time.Minute)
 
 	events := make(chan map[string]any, 4)
 	prev := emitHook
@@ -275,13 +299,8 @@ func TestAutoCommitEmitsFailureEvent(t *testing.T) {
 	cfg.AutoCommitIdleMin = 1
 	settings.Save(cfg)
 	b := NewBridge(dir)
-	if err := b.SetAutoCommit(true); err != nil {
-		t.Fatalf("activar Auto: %v", err)
-	}
-	b.autoMu.Lock()
-	r := b.autoRuns[commitKey(dir)]
-	r.changedAt = r.changedAt.Add(-2 * time.Minute)
-	b.autoMu.Unlock()
+	waitProjectSetup(t, dir)
+	r := armForTest(t, b, dir, 2*time.Minute)
 
 	events := make(chan map[string]any, 4)
 	prev := emitHook
@@ -321,13 +340,8 @@ func TestAutoCommitEmitsGitChanged(t *testing.T) {
 	cfg.AutoCommitIdleMin = 1
 	settings.Save(cfg)
 	b := NewBridge(dir)
-	if err := b.SetAutoCommit(true); err != nil {
-		t.Fatalf("activar Auto: %v", err)
-	}
-	b.autoMu.Lock()
-	r := b.autoRuns[commitKey(dir)]
-	r.changedAt = r.changedAt.Add(-2 * time.Minute)
-	b.autoMu.Unlock()
+	waitProjectSetup(t, dir)
+	r := armForTest(t, b, dir, 2*time.Minute)
 
 	var mu sync.Mutex
 	var order []string
@@ -337,13 +351,22 @@ func TestAutoCommitEmitsGitChanged(t *testing.T) {
 		if name != "git:auto" && name != "git:changed" {
 			return
 		}
+		if name == "git:changed" {
+			m, ok := data.(map[string]any)
+			if !ok || m["dir"] != dir {
+				t.Errorf("git:changed con datos inesperados: %+v", data)
+				return
+			}
+			// El alta del proyecto emite git:changed con archivos nuevos;
+			// solo el aviso posterior al commit (0 cambios) cierra la prueba.
+			if m["changes"] != 0 {
+				return
+			}
+		}
 		mu.Lock()
 		order = append(order, name)
 		mu.Unlock()
 		if name == "git:changed" {
-			if m, ok := data.(map[string]any); !ok || m["dir"] != dir {
-				t.Errorf("git:changed con datos inesperados: %+v", data)
-			}
 			select {
 			case done <- struct{}{}:
 			default:

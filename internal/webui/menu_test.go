@@ -306,3 +306,17 @@ func TestGetMenuKeepsUnknownKeysLast(t *testing.T) {
 		t.Fatalf("primera card = %q, queria %q", got[0].Key, first)
 	}
 }
+
+// Sin proyecto activo, Interfaz debe seguir mostrando el catalogo de modulos
+// para poder elegir acentos y orden antes de abrir nada.
+func TestGetModulesWithoutProjectReturnsCatalog(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	dir := t.TempDir()
+	b := NewBridge(dir)
+	if b.ctx != nil {
+		t.Fatal("la carpeta vacia no deberia detectarse como proyecto")
+	}
+	if got := b.GetModules(); len(got) == 0 {
+		t.Fatal("GetModules sin proyecto deberia devolver el catalogo completo")
+	}
+}
