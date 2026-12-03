@@ -579,7 +579,13 @@ siguiente versión.
   presets: Naranja, Mint, Pink, Cyan, Púrpura y Escarlata; sin color picker),
   densidad (`compact|cozy|large`), ancho de barra lateral
   (200–360) y panel derecho (240–480), y la lista de módulos con visibilidad,
-  orden y acento propio (este último pisa al global solo en su card). El **orden y la visibilidad se aplican en
+  orden y acento propio (este último pisa al global solo en su card). También
+  elige el **fondo de la ventana** (`background_path`, `background_scope`,
+  `background_strength`, `background_blur`): la imagen se copia a
+  `%LOCALAPPDATA%/compass/backgrounds/wallpaper.<ext>` (`internal/webui/background.go`),
+  se pinta en `.app-bg` (capa fija `z-index:-1`, `filter: blur()`) y el alcance
+  `window|center|sides|none` vuelve opacas las columnas que no participan con
+  `html[data-bg-scope]` y los tokens `*-solid`. El **orden y la visibilidad se aplican en
   el backend** (`applyModulePrefs` en `internal/webui/menu.go`) usando
   `MenuItem.ColorKey()` como clave estable —nunca el `ID` numérico, que sigue
   mandando en `RunTask`/`Subcards`—, así que `GetMenu` ya devuelve el menú

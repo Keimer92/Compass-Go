@@ -1085,6 +1085,14 @@
   function previewInterface(patch: Partial<Settings>) {
     settings = { ...settings, ...patch }
     applyInterfaceSettings(settings)
+    if (
+      variant &&
+      (patch.background_scope !== undefined ||
+        patch.background_strength !== undefined ||
+        patch.background_blur !== undefined)
+    ) {
+      applyBackground(variant)
+    }
     if (patch.accent_color !== undefined) {
       const seq = ++accentSeq
       void themePreview(patch.accent_color).then((info) => {
@@ -1726,7 +1734,10 @@
 {#if ifaceOpen}
   <InterfacePanel onClose={closeInterface} onPreview={previewInterface}
                   mode={themeMode} onmode={pickThemeMode}
-                  onbackground={(info) => (background = info)} />
+                  onbackground={(info) => {
+                    background = info
+                    if (variant) applyBackground(variant)
+                  }} />
 {/if}
 
 {#if androidOpen}

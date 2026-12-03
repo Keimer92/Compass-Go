@@ -61,7 +61,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   y acentos violeta/turquesa) y modo **Sistema / Claro / Oscuro**; la variante
   clara se deriva con contraste WCAG. Panel **Interfaz** para densidad, anchos
   laterales, ribbon de acentos globales y acento por módulo, visibilidad, orden,
-  modales de cristal, ojos con imagen propia a todo el ancho de ambos paneles
+  fondo de ventana con alcance (toda, centro o laterales), intensidad y
+  desenfoque, modales de cristal, ojos con imagen propia a todo el ancho de ambos paneles
   (Rinnegan a la izquierda, Mangekyō a la derecha; un clic abre el selector y la
   imagen se copia a la carpeta de Compass para no depender del original),
   estados para las tareas, instancia única por proyecto y recarga HMR sin perder
