@@ -2,9 +2,9 @@ package theme
 
 import "math"
 
-// DefaultDanger es el rojo de la UI. Theme no guarda un rol Danger propio en
-// los temas historicos (queda en cero), asi que la variante clara lo deriva
-// oscureciendolo hasta que sea legible sobre el fondo claro.
+// DefaultDanger es el rojo de reserva: solo se usa si una paleta no define
+// Danger (queda en cero). La variante clara lo oscurece hasta que sea legible
+// sobre el fondo claro.
 const DefaultDanger Color = 0xf38ba8
 
 // Light devuelve la variante clara de un tema oscuro sin mutar el original.
@@ -21,25 +21,38 @@ func Light(t *Theme) *Theme {
 	tint := clamp(bgS*0.30, 0, 0.10)
 
 	bg := hslToRGB(bgH, tint, 0.972)
+	// En claro el panel es casi blanco y la barra lateral un gris algo mas
+	// oscuro que el fondo, para que las cards sigan separandose.
+	panel := hslToRGB(bgH, tint, 0.995)
+	sidebar := hslToRGB(bgH, tint, 0.945)
 	border := hslToRGB(bgH, clamp(bgS*0.30, 0, 0.14), 0.860)
 	hover := hslToRGB(bgH, tint, 0.930)
 
+	danger := t.Danger
+	if danger == 0 {
+		danger = DefaultDanger
+	}
+
 	out := &Theme{
-		Name:       t.Name,
-		Background: bg,
-		Border:     border,
-		HoverBg:    hover,
-		Text:       ensureContrast(hslToRGB(bgH, 0.16, 0.20), bg, 7.0),
-		Muted:      ensureContrast(hslToRGB(bgH, 0.10, 0.46), bg, 4.5),
-		Brand:      ensureContrast(t.Brand, bg, 4.5),
-		Accent:     ensureContrast(t.Accent, bg, 4.5),
-		Dev:        ensureContrast(t.Dev, bg, 4.5),
-		Mnt:        ensureContrast(t.Mnt, bg, 4.5),
-		Cfg:        ensureContrast(t.Cfg, bg, 4.5),
-		Success:    ensureContrast(t.Success, bg, 4.5),
-		Info:       ensureContrast(t.Info, bg, 4.5),
-		Warning:    ensureContrast(t.Warning, bg, 4.5),
-		Danger:     ensureContrast(DefaultDanger, bg, 4.5),
+		Name:        t.Name,
+		Background:  bg,
+		Panel:       panel,
+		Sidebar:     sidebar,
+		Border:      border,
+		HoverBg:     hover,
+		Text:        ensureContrast(hslToRGB(bgH, 0.16, 0.20), bg, 7.0),
+		Muted:       ensureContrast(hslToRGB(bgH, 0.10, 0.46), bg, 4.5),
+		Brand:       ensureContrast(t.Brand, bg, 4.5),
+		Accent:      ensureContrast(t.Accent, bg, 4.5),
+		AccentSolid: t.AccentSolid,
+		OnAccent:    t.OnAccent,
+		Dev:         ensureContrast(t.Dev, bg, 4.5),
+		Mnt:         ensureContrast(t.Mnt, bg, 4.5),
+		Cfg:         ensureContrast(t.Cfg, bg, 4.5),
+		Success:     ensureContrast(t.Success, bg, 4.5),
+		Info:        ensureContrast(t.Info, bg, 4.5),
+		Warning:     ensureContrast(t.Warning, bg, 4.5),
+		Danger:      ensureContrast(danger, bg, 4.5),
 	}
 
 	// Los acentos de card son graficos (iconos): 3.2:1 basta. Se copian para

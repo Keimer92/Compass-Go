@@ -70,6 +70,10 @@ export interface ThemeColors {
   border: string
   brand: string
   accent: string
+  // accent_solid es el relleno vivo del acento (botones) y no se oscurece en
+  // modo claro; on_accent es el texto que va encima.
+  accent_solid: string
+  on_accent: string
   success: string
   info: string
   warning: string
@@ -88,11 +92,9 @@ export interface ThemeInfo {
   light: ThemeColors
 }
 
-export const getThemes = () => call<ThemeInfo[]>(M('GetThemes'))
 export const getTheme = () => call<ThemeInfo>(M('GetTheme'))
-export const setTheme = (name: string) => call<ThemeInfo>(M('SetTheme'), name)
 export const setThemeMode = (mode: ThemeMode) => call<ThemeInfo>(M('SetThemeMode'), mode)
-// Pinta el fondo nativo de la ventana al confirmar un tema (no en preview).
+// Pinta el fondo nativo de la ventana al cambiar de modo.
 export const setWindowBackground = (hex: string) => call<void>(M('SetWindowBackground'), hex)
 
 export interface Settings {

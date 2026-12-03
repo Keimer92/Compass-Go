@@ -167,13 +167,15 @@
   .hint.omitted { word-break: break-word; }
   .type-row { display: flex; align-items: center; gap: 8px; }
   .type-badge {
-    padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase;
     color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
   .files {
     list-style: none; margin: 10px 0 0; padding: 0;
-    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
   }
   .file {
     display: flex; align-items: center; gap: 8px;
@@ -194,11 +196,11 @@
   .field-input {
     width: 100%; box-sizing: border-box;
     padding: 7px 9px;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--surface-3); color: var(--text);
     font: inherit; font-size: 12px; outline: none;
   }
-  .field-input:focus { border-color: var(--accent); }
+  .field-input:focus { border-color: var(--accent); outline: 2px solid var(--focus-ring); }
   .msg {
     margin: 10px 0 0; padding: 7px 10px; border-radius: 8px;
     font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;

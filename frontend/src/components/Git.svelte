@@ -815,10 +815,11 @@
   .connect-actions, .actions, .commit-actions { display:flex; gap:8px; margin-top:8px; }
   .connect-btn { margin:0 12px; }
   .changes-line { margin:0 14px; color:var(--text); font-size:11px; }
-  .pill { padding:7px 12px; border:none; border-radius:14px; font:inherit; font-size:11px; cursor:pointer; }
-  .pill.primary { background:color-mix(in srgb, var(--accent) 40%, var(--bg)); color:var(--text); }
-  .pill.primary:hover:not(:disabled) { background:color-mix(in srgb, var(--accent) 60%, var(--bg)); }
-  .pill.ghost { background:color-mix(in srgb, var(--border) 55%, transparent); color:var(--text); }
+  .pill { padding:7px 12px; border:1px solid transparent; border-radius:8px; font:inherit; font-size:11px; font-weight:600; cursor:pointer; transition:border-color .14s ease, background .14s ease, filter .14s ease; }
+  .pill.primary { border-color:var(--accent-solid); background:var(--accent-solid); color:var(--on-accent); }
+  .pill.primary:hover:not(:disabled) { filter:brightness(1.08); }
+  .pill.ghost { border-color:var(--border); background:transparent; color:var(--text); }
+  .pill.ghost:hover:not(:disabled) { border-color:color-mix(in srgb, var(--accent) 55%, var(--border)); }
   .pill:disabled { opacity:.5; cursor:default; }
   .actions .pill, .commit-actions .pill { flex:1; }
   .actions .pill { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
@@ -840,7 +841,7 @@
   .empty p { font-size:12px; line-height:1.5; }
   .empty .pill { margin-top:4px; }
   .hint { display:block; margin-top:8px; color:var(--muted); font-size:10px; line-height:1.4; }
-  .commit-box { margin:14px 12px 4px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--panel) 40%, transparent); }
+  .commit-box { margin:14px 12px 4px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); }
   .commit-head { padding:9px 11px; color:var(--accent); font-size:11px; font-weight:700; }
   .commit-body { padding:0 11px 11px; }
   .commit-input { position:relative; }
@@ -866,7 +867,7 @@
   .wiz-x { width:22px; height:22px; padding:0; border:none; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
   .wiz-x:hover:not(:disabled) { color:var(--text); background:color-mix(in srgb, var(--border) 60%, transparent); }
   .wiz-text { margin:0 0 12px; color:var(--text); font-size:11px; line-height:1.5; }
-  .wiz-opt { display:flex; flex-direction:column; gap:3px; width:100%; box-sizing:border-box; margin-bottom:8px; padding:10px 11px; border:1px solid var(--border); border-radius:10px; background:color-mix(in srgb, var(--panel) 45%, transparent); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+  .wiz-opt { display:flex; flex-direction:column; gap:3px; width:100%; box-sizing:border-box; margin-bottom:8px; padding:10px 11px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .wiz-opt:hover:not(:disabled) { border-color:color-mix(in srgb, var(--accent) 55%, var(--border)); background:color-mix(in srgb, var(--accent) 10%, transparent); }
   .wiz-opt:disabled { opacity:.5; cursor:default; }
   .wiz-opt-title { font-size:11px; font-weight:700; }

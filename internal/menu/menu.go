@@ -190,8 +190,9 @@ func (m MenuItem) ColorKey() string {
 		return "environment"
 	case VibeCoding:
 		// "vibe" no esta en theme.CardKeys (es un arreglo fijo de 18 posiciones
-		// que casa con los 20 temas y anadir una clave obligaria a tocar todos).
-		// El tema cae en su acento global y el icono lo aporta icons.ts.
+		// que casa con los 18 acentos de la paleta y anadir una clave obligaria
+		// a tocar todos). El tema cae en su acento global y el icono lo aporta
+		// icons.ts.
 		return "vibe"
 	case ScreenshotAndroid:
 		// Igual que "vibe": sin clave propia en theme.CardKeys, hereda el acento

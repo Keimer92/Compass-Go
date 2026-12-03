@@ -162,11 +162,11 @@ func runApp(dir string) {
 	}
 }
 
-// initialWindowBackground pinta el fondo nativo con la paleta guardada. Si el
-// modo es claro usa la variante clara; en "system" se queda con la oscura y el
+// initialWindowBackground pinta el fondo nativo con la paleta. Si el modo es
+// claro usa la variante clara; en "system" se queda con la oscura y el
 // frontend corrige en cuanto conoce la preferencia del sistema.
 func initialWindowBackground() application.RGBA {
-	th := theme.Load()
+	th := theme.Palette
 	if settings.Load().ThemeMode == "light" {
 		if light := theme.Light(th); light != nil {
 			th = light

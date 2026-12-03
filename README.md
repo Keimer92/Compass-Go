@@ -55,11 +55,11 @@ Es el port a Go de Compass (originalmente en Rust), construido con
   al bloque de contexto IA, al abrir o activar un proyecto compatible.
 - **Dos core kits embebidos**: el motor de WhatsApp y el stack de sincronización
   Cloudflare D1, con un panel propio para administrar este último.
-- **Detalles de comodidad.** 20 paletas con modo **Sistema / Claro / Oscuro**
-  (la variante clara se deriva de cada paleta con contraste WCAG), panel
-  **Interfaz** para densidad, anchos laterales, visibilidad, orden y acento por
-  módulo, mascota brújula animada con estados, instancia única por proyecto y
-  recarga HMR sin perder las terminales.
+- **Detalles de comodidad.** Una paleta propia (azul marino con acento naranja)
+  y modo **Sistema / Claro / Oscuro**; la variante clara se deriva con contraste
+  WCAG. Panel **Interfaz** para densidad, anchos laterales, visibilidad, orden y
+  acento por módulo, mascota brújula animada con estados, instancia única por
+  proyecto y recarga HMR sin perder las terminales.
 
 ### Stacks soportados
 
@@ -176,7 +176,7 @@ compass-go.exe --task context-menu-install
 | `--path` | `-p` | Ruta del proyecto (autodetectada si se omite) |
 
 Dentro de la GUI, `Ctrl+O` abre el modal de opciones y el pie del sidebar da
-acceso a **Temas**, **Opciones**, **Ajustes de Git** y **Kit D1**.
+acceso a **Interfaz**, **Opciones**, **Ajustes de Git**, **Android** y **Kit D1**.
 
 ---
 

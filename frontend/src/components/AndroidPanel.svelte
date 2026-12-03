@@ -427,35 +427,35 @@
   .adb-sec { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
   .adb-head { display: flex; align-items: center; justify-content: space-between; }
   .adb-tools { display: flex; gap: 6px; }
-  .adb-help { margin: 0 0 14px; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; background: var(--surface-2); }
-  .adb-help summary { padding: 9px 12px; color: var(--brand); font-size: 11px; font-weight: 700; cursor: pointer; user-select: none; }
-  .adb-help summary:hover { color: var(--text); }
+  .adb-help { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
+  .adb-help summary { padding: 9px 12px; color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; user-select: none; }
+  .adb-help summary:hover { color: var(--accent); }
   .help-body { padding: 0 14px 12px; font-size: 11px; line-height: 1.55; color: var(--text); }
-  .help-body h4 { margin: 10px 0 4px; color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .help-body h4 { margin: 10px 0 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .help-body ol { margin: 0; padding-left: 18px; }
   .help-body li { margin: 2px 0; }
   .help-body code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 10px; color: var(--accent); }
   .help-tip { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); color: var(--muted); font-size: 10px; }
-  .adb-title { margin: 0; color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-  .adb-refresh { padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
+  .adb-title { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .adb-refresh { padding: 4px 10px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--muted); font-size: 10px; }
   .adb-refresh:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
-  .adb-empty { margin: 0; padding: 14px; border: 1px dashed color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .adb-empty { margin: 0; padding: 14px; border: 1px dashed var(--border-strong); border-radius: 9px; color: var(--muted); font-size: 11px; line-height: 1.5; }
   .adb-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.5; }
   .adb-hint code { font-family: 'Cascadia Mono', Consolas, monospace; color: var(--text); }
   .dev-list { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; max-height: 30vh; overflow-y: auto; }
-  .dev-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; background: var(--surface-2); }
-  .dev-badge { flex-shrink: 0; padding: 2px 7px; border-radius: 6px; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-  .dev-badge.usb { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
-  .dev-badge.wifi { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
-  .dev-badge.emulator { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+  .dev-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+  .dev-badge { flex-shrink: 0; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
+  .dev-badge.usb { background: color-mix(in srgb, var(--info) 12%, transparent); border-color: color-mix(in srgb, var(--info) 30%, transparent); color: var(--info); }
+  .dev-badge.wifi { background: color-mix(in srgb, var(--success) 12%, transparent); border-color: color-mix(in srgb, var(--success) 30%, transparent); color: var(--success); }
+  .dev-badge.emulator { background: color-mix(in srgb, var(--warning) 12%, transparent); border-color: color-mix(in srgb, var(--warning) 30%, transparent); color: var(--warning); }
   .dev-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
   .dev-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dev-serial { font-size: 10px; color: var(--muted); font-family: 'Cascadia Mono', Consolas, monospace; }
   .dev-state { flex-shrink: 0; font-size: 10px; color: var(--muted); }
   .dev-state.ok { color: var(--success); }
   .dev-state.bad { color: var(--warning); }
-  .dev-act { flex-shrink: 0; padding: 4px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 10px; }
-  .dev-act:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .dev-act { flex-shrink: 0; padding: 4px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 7px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-size: 10px; }
+  .dev-act:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, transparent); }
   .dev-act.danger { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); background: transparent; color: var(--danger); }
   .dev-act:disabled { opacity: .5; cursor: default; }
   .adb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -463,13 +463,13 @@
   .adb-pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .adb-form { display: flex; gap: 6px; }
   .adb-form.pair { flex-wrap: wrap; }
-  .adb-input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text); font: inherit; font-size: 11px; }
-  .adb-input:focus { outline: none; border-color: var(--accent); }
+  .adb-input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-3); color: var(--text); font: inherit; font-size: 11px; }
+  .adb-input:focus { outline: 2px solid var(--focus-ring); border-color: var(--accent); }
   .adb-input.port { flex: 0 0 72px; }
   .adb-input.code { flex: 0 0 82px; }
   .adb-form .btn-primary { flex-shrink: 0; padding: 7px 12px; }
   .adb-refresh:disabled, .adb-form .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
-  .adb-note { margin: 0 0 12px; padding: 9px 11px; border-radius: 9px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
+  .adb-note { margin: 0 0 12px; padding: 9px 11px; border-radius: 8px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
   .adb-note.ok { background: color-mix(in srgb, var(--success) 12%, var(--surface-2)); color: var(--text); border-left: 3px solid var(--success); }
   .adb-note.err { background: color-mix(in srgb, var(--danger) 12%, var(--surface-2)); color: var(--text); border-left: 3px solid var(--danger); }
 </style>

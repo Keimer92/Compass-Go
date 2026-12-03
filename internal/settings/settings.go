@@ -1,9 +1,9 @@
 // Package settings guarda las opciones globales de Compass (las que no
 // dependen de un proyecto concreto) en %LOCALAPPDATA%\compass\settings.json.
 //
-// Es el equivalente ligero de theme.Save: un fichero pequeno, sin dependencias
-// y tolerante a errores (si falta o esta corrupto se usan los valores por
-// defecto).
+// Es el equivalente ligero de la configuracion de la app: un fichero pequeno,
+// sin dependencias y tolerante a errores (si falta o esta corrupto se usan los
+// valores por defecto).
 package settings
 
 import (
@@ -82,7 +82,7 @@ type Settings struct {
 	KitD1Path string `json:"kit_d1_path"`
 
 	// ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
-	// La paleta sigue viviendo en el fichero de tema (theme.Save).
+	// La paleta es fija (theme.Palette); el modo solo decide que variante se pinta.
 	ThemeMode string `json:"theme_mode"`
 
 	// CardHidden son las claves estables de los modulos que el usuario oculto.

@@ -14,23 +14,27 @@ import (
 // ThemeColors es una variante de un tema lista para pintar en el navegador.
 // Incluye todos los roles semanticos que usa la UI, no solo los 8 historicos.
 type ThemeColors struct {
-	Bg      string            `json:"bg"`
-	Panel   string            `json:"panel"`
-	Sidebar string            `json:"sidebar"`
-	Text    string            `json:"text"`
-	Muted   string            `json:"muted"`
-	Border  string            `json:"border"`
-	Brand   string            `json:"brand"`
-	Accent  string            `json:"accent"`
-	Success string            `json:"success"`
-	Info    string            `json:"info"`
-	Warning string            `json:"warning"`
-	Danger  string            `json:"danger"`
-	Dev     string            `json:"dev"`
-	Mnt     string            `json:"mnt"`
-	Cfg     string            `json:"cfg"`
-	HoverBg string            `json:"hover_bg"`
-	Cards   map[string]string `json:"cards"`
+	Bg      string `json:"bg"`
+	Panel   string `json:"panel"`
+	Sidebar string `json:"sidebar"`
+	Text    string `json:"text"`
+	Muted   string `json:"muted"`
+	Border  string `json:"border"`
+	Brand   string `json:"brand"`
+	Accent  string `json:"accent"`
+	// AccentSolid es el relleno vivo del acento (botones): no se oscurece en
+	// modo claro. OnAccent es el texto que va encima y se mantiene oscuro.
+	AccentSolid string            `json:"accent_solid"`
+	OnAccent    string            `json:"on_accent"`
+	Success     string            `json:"success"`
+	Info        string            `json:"info"`
+	Warning     string            `json:"warning"`
+	Danger      string            `json:"danger"`
+	Dev         string            `json:"dev"`
+	Mnt         string            `json:"mnt"`
+	Cfg         string            `json:"cfg"`
+	HoverBg     string            `json:"hover_bg"`
+	Cards       map[string]string `json:"cards"`
 }
 
 // ThemeInfo lleva las dos variantes de una paleta. El frontend elige dark o
@@ -60,23 +64,25 @@ func themeColors(t *theme.Theme) ThemeColors {
 		danger = theme.DefaultDanger
 	}
 	return ThemeColors{
-		Bg:      cssColor(t.Background),
-		Panel:   cssColor(theme.Mix(t.Background, t.Border, 0.12)),
-		Sidebar: cssColor(theme.Mix(t.Background, t.Border, 0.06)),
-		Text:    cssColor(t.Text),
-		Muted:   cssColor(t.Muted),
-		Border:  cssColor(t.Border),
-		Brand:   cssColor(t.Brand),
-		Accent:  cssColor(t.Accent),
-		Success: cssColor(t.Success),
-		Info:    cssColor(t.Info),
-		Warning: cssColor(t.Warning),
-		Danger:  cssColor(danger),
-		Dev:     cssColor(t.Dev),
-		Mnt:     cssColor(t.Mnt),
-		Cfg:     cssColor(t.Cfg),
-		HoverBg: cssColor(t.HoverBg),
-		Cards:   cards,
+		Bg:          cssColor(t.Background),
+		Panel:       cssColor(t.Panel),
+		Sidebar:     cssColor(t.Sidebar),
+		Text:        cssColor(t.Text),
+		Muted:       cssColor(t.Muted),
+		Border:      cssColor(t.Border),
+		Brand:       cssColor(t.Brand),
+		Accent:      cssColor(t.Accent),
+		AccentSolid: cssColor(t.AccentSolid),
+		OnAccent:    cssColor(t.OnAccent),
+		Success:     cssColor(t.Success),
+		Info:        cssColor(t.Info),
+		Warning:     cssColor(t.Warning),
+		Danger:      cssColor(danger),
+		Dev:         cssColor(t.Dev),
+		Mnt:         cssColor(t.Mnt),
+		Cfg:         cssColor(t.Cfg),
+		HoverBg:     cssColor(t.HoverBg),
+		Cards:       cards,
 	}
 }
 
@@ -89,43 +95,22 @@ func themeInfo(t *theme.Theme, mode string) ThemeInfo {
 	}
 }
 
-// GetThemes devuelve todas las paletas con sus variantes oscura y clara.
-func (b *Bridge) GetThemes() []ThemeInfo {
-	mode := settings.Load().ThemeMode
-	out := make([]ThemeInfo, 0, len(theme.Themes))
-	for _, t := range theme.Themes {
-		out = append(out, themeInfo(t, mode))
-	}
-	return out
-}
-
-// GetTheme devuelve la paleta activa (persistida) con el modo actual.
+// GetTheme devuelve la paleta activa con el modo actual.
 func (b *Bridge) GetTheme() ThemeInfo {
-	return themeInfo(theme.Load(), settings.Load().ThemeMode)
+	return themeInfo(theme.Palette, settings.Load().ThemeMode)
 }
 
-// SetTheme activa y persiste una paleta por nombre. Devuelve el tema aplicado.
-func (b *Bridge) SetTheme(name string) ThemeInfo {
-	t, ok := theme.ByName(name)
-	if !ok {
-		return themeInfo(theme.Load(), settings.Load().ThemeMode)
-	}
-	theme.Save(t)
-	return themeInfo(t, settings.Load().ThemeMode)
-}
-
-// SetThemeMode cambia entre seguir al sistema o forzar claro/oscuro. La paleta
-// guardada no se toca.
+// SetThemeMode cambia entre seguir al sistema o forzar claro/oscuro.
 func (b *Bridge) SetThemeMode(mode string) ThemeInfo {
 	s := settings.Load()
 	s.ThemeMode = settings.NormalizeThemeMode(mode)
 	settings.Save(s)
-	return themeInfo(theme.Load(), s.ThemeMode)
+	return themeInfo(theme.Palette, s.ThemeMode)
 }
 
 // SetWindowBackground pinta el fondo nativo de la ventana para que el primer
-// frame no destelle con el color anterior. El frontend lo llama solo al
-// confirmar un tema, nunca en la previsualizacion por hover.
+// frame no destelle con el color anterior. El frontend lo llama al cambiar de
+// modo, nunca en la previsualizacion.
 func (b *Bridge) SetWindowBackground(hexColor string) {
 	if app == nil {
 		return

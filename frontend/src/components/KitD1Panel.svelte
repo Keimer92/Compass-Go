@@ -570,7 +570,7 @@
     width: 720px; max-width: 94vw; max-height: 90vh;
     display: flex; flex-direction: column; padding: 0; overflow: hidden;
     background: var(--surface-1); border: 1px solid var(--border);
-    border-radius: 16px; box-shadow: var(--shadow-3), inset 0 1px 0 var(--inset-hi);
+    border-radius: 16px; box-shadow: var(--shadow-3);
   }
 
   /* Cabecera fija: el cuerpo se desplaza solo, asi el titulo y el estado
@@ -669,12 +669,12 @@
   .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .badge {
     padding: 3px 9px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-    border-radius: 20px; background: color-mix(in srgb, var(--accent) 9%, transparent);
-    font-size: 10px; color: var(--muted);
+    border-radius: 4px; background: color-mix(in srgb, var(--accent) 10%, transparent);
+    font-size: 9px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--muted);
   }
   .who {
-    margin: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px;
-    background: color-mix(in srgb, var(--panel) 55%, transparent);
+    margin: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2);
     font-size: 10px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
     max-height: 120px; overflow-y: auto; color: var(--muted);
   }

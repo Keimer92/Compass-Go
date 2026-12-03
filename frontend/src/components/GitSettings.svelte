@@ -379,15 +379,15 @@
     width: 100%;
     box-sizing: border-box;
     padding: 6px 8px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-3);
     color: var(--text);
     font: inherit;
     font-size: 11px;
     outline: none;
   }
-  .set-input:focus { border-color: var(--accent); }
+  .set-input:focus { border-color: var(--accent); outline: 2px solid var(--focus-ring); }
   .set-input.num { width: 62px; text-align: center; }
   .set-unit { color: var(--muted); font-size: 10px; }
   .set-check {

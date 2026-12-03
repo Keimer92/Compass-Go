@@ -454,7 +454,7 @@
 <style>
   .head { display:flex; align-items:center; justify-content:space-between; padding:14px 14px 8px; color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.08em; }
   .head-actions { display:flex; align-items:center; gap:6px; }
-  .chip { padding:2px 8px; border-radius:10px; border:1px solid var(--border); background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--text); font-size:10px; cursor:pointer; }
+  .chip { padding:2px 8px; border-radius:4px; border:1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--text); font-size:10px; cursor:pointer; }
   .refresh { display:grid; place-items:center; width:26px; height:26px; padding:0; border:1px solid var(--border); border-radius:8px; background:color-mix(in srgb, var(--panel) 50%, transparent); color:var(--muted); cursor:pointer; transition:color .15s ease, background .15s ease, border-color .15s ease, transform .1s ease; }
   .refresh:hover:not(:disabled) { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 55%, var(--border)); background:color-mix(in srgb, var(--accent) 14%, transparent); }
   .refresh:active:not(:disabled) { transform:scale(.9); }
@@ -501,7 +501,7 @@
   .confirm { width:330px; }
   .confirm-text { margin:0 0 16px; font-size:12px; color:var(--text); line-height:1.5; }
   .confirm-actions { display:flex; justify-content:flex-end; gap:8px; }
-  .pill { padding:7px 14px; border:none; border-radius:14px; font:inherit; font-size:12px; cursor:pointer; }
-  .pill.ghost { background:color-mix(in srgb, var(--border) 60%, transparent); color:var(--text); }
-  .pill.danger { background:color-mix(in srgb, var(--red) 45%, var(--bg)); color:var(--text); }
+  .pill { padding:7px 14px; border:1px solid transparent; border-radius:8px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+  .pill.ghost { border-color:var(--border); background:transparent; color:var(--text); }
+  .pill.danger { border-color:var(--red); background:var(--red); color:var(--on-accent); }
 </style>

@@ -94,7 +94,7 @@ Compass Go/
 │  ├─ tasks/                  # ejecutores por plataforma + menús contextuales Windows + global tasks
 │  │  ├─ assets/              # plantillas de instalador (.iss) y PowerShell del asistente
 │  │  └─ inno.go              # ISCC, iconos, imágenes del asistente y render compartido
-│  ├─ theme/                  # 20 temas + persistencia
+│  ├─ theme/                  # paleta única + variante clara
 │  ├─ settings/               # opciones globales persistidas (settings.json)
 │  ├─ sound/                  # aviso sonoro de fin de build (Beep de kernel32)
 │  ├─ project/                # detección de tipo de proyecto
@@ -550,21 +550,23 @@ siguiente versión.
   Git**, que se abre desde un botón del pie del sidebar justo debajo de
   "Opciones" (`GitSettings.svelte`). Las pestañas del panel derecho son ahora
   **Explorador / Git / Historial**. No hay barra superior (topbar): el título lo
-  aporta el sidebar y los botones "Tema" y "Opciones" viven en un pie
+  aporta el sidebar y los botones "Interfaz" y "Opciones" viven en un pie
   (`sidebar-foot`) al final del sidebar, de modo que cards y terminal ganan esos
   52 px de alto. El modal "Opciones" conserva "Herramientas" (cards de Config:
   Terminal, Entorno) y "General".
-- **Modo de tema y variante clara** (`internal/theme/light.go`,
-  `internal/webui/theme.go`): cada paleta viaja como `ThemeInfo{Name, Mode,
-  Dark, Light}`. `Light(t)` **deriva** la variante clara del tema oscuro: mismo
-  nombre, mismos acentos, fondo casi blanco teñido con el hue del fondo original
-  y textos/acentos pasados por `ensureContrast` (WCAG: texto 7:1, secundarios y
-  acentos 4.5:1, cards 3.2:1). Así no hay 20 paletas claras escritas a mano y
-  cualquier tema nuevo obtiene claro gratis. `SetThemeMode` normaliza
-  `system|light|dark`; `system` lo resuelve el frontend con `matchMedia`, no el
-  backend. `settings.ThemeMode` persiste la elección y
-  `cmd/compass-web/main.go` pinta `BackgroundColour` con la variante inicial
-  para evitar el destello antes de que el webview monte.
+- **Paleta única y variante clara** (`internal/theme/theme.go`,
+  `internal/theme/light.go`, `internal/webui/theme.go`): ya no hay catálogo de
+  paletas ni fichero de tema persistido. `theme.Palette` declara todos los roles
+  (fondo, sidebar, panel, borde, texto, muted, accent, brand, success, info,
+  warning, danger, dev/mnt/cfg) y los 18 acentos de card. El frontend recibe
+  `ThemeInfo{Name, Mode, Dark, Light}`. `Light(t)` **deriva** la variante clara:
+  fondo casi blanco teñido, panel blanco y sidebar gris claro, con textos y
+  acentos pasados por `ensureContrast` (WCAG: texto 7:1, secundarios y acentos
+  4.5:1, cards 3.2:1). `AccentSolid`/`OnAccent` no se oscurecen en claro, así
+  que los botones primarios siguen siendo naranja con texto oscuro.
+  `SetThemeMode` normaliza `system|light|dark`; `system` lo resuelve el
+  frontend con `matchMedia`. El modo se elige en el panel **Interfaz**; no hay
+  botón "Tema" ni selector de paletas.
 - **Interfaz personalizable** (`frontend/src/components/InterfacePanel.svelte`):
   el botón "Interfaz" del pie abre densidad (`compact|cozy|large`), ancho de
   barra lateral (200–360) y panel derecho (240–480), lista de módulos con
@@ -576,16 +578,17 @@ siguiente versión.
   migración. Los anchos de ambos paneles se cambian **solo** desde este modal:
   no hay asas de arrastre en la barra lateral ni en el panel derecho, así que la
   única fuente de verdad es `sidebar_width`/`right_width` en settings.
-- **Tokens de diseño** (`frontend/src/style.css`): además de los ocho colores
-  históricos (`--bg --panel --sidebar --text --muted --border --brand --accent
-  --green --yellow --red`), hay roles semánticos (`--success --info --warning
-  --danger --dev --mnt --cfg --hover-bg`), superficies (`--surface-0..3`),
-  geometría/densidad (`--sidebar-w --right-w --card-min --card-gap --card-pad-x
-  --card-pad-y --card-radius --control-h --row-pad`), `--overlay`, `--focus-ring`
-  e `--inset-hi`. `applyTheme` en `App.svelte` repinta los colores; los tokens
-  derivados usan `color-mix`, por lo que siguen el tema sin recalcularse. Los
-  componentes nuevos deben leer estos tokens en vez de hex fijos; xterm es la
-  excepción y recibe su paleta ANSI completa desde `lib/theme.ts`.
+- **Tokens de diseño** (`frontend/src/style.css`): una sola paleta (azul marino
+  con acento naranja). Roles base: `--bg --sidebar --panel --border
+  --border-strong --text --muted --brand --accent --accent-solid --on-accent
+  --green --yellow --red`; semánticos (`--success --info --warning --danger
+  --dev --mnt --cfg`), superficies (`--surface-0..3`), geometría/densidad,
+  `--overlay`, `--focus-ring` e `--inset-hi`. Los botones primarios usan
+  `--accent-solid` con `--on-accent`; nunca `--accent` sobre `--text`, que no
+  pasa contraste. `applyTheme` en `App.svelte` repinta las variables al arrancar
+  y al cambiar de modo; los derivados usan `color-mix`, por lo que siguen la
+  paleta sin recalcularse. Los componentes deben leer estos tokens en vez de hex
+  fijos; xterm recibe su paleta ANSI completa desde `lib/theme.ts`.
 - **Rama `main` por defecto**: los repos que crea Compass (GUI `GitInitRepo` y
   CLI `createRepo`) nacen en `main`, sin depender del `init.defaultBranch` del
   equipo. Un repo que ya existía con `master` se respeta: solo se renombra a

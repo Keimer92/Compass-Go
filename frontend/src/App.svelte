@@ -5,7 +5,7 @@
   import {
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
-    closeTerminal, focusWindow, getDebug, getThemes, getTheme, setTheme, setThemeMode, setWindowBackground,
+    closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground,
     getSettings, setSettings,
     subcards, onWorkspaceChanged, pickProject as pickProjectDialog, listTerminals,
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
@@ -121,7 +121,6 @@
     moodTimer = setTimeout(() => (moodFlash = null), 2600)
   }
   let rightTab = $state<'explorer' | 'git' | 'log'>('explorer')
-  let themeMenu = $state(false)
   let optionsOpen = $state(false)
   let gitSettingsOpen = $state(false)
   let kitD1Open = $state(false)
@@ -165,11 +164,9 @@
   // vez de una pestaña ConPTY con un prompt de texto.
   let versionOpen = $state(false)
   let lastError = $state('')
-  let themes = $state<ThemeInfo[]>([])
   let theme = $state<ThemeInfo | null>(null)
   let themeMode = $state<ThemeMode>('system')
   let prefersDark = $state(true)
-  let previewName = $state<string | null>(null)
   let schemeQuery: MediaQueryList | null = null
   let effectiveMode = $derived<'light' | 'dark'>(
     themeMode === 'system' ? (prefersDark ? 'dark' : 'light') : themeMode
@@ -299,6 +296,8 @@
     css.setProperty('--border', t.border)
     css.setProperty('--brand', t.brand)
     css.setProperty('--accent', t.accent)
+    css.setProperty('--accent-solid', t.accent_solid)
+    css.setProperty('--on-accent', t.on_accent)
     css.setProperty('--green', t.success)
     css.setProperty('--yellow', t.warning)
     css.setProperty('--red', t.danger)
@@ -315,38 +314,8 @@
     }
   }
 
-  // Tema que se esta mostrando: el previsualizado si hay hover, si no el guardado.
-  const shownTheme = () => (previewName ? themes.find((t) => t.name === previewName) ?? theme : theme)
-  const shownColors = (): ThemeColors | null => {
-    const t = shownTheme()
-    if (!t) return null
-    return effectiveMode === 'light' ? t.light : t.dark
-  }
-
-  function hoverTheme(t: ThemeInfo) {
-    previewName = t.name
-    applyTheme(effectiveMode === 'light' ? t.light : t.dark, effectiveMode)
-  }
-
-  function endPreview() {
-    previewName = null
-    if (variant) applyTheme(variant, effectiveMode)
-  }
-
-  function closeThemeMenu() {
-    endPreview()
-    themeMenu = false
-  }
-
-  async function pickTheme(name: string) {
-    theme = await setTheme(name)
-    themeMode = theme.mode
-    previewName = null
-    const colors = effectiveMode === 'light' ? theme.light : theme.dark
-    applyTheme(colors, effectiveMode)
-    void setWindowBackground(colors.bg)
-    themeMenu = false
-  }
+  // Colores efectivos: la paleta unica en la variante que toca.
+  const shownColors = (): ThemeColors | null => variant
 
   async function pickThemeMode(mode: ThemeMode) {
     theme = await setThemeMode(mode)
@@ -356,9 +325,8 @@
     void setWindowBackground(colors.bg)
   }
 
-  // Al cambiar la paleta, el modo o la preferencia del SO se repinta todo.
-  // No depende de previewName: el hover pinta directamente y este efecto no
-  // lo pisa hasta que se confirma un cambio real.
+  // Al cambiar el modo o la preferencia del SO se repinta todo con la misma
+  // paleta en su variante clara u oscura.
   $effect(() => {
     if (variant) applyTheme(variant, effectiveMode)
   })
@@ -493,10 +461,10 @@
 
   const cardAccent = (item: MenuItemInfo) => {
     const colors = shownColors()
-    const base = colors?.cards?.[item.color] ?? colors?.accent ?? '#cba6f7'
+    const base = colors?.cards?.[item.color] ?? colors?.accent ?? '#f2842c'
     const custom = settings.card_accents?.[item.key]
     if (!custom) return base
-    return ensureContrast(custom, colors?.bg ?? '#000000', 3.2)
+    return ensureContrast(custom, colors?.bg ?? '#171b29', 3.2)
   }
 
   function b64ToBytes(b64: string): Uint8Array {
@@ -522,7 +490,7 @@
     const c = shownColors()
     const palette = c
       ? [c.brand, c.accent, c.success, c.warning, c.danger, c.info]
-      : ['#89b4fa', '#94e2d5', '#a6e3a1', '#f9e2af', '#f38ba8', '#cba6f7']
+      : ['#35b6f3', '#f2842c', '#8fc93f', '#f2b544', '#f0568a', '#35b6f3']
     return palette[i % palette.length]
   }
 
@@ -689,7 +657,6 @@
 
   async function loadTheme() {
     try {
-      themes = await getThemes()
       const loaded = await getTheme()
       theme = loaded
       themeMode = loaded.mode
@@ -778,7 +745,7 @@
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
       cursorBlink: true,
-      theme: variant ? terminalTheme(variant, effectiveMode) : { background: '#11111b', foreground: '#cdd6f4' },
+      theme: variant ? terminalTheme(variant, effectiveMode) : { background: '#212636', foreground: '#e8ecf6' },
       allowProposedApi: true,
       scrollback: 5000,
     })
@@ -1477,9 +1444,6 @@
       </div>
     {/if}
     <div class="sidebar-foot">
-      <button class="theme-btn" onclick={() => (themeMenu = !themeMenu)}>
-        <span>◈</span><span class="theme-btn-text">{theme?.name ?? 'Tema'}</span>
-      </button>
       <button class="theme-btn" onclick={() => (ifaceOpen = true)}>
         <span>▦</span><span class="theme-btn-text">Interfaz</span>
       </button>
@@ -1683,38 +1647,9 @@
   </div>
 {/if}
 
-{#if themeMenu}
-  <div class="modal-backdrop" onclick={closeThemeMenu} role="presentation">
-    <div class="modal wide" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Apariencia"
-         onmouseleave={endPreview}>
-      <div class="modal-head"><span>Apariencia</span><button onclick={closeThemeMenu}>×</button></div>
-      <div class="mode-row" role="group" aria-label="Modo de tema">
-        {#each [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Oscuro']] as [id, label]}
-          <button class="mode-btn" class:active={themeMode === id}
-                  onclick={() => pickThemeMode(id as ThemeMode)}>{label}</button>
-        {/each}
-      </div>
-      <div class="theme-grid">
-        {#each themes as t}
-          <button class="theme-swatch" class:active={t.name === shownTheme()?.name}
-                  onmouseenter={() => hoverTheme(t)} onclick={() => pickTheme(t.name)}>
-            <span class="swatch-colors">
-              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).bg}"></i>
-              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).panel}"></i>
-              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).accent}"></i>
-              <i style="background:{(effectiveMode === 'light' ? t.light : t.dark).brand}"></i>
-            </span>
-            <span class="swatch-name">{t.name}</span>
-          </button>
-        {/each}
-      </div>
-      <div class="theme-hint">Sistema sigue a Windows · pasa el cursor para previsualizar · clic para aplicar</div>
-    </div>
-  </div>
-{/if}
-
 {#if ifaceOpen}
-  <InterfacePanel onClose={closeInterface} onPreview={previewInterface} />
+  <InterfacePanel onClose={closeInterface} onPreview={previewInterface}
+                  mode={themeMode} onmode={pickThemeMode} />
 {/if}
 
 {#if androidOpen}

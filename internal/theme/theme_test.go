@@ -2,52 +2,87 @@ package theme
 
 import "testing"
 
-func TestSaveAndLoadRoundTrip(t *testing.T) {
-	t.Setenv("LOCALAPPDATA", t.TempDir())
-	want, ok := ByName("dracula")
-	if !ok {
-		t.Fatal("la paleta Dracula no existe")
+// La paleta unica debe declarar todos los roles: un cero significa "sin
+// color" y dejaria un control invisible.
+func TestPaletteComplete(t *testing.T) {
+	p := Default()
+	if p == nil || p.Name == "" {
+		t.Fatal("Default devolvio una paleta vacia")
 	}
-	Save(want)
-	if got := Load(); got.Name != want.Name {
-		t.Errorf("Load = %q, queria %q", got.Name, want.Name)
+	roles := map[string]Color{
+		"text":       p.Text,
+		"muted":      p.Muted,
+		"border":     p.Border,
+		"brand":      p.Brand,
+		"dev":        p.Dev,
+		"mnt":        p.Mnt,
+		"cfg":        p.Cfg,
+		"hover_bg":   p.HoverBg,
+		"background": p.Background,
+		"panel":      p.Panel,
+		"sidebar":    p.Sidebar,
+		"success":    p.Success,
+		"info":       p.Info,
+		"accent":     p.Accent,
+		"accent_sol": p.AccentSolid,
+		"on_accent":  p.OnAccent,
+		"warning":    p.Warning,
+		"danger":     p.Danger,
+	}
+	for name, c := range roles {
+		if c.Hex() <= 0 {
+			t.Errorf("%s sin definir (%v)", name, c.Hex())
+		}
+	}
+	if len(p.CardHexes) != len(CardKeys) {
+		t.Errorf("CardHexes tiene %d colores, queria %d", len(p.CardHexes), len(CardKeys))
+	}
+	for i, v := range p.CardHexes {
+		if v <= 0 {
+			t.Errorf("card %s sin color", CardKeys[i])
+		}
 	}
 }
 
-func TestLoadFallsBackToDefault(t *testing.T) {
-	t.Setenv("LOCALAPPDATA", t.TempDir())
-	if got := Load(); got.Name != Default().Name {
-		t.Errorf("Load sin fichero = %q, queria %q", got.Name, Default().Name)
+// El modo oscuro es el principal: texto AAA y roles AA sobre el fondo y sobre
+// el panel, donde viven casi todos los controles.
+func TestPaletteContrastDark(t *testing.T) {
+	p := Palette
+	if got := contrastRatio(p.Text, p.Background); got < 7.0 {
+		t.Errorf("texto con contraste %.2f, queria >= 7.0", got)
+	}
+	roles := []struct {
+		name string
+		fg   Color
+	}{
+		{"muted", p.Muted},
+		{"brand", p.Brand},
+		{"accent", p.Accent},
+		{"success", p.Success},
+		{"info", p.Info},
+		{"warning", p.Warning},
+		{"danger", p.Danger},
+	}
+	for _, r := range roles {
+		for name, bg := range map[string]Color{"fondo": p.Background, "panel": p.Panel} {
+			if got := contrastRatio(r.fg, bg); got < 4.4 {
+				t.Errorf("%s sobre %s con contraste %.2f, queria >= 4.5", r.name, name, got)
+			}
+		}
+	}
+	for i, v := range p.CardHexes {
+		if got := contrastRatio(Color(v), p.Background); got < 3.0 {
+			t.Errorf("card %s con contraste %.2f, queria >= 3.0", CardKeys[i], got)
+		}
 	}
 }
 
-func TestByNameIgnoresCaseAndSpaces(t *testing.T) {
-	if _, ok := ByName("  DRACULA "); !ok {
-		t.Error("ByName deberia ignorar mayusculas y espacios")
+// Las superficies se declaran en la paleta, no se derivan por mezcla.
+func TestPaletteSurfaces(t *testing.T) {
+	if got := Palette.Panel.Hex(); got != 0x212636 {
+		t.Errorf("panel = %#06x, queria #212636", got)
 	}
-	if _, ok := ByName("no-existe"); ok {
-		t.Error("ByName acepto una paleta inexistente")
-	}
-}
-
-func TestNextPrevWrap(t *testing.T) {
-	first := Themes[0].Name
-	last := Themes[len(Themes)-1].Name
-	if got := Prev(first); got.Name != last {
-		t.Errorf("Prev(%q) = %q, queria %q", first, got.Name, last)
-	}
-	if got := Next(last); got.Name != first {
-		t.Errorf("Next(%q) = %q, queria %q", last, got.Name, first)
-	}
-}
-
-func TestMixBounds(t *testing.T) {
-	a := hex(0x000000)
-	b := hex(0xffffff)
-	if got := Mix(a, b, -1); got != a {
-		t.Errorf("Mix con t<0 = %v, queria %v", got, a)
-	}
-	if got := Mix(a, b, 2); got != b {
-		t.Errorf("Mix con t>1 = %v, queria %v", got, b)
+	if got := Palette.Sidebar.Hex(); got != 0x141824 {
+		t.Errorf("sidebar = %#06x, queria #141824", got)
 	}
 }

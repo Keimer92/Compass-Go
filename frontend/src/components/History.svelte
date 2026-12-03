@@ -181,7 +181,7 @@
 {/if}
 
 <style>
-  .head { display:flex; justify-content:space-between; align-items:center; padding:14px; color:var(--accent); font-weight:700; font-size:13px; }
+  .head { display:flex; justify-content:space-between; align-items:center; padding:14px; color:var(--text); font-weight:700; font-size:13px; }
   .refresh { border:none; background:transparent; color:var(--muted); font-size:15px; cursor:pointer; line-height:1; }
   .refresh:hover { color:var(--text); }
   .pad { padding:0 14px 14px; font-size:12px; }
@@ -189,9 +189,9 @@
   .muted { color:var(--muted); }
   .error { color:var(--red); font-size:11px; white-space:pre-wrap; }
   .log { list-style:none; margin:0; padding:0 10px 14px; display:flex; flex-direction:column; gap:2px; }
-  .log li { border-radius:8px; border:1px solid transparent; }
-  .log li:hover { background:color-mix(in srgb, var(--border) 30%, transparent); border-color:var(--border); }
-  .entry { display:block; width:100%; padding:8px 10px; border:none; border-radius:8px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .log li { border-radius:7px; border:1px solid transparent; }
+  .log li:hover { background:color-mix(in srgb, var(--accent) 6%, transparent); border-color:color-mix(in srgb, var(--accent) 35%, var(--border)); }
+  .entry { display:block; width:100%; padding:8px 10px; border:none; border-radius:7px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .hash { font-family:'Cascadia Mono', Consolas, monospace; font-size:11px; color:var(--accent); }
   .date { font-size:10px; color:var(--muted); flex-shrink:0; }
@@ -199,13 +199,13 @@
   .author { margin-top:2px; font-size:10px; color:var(--muted); }
 
   .modal-backdrop { position:fixed; inset:0; z-index:70; background:var(--overlay); backdrop-filter:blur(2px); display:grid; place-items:center; }
-  .modal.commit { width:560px; max-width:92vw; max-height:82vh; display:flex; flex-direction:column; background:var(--surface-1); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow-3), inset 0 1px 0 var(--inset-hi); }
+  .modal.commit { width:560px; max-width:92vw; max-height:82vh; display:flex; flex-direction:column; background:var(--surface-1); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow-3); }
   .modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   .modal-title { color:var(--text); font-size:14px; font-weight:600; line-height:1.35; }
   .modal-head button { flex-shrink:0; border:none; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; }
   .modal-head button:hover { color:var(--text); }
   .meta { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 2px; color:var(--muted); font-size:11px; }
-  .body { margin:10px 0 0; padding:10px 12px; border-radius:10px; background:color-mix(in srgb, var(--panel) 70%, transparent); color:var(--text); font-family:inherit; font-size:11.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word; max-height:26vh; overflow-y:auto; }
+  .body { margin:10px 0 0; padding:10px 12px; border-radius:8px; background:var(--surface-3); color:var(--text); font-family:inherit; font-size:11.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word; max-height:26vh; overflow-y:auto; }
   .files-head { margin:14px 0 6px; color:var(--muted); font-size:10px; letter-spacing:.08em; }
   .files { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; overflow-y:auto; }
   .files li { display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:7px; font-size:11.5px; }

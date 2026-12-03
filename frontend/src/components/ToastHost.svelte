@@ -37,16 +37,16 @@
     padding: 10px 12px;
     border: 1px solid var(--border);
     border-left: 3px solid var(--muted);
-    border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--panel) 94%, var(--bg));
+    border-radius: 9px;
+    background: var(--surface-1);
     box-shadow: var(--shadow-2);
     color: var(--text);
     font-size: 12px;
     animation: toast-in .16s ease-out;
   }
-  .toast.success { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--panel)); }
-  .toast.error { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--panel)); }
-  .toast.warn { border-left-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 10%, var(--panel)); }
+  .toast.success { border-left-color: var(--green); background: color-mix(in srgb, var(--green) 8%, var(--surface-1)); }
+  .toast.error { border-left-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface-1)); }
+  .toast.warn { border-left-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 8%, var(--surface-1)); }
   .toast.info { border-left-color: var(--brand); }
   .toast-body { flex: 1; min-width: 0; }
   .toast-title { font-weight: 700; }

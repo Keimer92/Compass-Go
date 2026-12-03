@@ -48,23 +48,25 @@
 {#if state.ok}<div class="ok">{state.ok}</div>{/if}
 
 <style>
-  .head { display:flex; justify-content:space-between; align-items:center; padding:14px; color:var(--accent); font-weight:700; font-size:13px; }
-  textarea { width:calc(100% - 28px); margin:0 14px; height:120px; resize:vertical; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:10px; font: inherit; font-size:12px; }
-  .pill { display:block; margin:12px 14px 0; padding:8px 14px; border:none; border-radius:18px; background:color-mix(in srgb, var(--accent) 30%, var(--bg)); color:var(--text); font-size:12px; }
-  .pill:hover { background:color-mix(in srgb, var(--accent) 50%, var(--bg)); }
-  .pill:disabled { opacity:.55; cursor:default; }
+  .head { display:flex; justify-content:space-between; align-items:center; padding:14px; color:var(--text); font-weight:700; font-size:13px; }
+  textarea { width:calc(100% - 28px); margin:0 14px; height:120px; resize:vertical; background:var(--surface-3); color:var(--text); border:1px solid var(--border-strong); border-radius:8px; padding:10px; font: inherit; font-size:12px; }
+  textarea:focus { outline:2px solid var(--focus-ring); border-color:var(--accent); }
+  .pill { display:block; margin:12px 14px 0; padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:var(--surface-3); color:var(--text); font-size:12px; font-weight:600; transition:border-color .14s ease, background .14s ease, filter .14s ease; }
+  .pill:hover:not(:disabled) { border-color:color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .pill:disabled { opacity:.5; cursor:not-allowed; }
   .actions { display:flex; gap:8px; margin:12px 14px 0; }
   .actions .pill { margin:0; }
   .actions .generate { flex:1; }
   .gen-row { display:flex; align-items:center; gap:10px; margin:10px 14px 0; }
   .gen-row .progress { flex:1; }
-  .progress { height:4px; border-radius:2px; background:color-mix(in srgb, var(--border) 55%, transparent); overflow:hidden; }
-  .progress .bar { width:35%; height:100%; border-radius:2px; background:var(--accent); animation:indeterminate 1.1s ease-in-out infinite; }
+  .progress { height:4px; border-radius:2px; background:var(--surface-3); overflow:hidden; }
+  .progress .bar { width:35%; height:100%; border-radius:2px; background:var(--accent-solid); animation:indeterminate 1.1s ease-in-out infinite; }
   .elapsed { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; flex-shrink:0; }
   .elapsed.done { margin:8px 14px 0; }
   @keyframes indeterminate { 0% { transform:translateX(-110%); } 100% { transform:translateX(320%); } }
-  .commit { background:color-mix(in srgb, var(--green) 30%, var(--bg)); }
-  .cancel { background:color-mix(in srgb, var(--red) 26%, var(--bg)); }
+  .commit { border-color:var(--green); background:var(--green); color:var(--on-accent); }
+  .commit:hover:not(:disabled) { filter:brightness(1.08); }
+  .cancel { border-color:color-mix(in srgb, var(--red) 45%, var(--border)); color:var(--red); background:transparent; }
   .hint { margin:8px 14px; color:var(--muted); font-size:10px; }
   .error { margin:8px 14px; color:var(--red); font-size:11px; white-space:pre-wrap; }
   .ok { margin:8px 14px; color:var(--green); font-size:11px; }

@@ -7,22 +7,25 @@
     'Segoe UI', Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  color-scheme: dark;
-
-  /* Colores base. applyTheme los repinta en tiempo de ejecucion. */
-  --bg: #1e1e2e;
-  --sidebar: #181825;
-  --panel: #11111b;
-  --border: #313244;
-  --text: #cdd6f4;
-  --muted: #7f849c;
-  --accent: #cba6f7;
-  --brand: #89b4fa;
-  --green: #a6e3a1;
-  --yellow: #f9e2af;
-  --red: #f38ba8;
-
-  /* Roles semanticos. Los componentes nuevos los usan directamente; los
+  color-scheme: dark;  /* Paleta unica de Compass: azul marino + naranja. Debe coincidir con
+     theme.Palette (internal/theme/theme.go); applyTheme la repinta al arrancar.
+     Los valores de aqui evitan el destello del primer frame. */
+  --bg: #171b29;
+  --sidebar: #141824;
+  --panel: #212636;
+  --border: #2e3448;
+  --border-strong: #4a5470;
+  --text: #e8ecf6;
+  --muted: #8b93a8;
+  --accent: #f2842c;
+  /* accent-solid es el relleno vivo (botones); no se oscurece en modo claro.
+     on-accent es el texto que va encima y se mantiene oscuro. */
+  --accent-solid: #f2842c;
+  --on-accent: #171b29;
+  --brand: #35b6f3;
+  --green: #8fc93f;
+  --yellow: #f2b544;
+  --red: #f0568a;  /* Roles semanticos. Los componentes nuevos los usan directamente; los
      antiguos siguen leyendo los ocho colores historicos. */
   --success: var(--green);
   --info: var(--brand);
@@ -31,50 +34,49 @@
   --dev: var(--brand);
   --mnt: var(--warning);
   --cfg: var(--accent);
-  --hover-bg: color-mix(in srgb, var(--border) 45%, transparent);
-
-  /* Superficies y texto. */
+  --hover-bg: #1d2231;
+  /* Colores de plataforma: son marca, no paleta; no cambian con el modo. */
+  --win: #4cc2ff;
+  --android: #3ddc84;
+  --go: #00add8;  /* Superficies y texto. */
   --surface-0: var(--bg);
   --surface-1: var(--panel);
-  --surface-2: color-mix(in srgb, var(--panel) 70%, var(--bg));
-  --surface-3: color-mix(in srgb, var(--border) 35%, var(--bg));
+  --surface-2: color-mix(in srgb, var(--panel) 72%, var(--bg));
+  --surface-3: color-mix(in srgb, var(--panel) 45%, var(--bg));
   --text-strong: var(--text);
   --text-muted: var(--muted);
-  --text-faint: color-mix(in srgb, var(--muted) 72%, transparent);
-
-  /* Interaccion. */
-  --overlay: rgba(0, 0, 0, .60);
-  --focus-ring: color-mix(in srgb, var(--accent) 70%, transparent);
-  --inset-hi: rgba(255, 255, 255, .12);
-
-  /* Geometria y densidad (cozy por defecto). */
+  --text-faint: color-mix(in srgb, var(--muted) 72%, transparent);  /* Interaccion. */
+  --overlay: rgba(8, 11, 20, .68);
+  --focus-ring: color-mix(in srgb, var(--accent-solid) 70%, transparent);
+  --inset-hi: rgba(255, 255, 255, .05);  /* Geometria y densidad (cozy por defecto). */
   --sidebar-w: 252px;
   --right-w: 300px;
   --card-min: 220px;
   --card-gap: 12px;
   --card-pad-x: 14px;
   --card-pad-y: 13px;
-  --card-radius: 14px;
+  --card-radius: 12px;
   --control-h: 32px;
   --row-pad: 8px;
 
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .18);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, .28);
-  --shadow-3: 0 18px 46px rgba(0, 0, 0, .42);
+  --r-xs: 5px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-ctl: 9px;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .16);
+  --shadow-2: 0 10px 26px rgba(0, 0, 0, .34);
+  --shadow-3: 0 22px 54px rgba(0, 0, 0, .48);
 }
 
 :root[data-mode='light'] {
   color-scheme: light;
   --overlay: rgba(15, 23, 42, .38);
-  --inset-hi: rgba(255, 255, 255, .75);
+  --inset-hi: rgba(255, 255, 255, .70);
   --shadow-1: 0 1px 2px rgba(15, 23, 42, .08);
-  --shadow-2: 0 8px 24px rgba(15, 23, 42, .14);
-  --shadow-3: 0 18px 46px rgba(15, 23, 42, .22);
+  --shadow-2: 0 10px 26px rgba(15, 23, 42, .14);
+  --shadow-3: 0 22px 54px rgba(15, 23, 42, .22);
 }
 
 :root[data-mode='dark'] {
@@ -86,7 +88,7 @@
   --card-gap: 9px;
   --card-pad-x: 11px;
   --card-pad-y: 9px;
-  --card-radius: 11px;
+  --card-radius: 10px;
   --control-h: 28px;
   --row-pad: 6px;
 }
@@ -96,7 +98,7 @@
   --card-gap: 16px;
   --card-pad-x: 18px;
   --card-pad-y: 16px;
-  --card-radius: 18px;
+  --card-radius: 16px;
   --control-h: 36px;
   --row-pad: 11px;
 }
@@ -117,13 +119,13 @@ button:focus-visible, [tabindex]:focus-visible {
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--border-strong) 80%, transparent);
   border-radius: 10px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--muted) 60%, transparent);
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
   background-clip: content-box;
 }
 ::-webkit-scrollbar-track { background: transparent; }

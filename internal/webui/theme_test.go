@@ -25,6 +25,7 @@ func TestThemeInfoHasBothVariants(t *testing.T) {
 	for _, v := range []ThemeColors{info.Dark, info.Light} {
 		for name, value := range map[string]string{
 			"text": v.Text, "muted": v.Muted, "accent": v.Accent,
+			"accent_solid": v.AccentSolid, "on_accent": v.OnAccent,
 			"success": v.Success, "info": v.Info, "warning": v.Warning,
 			"danger": v.Danger, "dev": v.Dev, "mnt": v.Mnt, "cfg": v.Cfg,
 		} {
@@ -32,6 +33,19 @@ func TestThemeInfoHasBothVariants(t *testing.T) {
 				t.Errorf("color semantico %q vacio", name)
 			}
 		}
+	}
+}
+
+// GetTheme ya no elige entre paletas: siempre devuelve la unica.
+func TestGetThemeSinglePalette(t *testing.T) {
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	b := &Bridge{}
+	info := b.GetTheme()
+	if info.Name != "Compass" {
+		t.Errorf("Name = %q, queria Compass", info.Name)
+	}
+	if info.Dark.Bg != "#171b29" || info.Dark.Panel != "#212636" {
+		t.Errorf("paleta oscura inesperada: bg=%s panel=%s", info.Dark.Bg, info.Dark.Panel)
 	}
 }
 

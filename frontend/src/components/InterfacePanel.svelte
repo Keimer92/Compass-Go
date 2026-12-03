@@ -6,15 +6,20 @@
     setSettings,
     type ModuleInfo,
     type Settings,
+    type ThemeMode,
   } from '../lib/bridge'
   import { svg } from '../lib/icons'
 
   let {
     onClose,
     onPreview,
+    mode,
+    onmode,
   }: {
     onClose: () => void
     onPreview: (patch: Partial<Settings>) => void
+    mode: ThemeMode
+    onmode: (mode: ThemeMode) => void
   } = $props()
 
   let modules = $state<ModuleInfo[]>([])
@@ -174,6 +179,18 @@
     <div class="modal-head"><span>Interfaz</span><button onclick={onClose}>×</button></div>
 
     <section class="iface-sec">
+      <h3 class="iface-title">Apariencia</h3>
+      <div class="mode-row" role="group" aria-label="Modo de color">
+        {#each [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Oscuro']] as [id, label]}
+          <button class="mode-btn" class:active={mode === id} onclick={() => onmode(id as ThemeMode)}>
+            {label}
+          </button>
+        {/each}
+      </div>
+      <p class="iface-hint">El modo se aplica al instante; no depende de Guardar.</p>
+    </section>
+
+    <section class="iface-sec">
       <h3 class="iface-title">Densidad</h3>
       <div class="mode-row" role="group" aria-label="Densidad de las cards">
         {#each [['compact', 'Compacta'], ['cozy', 'Normal'], ['large', 'Amplia']] as [id, label]}
@@ -221,7 +238,7 @@
               <span class="mod-desc">{m.description}</span>
             </span>
             <label class="mod-color" title="Color de acento">
-              <input type="color" value={accents[m.key] ?? '#cba6f7'}
+              <input type="color" value={accents[m.key] ?? '#f2842c'}
                      oninput={(e) => setAccent(m.key, e.currentTarget.value)} />
               {#if accents[m.key]}
                 <button type="button" class="mod-clear" onclick={() => clearAccent(m.key)} title="Quitar color">×</button>
@@ -249,7 +266,7 @@
 <style>
   .interface { width: 560px; max-width: 94vw; }
   .iface-sec { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
-  .iface-title { margin: 0; color: var(--brand); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .iface-title { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .iface-head { display: flex; align-items: center; justify-content: space-between; }
   .iface-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.5; }
   .iface-reset { padding: 3px 9px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
@@ -259,8 +276,8 @@
   .iface-slider b { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
   .iface-slider input { accent-color: var(--accent); }
   .mod-list { display: flex; flex-direction: column; gap: 5px; max-height: 40vh; overflow-y: auto; margin: 0; padding: 2px; list-style: none; }
-  .mod-row { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); border-radius: 10px; background: var(--surface-2); transition: border-color .14s ease, opacity .14s ease; }
-  .mod-row:hover, .mod-row:focus-visible { border-color: var(--accent); outline: none; }
+  .mod-row { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); transition: border-color .14s ease, opacity .14s ease; }
+  .mod-row:hover, .mod-row:focus-visible { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); outline: none; }
   .mod-row.hidden { opacity: .5; }
   .mod-grip { color: var(--muted); font-size: 10px; letter-spacing: -2px; cursor: grab; }
   .mod-icon { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 7px; background: color-mix(in srgb, currentColor 14%, transparent); }
@@ -275,6 +292,6 @@
   .mod-clear:hover { color: var(--danger); }
   .mod-eye { flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: none; border-radius: 7px; background: transparent; color: var(--accent); font-size: 13px; }
   .mod-eye.off { color: var(--muted); }
-  .mod-eye:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .mod-eye:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
   .iface-error { margin: 0 0 8px; font-size: 11px; color: var(--danger); }
 </style>
