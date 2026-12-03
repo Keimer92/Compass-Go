@@ -26,7 +26,7 @@
   import AndroidPanel from './components/AndroidPanel.svelte'
   import Version from './components/Version.svelte'
   import ToastHost from './components/ToastHost.svelte'
-  import Mascot from './lib/Mascot.svelte'
+  import Sharingan from './lib/Sharingan.svelte'
   import { terminalTheme } from './lib/theme'
   import { ensureContrast } from './lib/color'
   import { loadGitInfo } from './lib/gitCache'
@@ -107,8 +107,9 @@
   let menuSeq = 0
   let tabs = $state<Tab[]>([])
   let activeKey = $state<number | null>(null)
-  // Mascota: reposo, trabajando (hay una tarea corriendo) y destellos de
-  // exito/error al terminar un proceso. El destello manda sobre el resto.
+  // Estado del ojo del panel derecho: reposo, trabajando (hay una tarea
+  // corriendo) y destellos de exito/error al terminar un proceso. El destello
+  // manda sobre el resto; el movimiento elegido a clic se conserva.
   let moodFlash = $state<'success' | 'error' | null>(null)
   let moodTimer: ReturnType<typeof setTimeout> | undefined
   let running = $derived(tabs.some((t) => !t.exited && !!t.ptyId))
@@ -543,7 +544,7 @@
         tab.exited = true
         tab.ptyId = null
       }
-      // La mascota celebra o se lamenta. Un codigo negativo es un cierre
+      // El ojo celebra o se lamenta. Un codigo negativo es un cierre
       // forzado (cerrar la pestana): no es un fallo de la tarea.
       if (typeof d.code === 'number') {
         if (d.code === 0) {
@@ -1377,7 +1378,7 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><Mascot size={40} {mood} /></span>
+      <span class="logo" aria-hidden="true">{@html svg('compass', 26)}</span>
       <span class="wordmark">Compass <b>Go</b></span>
     </div>
     {#if workspace.projects.length}
@@ -1563,6 +1564,7 @@
       </div>
 
       <aside class="right">
+        <Sharingan {mood} />
         <div class="right-tabs">
           <button class:active={rightTab === 'explorer'} onclick={() => (rightTab = 'explorer')}>Explorador</button>
           <button class:active={rightTab === 'git'} onclick={() => (rightTab = 'git')}>Git</button>

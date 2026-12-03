@@ -622,19 +622,18 @@ siguiente versión.
   las mismas acciones que `git credential-manager github login/logout`, pero
   sin consola; Compass no guarda tokens. Los nombres se validan contra
   `[A-Za-z0-9][A-Za-z0-9-]{0,38}` antes de pasarlos como argumento.
-- **Mascota** (`frontend/src/lib/Mascot.svelte`): brújula 3D con brazos en SVG
-  puro (sin assets, hereda `currentColor` del tema). El bisel metalico se logra
-  con una base `currentColor` y capas de brillo/sombra; la esfera es oscura y
-  la aguja roja. Vive en el badge de la marca (40 px en un tile de 46 px).
-  Estados `idle` / `working` / `success` / `error`: la aguja se balancea o gira,
-  los brazos saludan, los ojos parpadean y miran alrededor, y hay saltos o
-  tambaleo con gota de sudor. `App.svelte` destella `success` o `error` 2.6 s al
-  recibir `pty:exit` con `code` 0 o >0 (un código negativo es un cierre forzado
-  y no cuenta). Respeta `prefers-reduced-motion`.
-  - **Rendimiento**: el flotado/bote se anima en la envoltura HTML `.float`
-    (transform compuesto, `will-change`) y no en grupos SVG; dentro del SVG solo
-    se mueven piezas pequeñas (aguja, brazos, ojos). Así la mascota no repinta
-    el sidebar a 60 fps ni ralentiza el cambio de proyecto.
+- **Ojo del panel derecho** (`frontend/src/lib/Sharingan.svelte`): Mangekyō
+  eterno en SVG puro (sin assets), colocado sobre las pestañas Explorador/Git/
+  Historial. El badge de la marca usa ahora el icono estático `svg('compass')`.
+  Clic en el ojo cicla cinco movimientos: giro eterno, parpadeo, mirada
+  lateral, destello (Amaterasu) y foco en la pupila; el rótulo y los puntos
+  indican cuál está activo. `App.svelte` mantiene `mood` (`idle` / `working` /
+  `success` / `error`) y destella `success` o `error` 2.6 s al recibir
+  `pty:exit` con `code` 0 o >0 (un código negativo es un cierre forzado y no
+  cuenta): `working` acelera el giro, `success` da un halo dorado y `error`
+  sacude el ojo, sin borrar el modo elegido a clic. Respeta
+  `prefers-reduced-motion`. Solo se animan transformaciones de grupos SVG
+  pequeños (disco, párpados, pupila), no el layout del panel.
   - **Cambio de proyecto**: `pickProject` resalta el proyecto de forma optimista
     antes de esperar al backend y solapa `getMenu` con la activación de la
     terminal; `SelectProject`/`AddProject` arman el vigilante fsnotify fuera del
