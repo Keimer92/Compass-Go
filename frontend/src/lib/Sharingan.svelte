@@ -12,7 +12,18 @@
     { key: 'focus', label: 'Concentración', detail: 'Foco en la pupila' },
   ]
 
-  let { mood = 'idle' as Mood }: { mood?: Mood } = $props()
+  // Un mismo widget dibuja el Sharingan del panel derecho y el Rinnegan del
+  // izquierdo: comparten tamano, posicion, movimientos y reaccion a mood.
+  let {
+    mood = 'idle' as Mood,
+    variant = 'sharingan' as 'sharingan' | 'rinnegan',
+  }: { mood?: Mood; variant?: 'sharingan' | 'rinnegan' } = $props()
+  let isRinnegan = $derived(variant === 'rinnegan')
+  let eyePath = $derived(
+    isRinnegan
+      ? 'M4 38 Q60 -12 116 38 Q60 88 4 38Z'
+      : 'M6 38 Q60 -4 114 38 Q60 80 6 38Z'
+  )
   let index = $state(0)
   let mode = $derived(modes[index])
   const uid = 'sh' + Math.random().toString(36).slice(2, 9)
@@ -24,6 +35,7 @@
 
 <div
   class="eye-widget"
+  class:rinnegan={isRinnegan}
   class:mode-spin={mode.key === 'spin'}
   class:mode-blink={mode.key === 'blink'}
   class:mode-scan={mode.key === 'scan'}
@@ -36,8 +48,8 @@
   <button
     class="eye-button"
     onclick={next}
-    aria-label={`Ojo ${mode.label}: ${mode.detail}. Clic para cambiar de movimiento`}
-    title={`${mode.label} · ${mode.detail} — clic para cambiar`}
+    aria-label={`${isRinnegan ? 'Rinnegan' : 'Sharingan'} ${mode.label}: ${mode.detail}. Clic para cambiar de movimiento`}
+    title={`${isRinnegan ? 'Rinnegan' : 'Sharingan'} · ${mode.label} · ${mode.detail} — clic para cambiar`}
   >
     <span class="halo" aria-hidden="true"></span>
     <svg class="eye-svg" viewBox="0 0 120 76" aria-hidden="true">
@@ -47,57 +59,84 @@
           <stop offset=".66" stop-color="#f2d9d8" />
           <stop offset="1" stop-color="#a95f6c" />
         </radialGradient>
-        <radialGradient id={`iris-${uid}`} cx="50%" cy="50%" r="52%">
+        <radialGradient id={`iris-sha-${uid}`} cx="50%" cy="50%" r="52%">
           <stop offset="0" stop-color="#ff9a63" />
           <stop offset=".26" stop-color="#e33b48" />
           <stop offset=".7" stop-color="#9c0f27" />
           <stop offset="1" stop-color="#39050f" />
+        </radialGradient>
+        <radialGradient id={`iris-rin-${uid}`} cx="50%" cy="50%" r="52%">
+          <stop offset="0" stop-color="#e9c6ff" />
+          <stop offset=".26" stop-color="#b16be8" />
+          <stop offset=".7" stop-color="#6f2aa3" />
+          <stop offset="1" stop-color="#250a3b" />
         </radialGradient>
         <radialGradient id={`pupil-${uid}`} cx="38%" cy="32%" r="72%">
           <stop offset="0" stop-color="#290106" />
           <stop offset="1" stop-color="#050005" />
         </radialGradient>
         <clipPath id={`eye-${uid}`}>
-          <path d="M6 38 Q60 -4 114 38 Q60 80 6 38Z" />
+          <path d={eyePath} />
         </clipPath>
       </defs>
 
-      <path class="sclera" d="M6 38 Q60 -4 114 38 Q60 80 6 38Z" fill={`url(#sclera-${uid})`} />
+      <path class="sclera" d={eyePath} fill={`url(#sclera-${uid})`} />
 
       <g clip-path={`url(#eye-${uid})`}>
         <g class="scan">
-          <circle cx="60" cy="38" r="30" fill={`url(#iris-${uid})`} />
-          <circle cx="60" cy="38" r="30.5" fill="none" stroke="#ff7a66" stroke-width=".8" opacity=".55" />
-          <circle cx="60" cy="38" r="17" fill="none" stroke="#ffc0a7" stroke-width=".7" opacity=".26" />
+          <circle cx="60" cy="38" r="30" fill={`url(#iris-${isRinnegan ? 'rin' : 'sha'}-${uid})`} />
+          <circle cx="60" cy="38" r="30.5" fill="none" stroke={isRinnegan ? '#d9a4ff' : '#ff7a66'} stroke-width=".8" opacity=".55" />
+          <circle cx="60" cy="38" r="17" fill="none" stroke={isRinnegan ? '#e9c6ff' : '#ffc0a7'} stroke-width=".7" opacity=".26" />
           {#each [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] as angle}
             <line
               x1="60" y1="9" x2="60" y2="20"
-              stroke="#2a0209" stroke-width=".7" opacity=".28"
+              stroke={isRinnegan ? '#220636' : '#2a0209'} stroke-width=".7" opacity=".28"
               transform={`rotate(${angle} 60 38)`}
             />
           {/each}
 
           <g class="pattern">
-            {#each [0, 60, 120, 180, 240, 300] as angle}
-              <path
-                class="blade"
-                d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z"
-                fill="#140207"
-                transform={`rotate(${angle} 60 38)`}
-              />
-            {/each}
-            {#each [0, 120, 240] as angle}
-              <g transform={`rotate(${angle} 60 38)`}>
-                <circle cx="60" cy="15" r="5.2" fill="#140207" />
-                <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207" />
-              </g>
-            {/each}
-            <circle cx="60" cy="38" r="12.5" fill="none" stroke="#ff6b57" stroke-width=".8" opacity=".35" />
-            <circle class="pupil" cx="60" cy="38" r="9" fill={`url(#pupil-${uid})`} />
+            {#if isRinnegan}
+              <!-- Rinnegan: anillos concentricos y nueve tomoe. -->
+              <circle cx="60" cy="38" r="24" fill="none" stroke="#3b0b57" stroke-width="1.1" opacity=".85" />
+              <circle cx="60" cy="38" r="17" fill="none" stroke="#3b0b57" stroke-width="1" opacity=".8" />
+              <circle cx="60" cy="38" r="11" fill="none" stroke="#3b0b57" stroke-width=".9" opacity=".75" />
+              {#each [0, 40, 80, 120, 160, 200, 240, 280, 320] as angle}
+                <g transform={`rotate(${angle} 60 38)`}>
+                  <circle cx="60" cy="20" r="3.4" fill="#1b0428" />
+                  <path d="M58.5 22.5 C56.5 26 57 30 60 32 C58.5 28 60.5 25 61.5 22.8Z" fill="#1b0428" />
+                </g>
+              {/each}
+              <circle cx="60" cy="38" r="11" fill="none" stroke="#d9a4ff" stroke-width=".8" opacity=".4" />
+              <circle class="pupil" cx="60" cy="38" r="7.5" fill={`url(#pupil-${uid})`} />
+            {:else}
+              <!-- Mangekyo eterno: seis aspas y tres tomoe. -->
+              {#each [0, 60, 120, 180, 240, 300] as angle}
+                <path
+                  class="blade"
+                  d="M60 38 C64 26 75 16 87 17 C82 21 79 26 78 32 C73 30 67 33 60 38Z"
+                  fill="#140207"
+                  transform={`rotate(${angle} 60 38)`}
+                />
+              {/each}
+              {#each [0, 120, 240] as angle}
+                <g transform={`rotate(${angle} 60 38)`}>
+                  <circle cx="60" cy="15" r="5.2" fill="#140207" />
+                  <path d="M57.5 18.5 C54 24 55 30 60 33 C57.5 28 60 23 62.5 19Z" fill="#140207" />
+                </g>
+              {/each}
+              <circle cx="60" cy="38" r="12.5" fill="none" stroke="#ff6b57" stroke-width=".8" opacity=".35" />
+              <circle class="pupil" cx="60" cy="38" r="9" fill={`url(#pupil-${uid})`} />
+            {/if}
           </g>
 
-          <ellipse cx="49" cy="25" rx="9" ry="5" fill="#fff" opacity=".52" />
-          <circle cx="76" cy="49" r="3" fill="#fff" opacity=".26" />
+          {#if isRinnegan}
+            <ellipse cx="48" cy="22" rx="6" ry="3" fill="#fff" opacity=".34" />
+            <circle cx="78" cy="52" r="2" fill="#fff" opacity=".2" />
+          {:else}
+            <ellipse cx="49" cy="25" rx="9" ry="5" fill="#fff" opacity=".52" />
+            <circle cx="76" cy="49" r="3" fill="#fff" opacity=".26" />
+          {/if}
         </g>
       </g>
 
@@ -128,6 +167,7 @@
     border-bottom: 1px solid var(--border);
     background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--eye-red) 13%, transparent), transparent 70%);
   }
+  .eye-widget.rinnegan { --eye-red: #a855f7; }
 
   .eye-button {
     position: relative;
@@ -192,6 +232,7 @@
 
   .eye-meta { display: flex; align-items: baseline; gap: 7px; line-height: 1.2; }
   .eye-name { color: #ff8b78; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+  .rinnegan .eye-name { color: #d8a7ff; }
   .eye-detail { color: var(--muted); font-size: 10px; }
   .eye-dots { display: flex; gap: 5px; }
   .eye-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--border); transition: background .15s ease, transform .15s ease; }

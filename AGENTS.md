@@ -622,12 +622,14 @@ siguiente versión.
   las mismas acciones que `git credential-manager github login/logout`, pero
   sin consola; Compass no guarda tokens. Los nombres se validan contra
   `[A-Za-z0-9][A-Za-z0-9-]{0,38}` antes de pasarlos como argumento.
-- **Ojo del panel derecho** (`frontend/src/lib/Sharingan.svelte`): Mangekyō
-  eterno en SVG puro (sin assets), colocado sobre las pestañas Explorador/Git/
-  Historial. El badge de la marca usa ahora el icono estático `svg('compass')`.
-  Clic en el ojo cicla cinco movimientos: giro eterno, parpadeo, mirada
-  lateral, destello (Amaterasu) y foco en la pupila; el rótulo y los puntos
-  indican cuál está activo. `App.svelte` mantiene `mood` (`idle` / `working` /
+- **Ojos de los paneles** (`frontend/src/lib/Sharingan.svelte`): un mismo
+  componente en SVG puro (sin assets) dibuja el Mangekyō eterno del panel
+  derecho (sobre Explorador/Git/Historial) y el Rinnegan del izquierdo (en lo
+  que antes era la marca; el rótulo «Compass Go» ya no se muestra). El
+  `variant="rinnegan"` cambia iris, anillos y nueve tomoe por el mismo tamaño,
+  hueco, movimientos y reacciones. Clic en el ojo cicla cinco movimientos:
+  giro eterno, parpadeo, mirada lateral, destello (Amaterasu) y foco en la
+  pupila; el rótulo y los puntos indican cuál está activo. `App.svelte` mantiene `mood` (`idle` / `working` /
   `success` / `error`) y destella `success` o `error` 2.6 s al recibir
   `pty:exit` con `code` 0 o >0 (un código negativo es un cierre forzado y no
   cuenta): `working` acelera el giro, `success` da un halo dorado y `error`

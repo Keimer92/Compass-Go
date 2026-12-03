@@ -1377,10 +1377,7 @@
 
 <div class="app">
   <aside class="sidebar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">{@html svg('compass', 26)}</span>
-      <span class="wordmark">Compass <b>Go</b></span>
-    </div>
+    <Sharingan {mood} variant="rinnegan" />
     {#if workspace.projects.length}
       <div class="project-name">{workspace.projects[workspace.active]?.name}</div>
       <div class="project-type">{workspace.projects[workspace.active]?.type}</div>

@@ -1,10 +1,5 @@
 .app { display: flex; width: 100%; height: 100vh; overflow: hidden; }
 .sidebar { width: var(--sidebar-w, 252px); flex-shrink: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--sidebar) 94%, var(--bg)); border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent); padding: 14px 12px; }
-/* Marca: tile con degradado + wordmark. El icono es un SVG en currentColor. */
-.brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px 2px; }
-.logo { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: color-mix(in srgb, var(--accent-solid) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent-solid) 34%, var(--border)); color: var(--accent); }
-.wordmark { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
-.wordmark b { font-weight: 700; color: var(--accent); }
 .project-name { margin-top: 18px; padding: 0 6px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
 .project-type { padding: 0 6px; font-size: 11px; color: var(--muted); }
 .section-title { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 8px; padding: 0 6px; font-size: 10px; font-weight: 600; color: var(--teal); letter-spacing: .1em; }
