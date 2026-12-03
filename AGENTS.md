@@ -606,7 +606,10 @@ siguiente versión.
   (`color-mix` con `--panel`/`--bg`), `backdrop-filter: blur(...) saturate(...)`,
   borde con mezcla de `--text` y un brillo interior de 1 px. Los componentes con
   modal propio repiten la receta en su `<style>` scoped para no perderla por
-  especificidad. `applyTheme` en `App.svelte` repinta las variables al arrancar
+  especificidad. La excepción es el modal **Interfaz**: su velo
+  (`.iface-backdrop`) va sin `backdrop-filter` y con solo un tinte del 18 %,
+  porque ahí se ajustan la transparencia y el desenfoque del fondo y hay que ver
+  el efecto real detrás del modal. `applyTheme` en `App.svelte` repinta las variables al arrancar
   y al cambiar de modo; los derivados usan `color-mix`, por lo que siguen la
   paleta sin recalcularse. Los componentes deben leer estos tokens en vez de hex
   fijos; xterm recibe su paleta ANSI completa desde `lib/theme.ts`.

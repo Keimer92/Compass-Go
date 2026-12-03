@@ -282,7 +282,7 @@
   }
 </script>
 
-<div class="modal-backdrop" onclick={onClose} role="presentation">
+<div class="modal-backdrop iface-backdrop" onclick={onClose} role="presentation">
   <div class="modal interface" onclick={(e) => e.stopPropagation()} role="dialog" aria-label="Interfaz">
     <div class="modal-head"><span>Interfaz</span><button onclick={onClose}>×</button></div>
 
@@ -436,6 +436,13 @@
 
 <style>
   .interface { width: 560px; max-width: 94vw; }
+  /* El velo del modal no lleva desenfoque: este panel ajusta la transparencia y
+     el desenfoque del fondo, y hay que ver el efecto real mientras se mueve el
+     slider. Solo queda un tinte suave para separar el modal de la app. */
+  .iface-backdrop {
+    background: color-mix(in srgb, var(--bg) 18%, transparent);
+    backdrop-filter: none;
+  }
   .iface-sec { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
   .iface-title { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .iface-head { display: flex; align-items: center; justify-content: space-between; }
