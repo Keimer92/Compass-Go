@@ -33,6 +33,19 @@
   let pairCode = $state('')
 
   const usbDevices = $derived(devices.filter((d) => d.transport === 'usb' && d.state === 'device'))
+  const visibleDevices = $derived.by(() => {
+    const ipWifiModels = new Set(
+      devices
+        .filter((d) => d.transport === 'wifi' && d.serial.includes(':') && d.model && d.product)
+        .map((d) => `${d.product}\0${d.model}`),
+    )
+    return devices.filter((d) => {
+      if (d.transport !== 'wifi' || !d.serial.includes('_adb-tls-connect._tcp') || !d.model || !d.product) {
+        return true
+      }
+      return !ipWifiModels.has(`${d.product}\0${d.model}`)
+    })
+  })
 
   async function refresh() {
     refreshing = true
@@ -284,14 +297,14 @@
           </button>
         </div>
       </div>
-      {#if !devices.length}
+      {#if !visibleDevices.length}
         <p class="adb-empty">
           No hay dispositivos. Conecta uno por USB o usa la depuración inalámbrica
           (Ajustes → Opciones de desarrollador → Depuración inalámbrica).
         </p>
       {:else}
         <ul class="dev-list">
-          {#each devices as d (d.serial)}
+          {#each visibleDevices as d (d.serial)}
             <li class="dev-row">
               <span class="dev-badge {d.transport}">{transportLabel[d.transport] ?? d.transport}</span>
               <span class="dev-text">
