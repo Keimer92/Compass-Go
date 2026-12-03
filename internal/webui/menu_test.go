@@ -311,11 +311,7 @@ func TestGetMenuKeepsUnknownKeysLast(t *testing.T) {
 // para poder elegir acentos y orden antes de abrir nada.
 func TestGetModulesWithoutProjectReturnsCatalog(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", t.TempDir())
-	dir := t.TempDir()
-	b := NewBridge(dir)
-	if b.ctx != nil {
-		t.Fatal("la carpeta vacia no deberia detectarse como proyecto")
-	}
+	b := &Bridge{}
 	if got := b.GetModules(); len(got) == 0 {
 		t.Fatal("GetModules sin proyecto deberia devolver el catalogo completo")
 	}

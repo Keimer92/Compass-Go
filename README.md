@@ -26,7 +26,8 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Panel Git estilo VSCode.** Explorador / Git / Historial en el lateral
   derecho, con estado en vivo vía `fsnotify`, commits con IA (OpenRouter o
   Copilot CLI), push con barra de progreso, detección de remoto caído con
-  asistente de re-vinculación, **auto-commit por inactividad** y **`.gitignore`**
+  asistente de re-vinculación, **auto-commit por inactividad** (activado por
+  defecto en cada proyecto) y **`.gitignore`**
   desde la card Git: plantilla del tipo de proyecto y, opcionalmente, reglas
   extra de IA que se validan y se revisan antes de aplicarse.
 - **Builds y releases.** Windows / Android / Flutter (host, portable e
