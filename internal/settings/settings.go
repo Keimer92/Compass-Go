@@ -124,15 +124,16 @@ func Default() Settings {
 		CardSize:     "cozy",
 		SidebarWidth: 252,
 		RightWidth:   300,
-		// Los avisos de terminal llegan apagados: un build ya suena desde su
-		// propio proceso y encender ambos duplicaria el aviso.
+		// Por defecto todos los eventos se anuncian con voz. Los avisos de
+		// terminal comparten frase con el build, pero el preset se puede
+		// apagar por separado desde Opciones si se duplican.
 		SoundPresets: map[string]string{
-			"build_ok":     "classic",
-			"build_error":  "classic",
-			"commit_ok":    "classic",
-			"commit_error": "classic",
-			"task_ok":      "none",
-			"task_error":   "none",
+			"build_ok":     "voice",
+			"build_error":  "voice",
+			"commit_ok":    "voice",
+			"commit_error": "voice",
+			"task_ok":      "voice",
+			"task_error":   "voice",
 		},
 	}
 }

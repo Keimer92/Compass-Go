@@ -19,6 +19,7 @@ type EventInfo struct {
 	ID            string `json:"id"`
 	Label         string `json:"label"`
 	Description   string `json:"description"`
+	Phrase        string `json:"phrase"`
 	DefaultPreset string `json:"default_preset"`
 }
 
@@ -30,19 +31,19 @@ type PresetInfo struct {
 }
 
 var eventList = []EventInfo{
-	{string(EventBuildOK), "Build completado", "Al terminar un build sin errores", "classic"},
-	{string(EventBuildError), "Build fallido", "Cuando un build termina con error", "classic"},
-	{string(EventCommitOK), "Commit creado", "Al crear un commit, manual o automatico", "classic"},
-	{string(EventCommitError), "Commit fallido", "Cuando un commit no se puede crear", "classic"},
-	{string(EventTaskOK), "Tarea completada", "Cuando un proceso del terminal termina bien", "none"},
-	{string(EventTaskError), "Tarea fallida", "Cuando un proceso del terminal termina con error", "none"},
+	{string(EventBuildOK), "Build completado", "Al terminar un build sin errores", "Build completado", "voice"},
+	{string(EventBuildError), "Build fallido", "Cuando un build termina con error", "El build ha fallado", "voice"},
+	{string(EventCommitOK), "Commit creado", "Al crear un commit, manual o automatico", "Commit realizado", "voice"},
+	{string(EventCommitError), "Commit fallido", "Cuando un commit no se puede crear", "No se pudo crear el commit", "voice"},
+	{string(EventTaskOK), "Tarea completada", "Cuando un proceso del terminal termina bien", "Tarea terminada", "voice"},
+	{string(EventTaskError), "Tarea fallida", "Cuando un proceso del terminal termina con error", "La tarea ha fallado", "voice"},
 }
 
 var presetList = []PresetInfo{
-	{"classic", "Clasico", "Los tonos historicos de Compass"},
-	{"soft", "Suave", "Tonos graves y relajados"},
-	{"bright", "Brillante", "Tonos agudos y rapidos"},
-	{"deep", "Grave", "Tonos bajos y secos"},
+	{"voice", "Voz", "Voz del sistema en espanol, ritmo natural"},
+	{"voice_fast", "Voz rapida", "La misma voz, mas rapida y energica"},
+	{"voice_calm", "Voz calmada", "La misma voz, pausada y suave"},
+	{"tones", "Tonos", "Los pitidos clasicos de Compass"},
 	{"none", "Silencio", "Sin sonido"},
 }
 
@@ -72,8 +73,14 @@ func Normalize(m map[string]string) map[string]string {
 // Play es un no-op fuera de Windows (Compass solo se distribuye en Windows).
 func Play(Event) {}
 
+// PlayWait es un no-op fuera de Windows.
+func PlayWait(Event) {}
+
 // Preview es un no-op fuera de Windows.
 func Preview(Event, string) {}
+
+// Stop es un no-op fuera de Windows.
+func Stop() {}
 
 // Success es un no-op fuera de Windows.
 func Success() {}

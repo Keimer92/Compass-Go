@@ -12,7 +12,6 @@
     previewGitignoreAI,
     applyGitignoreAI,
     cancelGitignoreAI,
-    ensureGitignore,
     type GitInfo,
     type RemoteStatus,
     type GhInfo,
@@ -80,7 +79,6 @@
   let giOpen = $state(false)
   let giBusy = $state(false)
   let giApplying = $state(false)
-  let giTemplateBusy = $state(false)
   let giError = $state('')
   let gi = $state<GitignorePreview | null>(null)
 
@@ -111,23 +109,6 @@
 
   function cancelGitignore() {
     cancelGitignoreAI().catch(() => {})
-  }
-
-  // Plantilla estatica del tipo de proyecto, sin IA. Es la sustituta del
-  // antiguo "Add gitignore" del menu contextual.
-  async function applyTemplate() {
-    if (giTemplateBusy) return
-    giTemplateBusy = true
-    try {
-      notice = await ensureGitignore()
-      error = ''
-      notifyRepoChanged()
-    } catch (e) {
-      error = (e as Error).message
-      notice = ''
-    } finally {
-      giTemplateBusy = false
-    }
   }
 
   function closeGitignore() {
@@ -539,19 +520,16 @@
   <div class="section">GITIGNORE</div>
   <div class="gi-actions">
     {#if aiGitignore}
-      <button class="pill ghost" onclick={openGitignore} disabled={giBusy || giTemplateBusy}>
+      <button class="pill ghost" onclick={openGitignore} disabled={giBusy}>
         {giBusy ? 'Generando…' : 'Generar con IA'}
       </button>
     {/if}
-    <button class="pill ghost" onclick={applyTemplate} disabled={giBusy || giTemplateBusy}>
-      {giTemplateBusy ? 'Escribiendo…' : 'Usar plantilla'}
-    </button>
   </div>
   <div class="gi-hint">
     {#if aiGitignore}
-      La plantilla del proyecto se mantiene; la IA solo añade reglas que revisas antes de aplicar.
+      La plantilla del proyecto se mantiene; la IA solo añade reglas que revisas antes de aplicar. La plantilla base se escribe desde Opciones › Proyecto.
     {:else}
-      Añade las reglas del tipo de proyecto. Activa «Generar .gitignore con IA» en Ajustes de Git para reglas extra.
+      La plantilla base del tipo de proyecto se escribe desde Opciones › Proyecto. Activa «Generar .gitignore con IA» en Ajustes de Git para reglas extra.
     {/if}
   </div>
 
@@ -864,8 +842,9 @@
   .wiz-backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:var(--overlay); backdrop-filter:blur(2px); }
   .wiz { width:400px; max-width:92vw; max-height:88vh; overflow-y:auto; box-sizing:border-box; padding:16px; border:1px solid var(--border); border-radius:var(--r-lg); background:var(--surface-1); box-shadow:var(--shadow-3); }
   .wiz-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; color:var(--accent); font-size:12px; font-weight:700; }
-  .wiz-x { width:22px; height:22px; padding:0; border:none; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
-  .wiz-x:hover:not(:disabled) { color:var(--text); background:color-mix(in srgb, var(--border) 60%, transparent); }
+  .wiz-x { display:grid; place-items:center; width:30px; height:30px; padding:0; border:1px solid var(--border); border-radius:50%; background:color-mix(in srgb, var(--panel) 55%, transparent); color:var(--muted); font-size:16px; line-height:1; cursor:pointer; transition:color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease; }
+  .wiz-x:hover:not(:disabled) { color:var(--text); border-color:color-mix(in srgb, var(--danger) 55%, var(--border)); background:color-mix(in srgb, var(--danger) 16%, transparent); transform:rotate(90deg); }
+  .wiz-x:active:not(:disabled) { transform:rotate(90deg) scale(.92); }
   .wiz-text { margin:0 0 12px; color:var(--text); font-size:11px; line-height:1.5; }
   .wiz-opt { display:flex; flex-direction:column; gap:3px; width:100%; box-sizing:border-box; margin-bottom:8px; padding:10px 11px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
   .wiz-opt:hover:not(:disabled) { border-color:color-mix(in srgb, var(--accent) 55%, var(--border)); background:color-mix(in srgb, var(--accent) 10%, transparent); }

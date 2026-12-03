@@ -30,6 +30,8 @@ type ThemeColors struct {
 	Info        string            `json:"info"`
 	Warning     string            `json:"warning"`
 	Danger      string            `json:"danger"`
+	Violet      string            `json:"violet"`
+	Teal        string            `json:"teal"`
 	Dev         string            `json:"dev"`
 	Mnt         string            `json:"mnt"`
 	Cfg         string            `json:"cfg"`
@@ -78,6 +80,8 @@ func themeColors(t *theme.Theme) ThemeColors {
 		Info:        cssColor(t.Info),
 		Warning:     cssColor(t.Warning),
 		Danger:      cssColor(danger),
+		Violet:      cssColor(t.Violet),
+		Teal:        cssColor(t.Teal),
 		Dev:         cssColor(t.Dev),
 		Mnt:         cssColor(t.Mnt),
 		Cfg:         cssColor(t.Cfg),

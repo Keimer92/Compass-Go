@@ -46,6 +46,8 @@ func Light(t *Theme) *Theme {
 		Accent:      ensureContrast(t.Accent, bg, 4.5),
 		AccentSolid: t.AccentSolid,
 		OnAccent:    t.OnAccent,
+		Violet:      ensureContrast(t.Violet, bg, 4.5),
+		Teal:        ensureContrast(t.Teal, bg, 4.5),
 		Dev:         ensureContrast(t.Dev, bg, 4.5),
 		Mnt:         ensureContrast(t.Mnt, bg, 4.5),
 		Cfg:         ensureContrast(t.Cfg, bg, 4.5),

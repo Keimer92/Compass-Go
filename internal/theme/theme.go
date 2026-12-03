@@ -49,6 +49,11 @@ type Theme struct {
 	Success Color
 	Info    Color
 	Accent  Color
+	// Violet y Teal son acentos secundarios para titulos de seccion, iconos
+	// del sidebar y detalles: mantienen el naranja como color principal sin
+	// que toda la interfaz caiga en un unico tono.
+	Violet Color
+	Teal   Color
 	// AccentSolid es el relleno vivo del acento y OnAccent el texto que va
 	// encima. No se derivan en claro: el boton primario sigue siendo naranja
 	// con texto oscuro en ambos modos.
@@ -66,8 +71,8 @@ type Theme struct {
 func hex(v int32) Color { return Color(v) }
 
 // Palette es la unica paleta de Compass: fondo azul marino, superficies
-// planas y naranja solido como acento principal, con verde, azul y rosa para
-// diferenciar las cards.
+// planas y naranja solido como acento principal, con verde, azul, rosa,
+// violeta y turquesa para diferenciar las cards y los titulos de seccion.
 var Palette = &Theme{
 	Name:        "Compass",
 	Background:  hex(0x171b29),
@@ -80,6 +85,8 @@ var Palette = &Theme{
 	AccentSolid: hex(0xf2842c),
 	OnAccent:    hex(0x171b29),
 	Brand:       hex(0x35b6f3),
+	Violet:      hex(0xa78bfa),
+	Teal:        hex(0x2dd4bf),
 	Success:     hex(0x8fc93f),
 	Info:        hex(0x35b6f3),
 	Warning:     hex(0xf2b544),
@@ -91,11 +98,11 @@ var Palette = &Theme{
 	CardHexes: [18]int32{
 		// DEV
 		0xf2842c, 0x8fc93f, 0x35b6f3, 0xf0568a, 0xf2b544,
-		0xf2842c, 0x35b6f3, 0x8fc93f, 0xf0568a, 0xf2b544,
+		0xa78bfa, 0x2dd4bf, 0xf2842c, 0x35b6f3, 0xf0568a,
 		// MNT
-		0x35b6f3, 0xf2842c, 0x8fc93f, 0xf2b544,
+		0x35b6f3, 0xa78bfa, 0x8fc93f, 0xf2b544,
 		// CFG
-		0xf0568a, 0x8fc93f, 0x35b6f3, 0xf2842c,
+		0xf0568a, 0x8fc93f, 0x2dd4bf, 0xf2842c,
 	},
 }
 

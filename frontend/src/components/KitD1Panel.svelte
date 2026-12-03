@@ -607,11 +607,14 @@
   .kd-state.ok i { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent); }
   .kd-state.off i { background: var(--yellow); }
   .kd-close {
-    width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 8px;
-    background: transparent; color: var(--muted); font-size: 19px; line-height: 1; cursor: pointer;
-    transition: background .14s ease, color .14s ease, border-color .14s ease;
+    display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: 1px solid var(--border); border-radius: 50%;
+    background: color-mix(in srgb, var(--panel) 55%, transparent); color: var(--muted);
+    font-size: 16px; line-height: 1; cursor: pointer;
+    transition: color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease;
   }
-  .kd-close:hover { color: var(--text); border-color: var(--border); background: color-mix(in srgb, var(--border) 45%, transparent); }
+  .kd-close:hover { color: var(--text); border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); background: color-mix(in srgb, var(--danger) 16%, transparent); transform: rotate(90deg); }
+  .kd-close:active { transform: rotate(90deg) scale(.92); }
 
   .kd-body { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px 20px; }
   .kd-body::-webkit-scrollbar { width: 8px; }

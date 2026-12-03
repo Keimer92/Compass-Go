@@ -11,6 +11,7 @@ import (
 	"compass/assets"
 	"compass/internal/prompts"
 	"compass/internal/settings"
+	"compass/internal/sound"
 	"compass/internal/tasks"
 	"compass/internal/theme"
 	"compass/internal/webui"
@@ -137,6 +138,12 @@ func runApp(dir string) {
 
 	// Sin esto, los eventos pty:data / pty:exit no llegan al frontend.
 	webui.SetApp(app)
+
+	// Silencia primero (deja de aceptar avisos y purga la locucion en curso)
+	// y despues cierra los procesos hijos: al matar una tarea su WaitExit no
+	// debe anunciar un falso error justo cuando la ventana desaparece.
+	app.OnShutdown(sound.Stop)
+	app.OnShutdown(bridge.Shutdown)
 
 	// IPC: otra instancia (menu contextual / segunda invocacion) puede apilar
 	// una carpeta en esta ventana en vez de abrir una nueva.

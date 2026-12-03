@@ -51,15 +51,18 @@ Es el port a Go de Compass (originalmente en Rust), construido con
 - **Integración con Windows.** Menú contextual, cascada **Vibe Coding**
   (OpenCode, Cline, Kilo Code, Antigravity), accesos directos, anclaje a la barra
   de tareas y caché de iconos. El `.gitignore` ya no vive en el menú del
-  Explorador: se gestiona desde la card Git y su plantilla se aplica sola, junto
-  al bloque de contexto IA, al abrir o activar un proyecto compatible.
+  Explorador: se gestiona desde la card Git y desde Opciones › Proyecto, y su
+  plantilla se aplica sola, junto al bloque de contexto IA, al abrir o activar
+  un proyecto compatible.
 - **Dos core kits embebidos**: el motor de WhatsApp y el stack de sincronización
   Cloudflare D1, con un panel propio para administrar este último.
-- **Detalles de comodidad.** Una paleta propia (azul marino con acento naranja)
-  y modo **Sistema / Claro / Oscuro**; la variante clara se deriva con contraste
-  WCAG. Panel **Interfaz** para densidad, anchos laterales, visibilidad, orden y
-  acento por módulo, mascota brújula animada con estados, instancia única por
-  proyecto y recarga HMR sin perder las terminales.
+- **Detalles de comodidad.** Una paleta propia (azul marino con acento naranja
+  y acentos violeta/turquesa) y modo **Sistema / Claro / Oscuro**; la variante
+  clara se deriva con contraste WCAG. Panel **Interfaz** para densidad, anchos
+  laterales, visibilidad, orden y acento por módulo, mascota brújula animada con
+  estados, instancia única por proyecto y recarga HMR sin perder las terminales.
+  Los eventos se anuncian con voces en español («Tarea terminada», «Commit
+  realizado») elegibles por evento desde Opciones.
 
 ### Stacks soportados
 

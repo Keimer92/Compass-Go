@@ -239,3 +239,22 @@ func (t *TerminalService) Close(id string) {
 		sess.Close()
 	}
 }
+
+// Shutdown cierra todas las sesiones. Al salir de Compass no debe quedar
+// ningun proceso hijo vivo: un build o una tarea podria seguir hablando (o
+// escribiendo en una ConPTY que ya no existe) despues de cerrar la ventana.
+func (t *TerminalService) Shutdown() {
+	t.mu.Lock()
+	sessions := make([]*container.Session, 0, len(t.sessions))
+	for _, s := range t.sessions {
+		if s.sess != nil {
+			sessions = append(sessions, s.sess)
+		}
+	}
+	t.sessions = make(map[string]*termSession)
+	t.order = nil
+	t.mu.Unlock()
+	for _, s := range sessions {
+		s.Close()
+	}
+}

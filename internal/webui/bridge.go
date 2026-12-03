@@ -113,6 +113,14 @@ func NewBridge(dir string) *Bridge {
 	return b
 }
 
+// Shutdown libera los procesos hijos al cerrar la ventana. Lo registra
+// cmd/compass-web en app.OnShutdown junto con sound.Stop.
+func (b *Bridge) Shutdown() {
+	if b.term != nil {
+		b.term.Shutdown()
+	}
+}
+
 // detect intenta convertir dir en el proyecto activo.
 func (b *Bridge) detect(dir string) bool {
 	if dir == "" {

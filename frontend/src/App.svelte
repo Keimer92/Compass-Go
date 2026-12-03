@@ -11,8 +11,8 @@
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
     autoCommitStatusFor, setAutoCommitFor, openExternal,
-    contextDocInstall, contextDocUninstall, takeAndroidScreenshot, androidDevices,
-    androidWifiConnect, androidWifiDiscover,
+    contextDocInstall, takeAndroidScreenshot, androidDevices,
+    androidWifiConnect, androidWifiDiscover, ensureGitignore,
   } from './lib/bridge'
   import { notifyRepoChanged } from './lib/repoChanged'
   import { svg } from './lib/icons'
@@ -305,6 +305,8 @@
     css.setProperty('--info', t.info)
     css.setProperty('--warning', t.warning)
     css.setProperty('--danger', t.danger)
+    css.setProperty('--violet', t.violet)
+    css.setProperty('--teal', t.teal)
     css.setProperty('--dev', t.dev)
     css.setProperty('--mnt', t.mnt)
     css.setProperty('--cfg', t.cfg)
@@ -344,6 +346,26 @@
       pushToast({
         kind: 'error',
         title: 'No se pudo instalar el contexto IA',
+        detail: e instanceof Error ? e.message : String(e)
+      })
+    }
+  }
+
+  // Escribe la plantilla estatica del tipo de proyecto en el .gitignore del
+  // proyecto activo. Antes vivia en el panel Git; ahora se lanza desde Opciones.
+  async function writeGitignoreTemplate() {
+    try {
+      const result = await ensureGitignore()
+      pushToast({
+        kind: 'success',
+        title: 'Plantilla .gitignore',
+        detail: result || 'Plantilla escrita en el proyecto activo.'
+      })
+      notifyRepoChanged()
+    } catch (e) {
+      pushToast({
+        kind: 'error',
+        title: 'No se pudo escribir el .gitignore',
         detail: e instanceof Error ? e.message : String(e)
       })
     }
@@ -1459,9 +1481,6 @@
       <button class="theme-btn" onclick={() => (kitD1Open = true)}>
         <span>◫</span><span class="theme-btn-text">Kit D1</span>
       </button>
-      <button class="theme-btn" onclick={installContextDoc} title="Añade a AGENTS.md el bloque que dice a los agentes de IA dónde está Compass Go">
-        <span>◇</span><span class="theme-btn-text">Contexto IA</span>
-      </button>
     </div>
   </aside>
 
@@ -1675,7 +1694,7 @@
 
       <div class="opt-grid">
         {#if cfgTools.length}
-          <section class="opt-card">
+          <section class="opt-card" style="--opt-accent: var(--accent)">
             <h3 class="opt-card-title">Herramientas</h3>
             <div class="opt-tools">
               {#each cfgTools as tool}
@@ -1692,7 +1711,7 @@
           </section>
         {/if}
 
-        <section class="opt-card">
+        <section class="opt-card" style="--opt-accent: var(--brand)">
           <h3 class="opt-card-title">General</h3>
           <label class="opt-check">
             <input type="checkbox" bind:checked={settings.open_output_dir} />
@@ -1727,8 +1746,41 @@
           </p>
         </section>
 
+        <section class="opt-card" style="--opt-accent: var(--teal)">
+          <h3 class="opt-card-title">Proyecto</h3>
+          <p class="opt-hint">
+            Acciones que escriben en el proyecto activo. No hace falta pulsar Guardar.
+          </p>
+          <div class="opt-tools">
+            <button
+              class="opt-tool"
+              onclick={installContextDoc}
+              title="Añade a AGENTS.md el bloque que dice a los agentes de IA dónde está Compass Go"
+            >
+              <span class="opt-tool-ico">{@html svg('compass', 17)}</span>
+              <span class="opt-tool-text">
+                <span class="opt-tool-label">Instalar contexto IA</span>
+                <span class="opt-tool-desc">Añade a AGENTS.md la guía de Compass Go</span>
+              </span>
+              <span class="opt-tool-arrow">›</span>
+            </button>
+            <button
+              class="opt-tool"
+              onclick={writeGitignoreTemplate}
+              title="Escribe la plantilla de .gitignore del tipo de proyecto activo"
+            >
+              <span class="opt-tool-ico">{@html svg('file', 17)}</span>
+              <span class="opt-tool-text">
+                <span class="opt-tool-label">Plantilla .gitignore</span>
+                <span class="opt-tool-desc">Escribe las reglas base del tipo de proyecto</span>
+              </span>
+              <span class="opt-tool-arrow">›</span>
+            </button>
+          </div>
+        </section>
+
         {#if vibeTools.length}
-          <section class="opt-card opt-vibe">
+          <section class="opt-card opt-vibe" style="--opt-accent: var(--violet)">
             <h3 class="opt-card-title">Vibe Coding</h3>
             <p class="opt-hint">
               Elige qué CLIs aparecen en la card y en el menú contextual de Windows.
@@ -1767,10 +1819,10 @@
         {/if}
 
         {#if soundCatalog}
-          <section class="opt-card opt-sounds">
+          <section class="opt-card opt-sounds" style="--opt-accent: var(--red)">
             <h3 class="opt-card-title">Sonidos</h3>
             <p class="opt-hint">
-              Elige el sonido de cada evento. Usa ▶ para escucharlo antes de guardar.
+              Elige cómo anunciar cada evento. La voz dice la frase entre comillas; usa ▶ para escucharla antes de guardar.
             </p>
             <div class="sound-list">
               {#each soundCatalog.events as ev}
@@ -1778,6 +1830,7 @@
                   <div class="sound-text">
                     <span class="sound-label">{ev.label}</span>
                     <span class="sound-desc">{ev.description}</span>
+                    {#if ev.phrase}<span class="sound-phrase">«{ev.phrase}»</span>{/if}
                   </div>
                   <select
                     class="opt-input sound-select"

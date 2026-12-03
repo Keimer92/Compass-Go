@@ -308,7 +308,7 @@ proyecto concreto:
 | `context-menu` | Menú interactivo para instalar/desinstalar menús |
 | `context-menu-install` | Registra `zz_CompassGo` (también limpia las claves antiguas `zz_Compass`, `zz_VibeGitignore` y `zz_CompassGitignore`) |
 | `context-menu-uninstall` | Quita las claves de Compass (incluye las antiguas `zz_Compass` / `zz_VibeGitignore` / `zz_CompassGitignore`) |
-| `context-gitignore` | **Retirada**: el `.gitignore` se gestiona desde la card Git de la GUI (`PreviewGitignoreAI` / `ApplyGitignoreAI`) |
+| `context-gitignore` | **Retirada**: el `.gitignore` se gestiona desde Opciones › Proyecto (plantilla base) y desde la card Git (`PreviewGitignoreAI` / `ApplyGitignoreAI`) |
 | `vibe-setup` | Configura la cascada Vibe Coding (pregunta por las CLIs que falten) |
 | `opencode` | Menú interactivo de OpenCode (Compass ya no toca su configuración) |
 | `opencode-install` / `opencode-uninstall` | Alta/baja de la entrada Vibe Coding de OpenCode |
@@ -1497,8 +1497,8 @@ proyecto. Para que pueda encontrarlo sin preguntar:
 - Esa raíz contiene este `AGENTS.md`, que es la **fuente de verdad**: describe
   qué es Compass, la arquitectura, los scripts y dónde vive cada pieza.
 - En cualquier proyecto consumidor se puede ejecutar
-  `compass-go.exe --task context-doc-install` (o pulsar **Contexto IA** en el pie
-  del sidebar de la GUI). Eso inserta en su `AGENTS.md` un bloque delimitado por
+  `compass-go.exe --task context-doc-install` (o pulsar **Contexto IA** en
+  Opciones › Proyecto). Eso inserta en su `AGENTS.md` un bloque delimitado por
   marcadores (`compass-go:begin` / `compass-go:end`) con el puntero a
   `COMPASS_HOME`, al entrypoint (`cmd/compass-web/main.go`), al puente
   (`internal/webui`), a las tareas (`internal/tasks`) y a este documento. Se puede
@@ -1986,15 +1986,18 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   - **Panel derecho plegable**: el boton `⤢` de la barra de pestañas oculta
     `.right` (`class:collapsed`) para dar todo el ancho al terminal cuando un
     diff o una tabla no caben; al plegar/desplegar se reajusta el xterm y el PTY.
-- **Sonidos de eventos**: `internal/sound` genera los avisos con `Beep` de
-  kernel32 (sin WAV ni PowerShell) y ofrece cinco presets (Clasico, Suave,
-  Brillante, Grave, Silencio) para seis eventos: build correcto/fallido,
-  commit correcto/fallido y tarea de terminal correcta/fallida. La seccion
-  "Sonidos" de Opciones permite elegir un preset por evento y escucharlo con
-  ▶ (`GetSoundCatalog`/`PreviewSound`). Los presets se guardan en
-  `sound_presets` de `settings.json`; `sound.Normalize` rellena claves
-  ausentes o desconocidas. Los eventos de terminal llegan en `none` porque un
-  build ya suena desde su propio proceso y encender ambos duplicaria el aviso.
+- **Sonidos de eventos**: `internal/sound` anuncia cada evento con locuciones
+  en espanol incluidas en el binario (`internal/sound/wav/*.wav`, embebidas con
+  `go:embed`) y reproducidas con `PlaySound` de winmm en modo memoria. Ofrece
+  cinco presets (Voz, Voz rapida, Voz calmada, Tonos, Silencio) para seis
+  eventos: build correcto/fallido, commit correcto/fallido y tarea de terminal
+  correcta/fallida. La seccion "Sonidos" de Opciones permite elegir un preset
+  por evento y escucharlo con ▶ (`GetSoundCatalog`/`PreviewSound`). Los presets
+  se guardan en `sound_presets` de `settings.json`; `sound.Normalize` rellena
+  claves ausentes o desconocidas. `sound.Stop` purga el audio en curso y se
+  registra en `app.OnShutdown`, de modo que al cerrar Compass no queda ninguna
+  locucion sonando. Los procesos hijos que lanzan builds usan `PlayWait` para
+  no morir a mitad de la frase.
 - **CLIs de Vibe Coding en la barra lateral**: la seccion "Vibe Coding" de
   Opciones lista todas las CLIs (`GetVibeTools`, incluidas las no instaladas)
   con un interruptor. La barra lateral pinta las **habilitadas e instaladas**

@@ -200,10 +200,11 @@
 
   .modal-backdrop { position:fixed; inset:0; z-index:70; background:var(--overlay); backdrop-filter:blur(2px); display:grid; place-items:center; }
   .modal.commit { width:560px; max-width:92vw; max-height:82vh; display:flex; flex-direction:column; background:var(--surface-1); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow-3); }
-  .modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .modal-title { color:var(--text); font-size:14px; font-weight:600; line-height:1.35; }
-  .modal-head button { flex-shrink:0; border:none; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; }
-  .modal-head button:hover { color:var(--text); }
+  .modal-head button { display:grid; place-items:center; flex-shrink:0; width:30px; height:30px; padding:0; border:1px solid var(--border); border-radius:50%; background:color-mix(in srgb, var(--panel) 55%, transparent); color:var(--muted); font-size:16px; line-height:1; cursor:pointer; transition:color .16s ease, background .16s ease, border-color .16s ease, transform .16s ease; }
+  .modal-head button:hover { color:var(--text); background:color-mix(in srgb, var(--danger) 16%, transparent); border-color:color-mix(in srgb, var(--danger) 55%, var(--border)); transform:rotate(90deg); }
+  .modal-head button:active { transform:rotate(90deg) scale(.92); }
   .meta { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 2px; color:var(--muted); font-size:11px; }
   .body { margin:10px 0 0; padding:10px 12px; border-radius:8px; background:var(--surface-3); color:var(--text); font-family:inherit; font-size:11.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word; max-height:26vh; overflow-y:auto; }
   .files-head { margin:14px 0 6px; color:var(--muted); font-size:10px; letter-spacing:.08em; }

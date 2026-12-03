@@ -25,7 +25,11 @@
   --brand: #35b6f3;
   --green: #8fc93f;
   --yellow: #f2b544;
-  --red: #f0568a;  /* Roles semanticos. Los componentes nuevos los usan directamente; los
+  --red: #f0568a;
+  /* Acentos secundarios: mantienen el naranja como color principal pero
+     reparten violeta y turquesa por titulos, iconos y detalles. */
+  --violet: #a78bfa;
+  --teal: #2dd4bf;  /* Roles semanticos. Los componentes nuevos los usan directamente; los
      antiguos siguen leyendo los ocho colores historicos. */
   --success: var(--green);
   --info: var(--brand);

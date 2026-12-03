@@ -78,6 +78,8 @@ export interface ThemeColors {
   info: string
   warning: string
   danger: string
+  violet: string
+  teal: string
   dev: string
   mnt: string
   cfg: string
@@ -147,6 +149,7 @@ export interface SoundEventInfo {
   id: string
   label: string
   description: string
+  phrase: string
   default_preset: string
 }
 export interface SoundPresetInfo { id: string; name: string; description: string }
