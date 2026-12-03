@@ -87,9 +87,13 @@ type Settings struct {
 	// laterales ("left" y "right"). Vacio = imagen predeterminada embebida.
 	EyeImages map[string]string `json:"eye_images"`
 
-	// ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
-	// La paleta es fija (theme.Palette); el modo solo decide que variante se pinta.
-	ThemeMode string `json:"theme_mode"`
+        // AccentColor sobrescribe el acento principal (#rrggbb): botones,
+        // bordes de foco, pestanas activas y realces. Vacio = naranja de fabrica.
+        AccentColor string `json:"accent_color"`
+
+        // ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
+        // La paleta es fija (theme.Palette); el modo solo decide que variante se pinta.
+        ThemeMode string `json:"theme_mode"`
 
 	// CardHidden son las claves estables de los modulos que el usuario oculto.
 	// Se guarda la lista de ocultas (no la de visibles) para que cualquier
@@ -211,6 +215,7 @@ func Load() Settings {
 		s.AutoCommitDisabled = clean
 	}
 	s.VibeDisabled = NormalizeVibeDisabled(s.VibeDisabled)
+	s.AccentColor = NormalizeAccentColor(s.AccentColor)
 	s.ThemeMode = NormalizeThemeMode(s.ThemeMode)
 	s.CardSize = NormalizeCardSize(s.CardSize)
 	s.CardHidden = NormalizeCardHidden(s.CardHidden)
@@ -220,6 +225,16 @@ func Load() Settings {
 	s.SidebarWidth = ClampSidebarWidth(s.SidebarWidth)
 	s.RightWidth = ClampRightWidth(s.RightWidth)
 	return s
+}
+
+// NormalizeAccentColor acepta #rrggbb; cualquier otro valor vuelve al acento
+// de fabrica (cadena vacia).
+func NormalizeAccentColor(s string) string {
+        s = strings.ToLower(strings.TrimSpace(s))
+        if !IsHexColor(s) {
+                return ""
+        }
+        return s
 }
 
 // ThemeModes son los modos de tema admitidos.

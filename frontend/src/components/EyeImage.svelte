@@ -21,6 +21,8 @@
   let error = $state('')
   // Tamano real de la imagen cargada, para avisar si se amplia demasiado.
   let natural = $state({ w: 0, h: 0 })
+  // Color dominante de la imagen: rellena las bandas que deja el encuadre.
+  let dominant = $state('')
 
   let label = $derived(panel === 'left' ? 'Rinnegan' : 'Sharingan')
   let src = $derived(info?.src ?? '')
@@ -50,6 +52,54 @@
           : fileName
   )
 
+  // Reduce la imagen a 32x32 y agrupa los pixeles opacos en cubos de color.
+  // El cubo con mas presencia da el color medio de esa zona dominante.
+  function dominantColor(img: HTMLImageElement): string {
+    try {
+      const size = 32
+      const canvas = document.createElement('canvas')
+      canvas.width = size
+      canvas.height = size
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return ''
+      ctx.drawImage(img, 0, 0, size, size)
+      const { data } = ctx.getImageData(0, 0, size, size)
+      const buckets = new Map<number, { n: number; r: number; g: number; b: number }>()
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 40) continue
+        const r = data[i]
+        const g = data[i + 1]
+        const b = data[i + 2]
+        const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
+        const bucket = buckets.get(key)
+        if (bucket) {
+          bucket.n++
+          bucket.r += r
+          bucket.g += g
+          bucket.b += b
+        } else {
+          buckets.set(key, { n: 1, r, g, b })
+        }
+      }
+      let best: { n: number; r: number; g: number; b: number } | null = null
+      for (const bucket of buckets.values()) {
+        if (!best || bucket.n > best.n) best = bucket
+      }
+      if (!best) return ''
+      return `rgb(${Math.round(best.r / best.n)} ${Math.round(best.g / best.n)} ${Math.round(best.b / best.n)})`
+    } catch {
+      return ''
+    }
+  }
+
+  function handleLoad(e: Event) {
+    const img = e.currentTarget as HTMLImageElement
+    natural = { w: img.naturalWidth, h: img.naturalHeight }
+    dominant = ''
+    // Los SVG son vectoriales y no dejan bandas que rellenar.
+    if (!src.startsWith('data:image/svg')) dominant = dominantColor(img)
+  }
+
   onMount(async () => {
     try {
       info = await eyeImage(panel)
@@ -66,6 +116,7 @@
       const next = await pickEyeImage(panel)
       if (next?.src) {
         natural = { w: 0, h: 0 }
+        dominant = ''
         info = next
       }
       if (next?.error) error = next.error
@@ -84,6 +135,7 @@
       const next = await resetEyeImage(panel)
       if (next?.src) {
         natural = { w: 0, h: 0 }
+        dominant = ''
         info = next
       }
       if (next?.error) error = next.error
@@ -104,7 +156,7 @@
   title={error ||
     `${label} · ${fileName || 'Predeterminada'}${qualityTitle ? ` · ${qualityTitle}` : ''}`}
 >
-  <div class="eye-frame">
+  <div class="eye-frame" class:has-fill={!!dominant} style={`--eye-fill: ${dominant || 'transparent'}`}>
     <span class="halo" aria-hidden="true"></span>
     <button
       class="eye-button"
@@ -114,15 +166,7 @@
       title="Clic para elegir otra imagen"
     >
       {#if src}
-        <img
-          {src}
-          alt={label}
-          draggable="false"
-          onload={(e) => {
-            const img = e.currentTarget
-            natural = { w: img.naturalWidth, h: img.naturalHeight }
-          }}
-        />
+        <img {src} alt={label} draggable="false" onload={handleLoad} />
       {/if}
       <span class="eye-overlay">{busy ? 'Leyendo…' : 'Cambiar imagen'}</span>
     </button>
@@ -156,7 +200,18 @@
   }
   .eye-widget.left { --eye-red: #a855f7; }
 
-  .eye-frame { position: relative; width: 138px; height: 88px; }
+  .eye-frame {
+    position: relative;
+    width: 138px;
+    height: 88px;
+    border-radius: 10px;
+    transition: background .2s ease, box-shadow .2s ease;
+  }
+  /* Las bandas del encuadre toman el color dominante de la propia imagen. */
+  .eye-frame.has-fill {
+    background: var(--eye-fill);
+    box-shadow: inset 0 0 22px color-mix(in srgb, #05060a 34%, transparent);
+  }
 
   .halo {
     position: absolute;
