@@ -19,18 +19,35 @@
   let info = $state<EyeImageInfo | null>(null)
   let busy = $state(false)
   let error = $state('')
+  // Tamano real de la imagen cargada, para avisar si se amplia demasiado.
+  let natural = $state({ w: 0, h: 0 })
 
   let label = $derived(panel === 'left' ? 'Rinnegan' : 'Sharingan')
   let src = $derived(info?.src ?? '')
   let fileName = $derived(
     (info?.path ?? '').split(/[\\/]/).pop() ?? ''
   )
+  // El hueco mide 138x88 CSS px; a 2x hacen falta 276x176 reales. Los SVG son
+  // vectoriales y no se degradan, asi que quedan fuera del aviso.
+  let quality = $derived.by(() => {
+    if (!natural.w || !natural.h || src.startsWith('data:image/svg')) return ''
+    const scale = Math.min(138 / natural.w, 88 / natural.h)
+    if (scale > 0.5) return 'Resolución baja'
+    const ratio = natural.w / natural.h
+    if (ratio < 0.85 || ratio > 2.6) return 'Proporción rara'
+    return ''
+  })
+  let qualityTitle = $derived(
+    quality ? `${natural.w}×${natural.h} px · recomendado 276×176` : ''
+  )
   let detail = $derived(
     error
       ? error
-      : info?.default || !fileName
-        ? 'Predeterminada'
-        : fileName
+      : quality
+        ? quality
+        : info?.default || !fileName
+          ? 'Predeterminada'
+          : fileName
   )
 
   onMount(async () => {
@@ -47,7 +64,10 @@
     error = ''
     try {
       const next = await pickEyeImage(panel)
-      if (next?.src) info = next
+      if (next?.src) {
+        natural = { w: 0, h: 0 }
+        info = next
+      }
       if (next?.error) error = next.error
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
@@ -62,7 +82,10 @@
     error = ''
     try {
       const next = await resetEyeImage(panel)
-      if (next?.src) info = next
+      if (next?.src) {
+        natural = { w: 0, h: 0 }
+        info = next
+      }
       if (next?.error) error = next.error
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
@@ -78,7 +101,8 @@
   class:working={mood === 'working'}
   class:success={mood === 'success'}
   class:error={mood === 'error'}
-  title={error || `${label} · ${detail}`}
+  title={error ||
+    `${label} · ${fileName || 'Predeterminada'}${qualityTitle ? ` · ${qualityTitle}` : ''}`}
 >
   <div class="eye-frame">
     <span class="halo" aria-hidden="true"></span>
@@ -90,7 +114,15 @@
       title="Clic para elegir otra imagen"
     >
       {#if src}
-        <img {src} alt={label} draggable="false" />
+        <img
+          {src}
+          alt={label}
+          draggable="false"
+          onload={(e) => {
+            const img = e.currentTarget
+            natural = { w: img.naturalWidth, h: img.naturalHeight }
+          }}
+        />
       {/if}
       <span class="eye-overlay">{busy ? 'Leyendo…' : 'Cambiar imagen'}</span>
     </button>
@@ -107,7 +139,7 @@
 
   <div class="eye-meta">
     <span class="eye-name">{label}</span>
-    <span class="eye-detail" class:bad={!!error}>{detail}</span>
+    <span class="eye-detail" class:bad={!!error} class:warn={!!quality && !error}>{detail}</span>
   </div>
 </div>
 
@@ -220,6 +252,7 @@
     max-width: 84px;
   }
   .eye-detail.bad { color: var(--danger); }
+  .eye-detail.warn { color: var(--warning); }
 
   @keyframes haloPulse { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.05); } }
   @keyframes eyeShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

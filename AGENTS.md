@@ -631,6 +631,10 @@ siguiente versión.
   guarda la ruta solo para ese panel en `settings.EyeImages` (`left`/`right`);
   el botón ↺ (`Bridge.ResetEyeImage`) vuelve a la predeterminada. Si el archivo
   desaparece o no es una imagen, se muestra la predeterminada con un aviso.
+  La imagen se pinta con `object-fit: contain` (nunca se deforma); si se
+  ampliaría más de 2× o su proporción se aleja de 120:76, el rótulo avisa en
+  ámbar («Resolución baja» / «Proporción rara») con las medidas reales en el
+  tooltip. El tamaño recomendado es 276×176 px o mayor; los SVG quedan exentos.
   `App.svelte` mantiene `mood` (`idle` / `working` / `success` / `error`) y
   destella `success` o `error` 2.6 s al recibir `pty:exit` con `code` 0 o >0
   (un código negativo es un cierre forzado y no cuenta): `working` acelera el

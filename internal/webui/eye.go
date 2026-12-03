@@ -112,9 +112,9 @@ func (b *Bridge) PickEyeImage(panel string) EyeImageInfo {
 	if app == nil {
 		return b.EyeImage(key)
 	}
-	title := "Elegir imagen del ojo derecho"
+	title := "Elegir imagen del ojo derecho (recomendado 276x176)"
 	if key == "left" {
-		title = "Elegir imagen del ojo izquierdo"
+		title = "Elegir imagen del ojo izquierdo (recomendado 276x176)"
 	}
 	path, err := app.Dialog.OpenFile().
 		SetTitle(title).
