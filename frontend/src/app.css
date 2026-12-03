@@ -1,4 +1,32 @@
 .app { display: flex; width: 100%; height: 100vh; overflow: hidden; }
+/* Capa del fondo: cubre la ventana y queda por debajo de las tres columnas.
+   El inset negativo oculta los bordes del desenfoque. */
+.app-bg {
+  position: fixed;
+  inset: -32px;
+  z-index: -1;
+  background-image: var(--app-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: var(--app-bg-opacity, 0);
+  filter: blur(var(--app-bg-blur, 0px));
+  pointer-events: none;
+  transition: opacity .25s ease, filter .2s ease;
+}
+/* Alcance del fondo: las columnas que no participan recuperan sus colores
+   opacos (incluidas las superficies derivadas de sus cards). */
+html[data-bg-scope='center'] .sidebar,
+html[data-bg-scope='center'] .right,
+html[data-bg-scope='sides'] .main {
+  --bg: var(--bg-solid);
+  --panel: var(--panel-solid);
+  --sidebar: var(--sidebar-solid);
+  --surface-1: var(--surface-1-solid);
+  --surface-2: var(--surface-2-solid);
+  --surface-3: var(--surface-3-solid);
+}
+html[data-bg-scope='sides'] .main { background: var(--bg-solid); }
 .sidebar { width: var(--sidebar-w, 252px); flex-shrink: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--sidebar) 94%, var(--bg)); border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent); padding: 14px 12px; }
 .project-name { margin-top: 18px; padding: 0 6px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
 .project-type { padding: 0 6px; font-size: 11px; color: var(--muted); }

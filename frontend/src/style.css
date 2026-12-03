@@ -47,6 +47,11 @@
   --surface-1: var(--panel);
   --surface-2: color-mix(in srgb, var(--panel) 72%, var(--bg));
   --surface-3: color-mix(in srgb, var(--panel) 45%, var(--bg));
+  /* Variantes opacas: el fondo de la ventana las usa en las columnas que
+     deben quedarse sin transparencia. */
+  --surface-1-solid: var(--panel-solid, var(--panel));
+  --surface-2-solid: color-mix(in srgb, var(--panel-solid, var(--panel)) 72%, var(--bg-solid, var(--bg)));
+  --surface-3-solid: color-mix(in srgb, var(--panel-solid, var(--panel)) 45%, var(--bg-solid, var(--bg)));
   --text-strong: var(--text);
   --text-muted: var(--muted);
   --text-faint: color-mix(in srgb, var(--muted) 72%, transparent);  /* Interaccion. */
@@ -109,8 +114,11 @@
 
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
+/* El fondo de la ventana es una capa fija: html pinta el color base solido y
+   body queda transparente para que la capa se vea por debajo del contenido. */
+html { background: var(--bg-solid, var(--bg)); }
 body {
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   overflow: hidden;
   letter-spacing: -0.01em;

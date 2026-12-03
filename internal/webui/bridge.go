@@ -511,6 +511,10 @@ func (b *Bridge) SetSettings(s settings.Settings) {
 	vibeChanged := !settings.SameVibeDisabled(cur.VibeDisabled, s.VibeDisabled)
 	cur.VibeDisabled = settings.NormalizeVibeDisabled(s.VibeDisabled)
 	cur.AccentColor = settings.NormalizeAccentColor(s.AccentColor)
+	cur.BackgroundPath = strings.TrimSpace(s.BackgroundPath)
+	cur.BackgroundScope = settings.NormalizeBackgroundScope(s.BackgroundScope)
+	cur.BackgroundStrength = settings.ClampBackgroundStrength(s.BackgroundStrength)
+	cur.BackgroundBlur = settings.ClampBackgroundBlur(s.BackgroundBlur)
 	if s.AutoCommitIdleMin > 0 {
 		cur.AutoCommitIdleMin = s.AutoCommitIdleMin
 	}

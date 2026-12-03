@@ -91,6 +91,13 @@ type Settings struct {
 	// bordes de foco, pestanas activas y realces. Vacio = naranja de fabrica.
 	AccentColor string `json:"accent_color"`
 
+	// Fondo de la ventana: imagen copiada a la carpeta de Compass y los
+	// ajustes de alcance/intensidad/desenfoque. Path vacio = sin fondo.
+	BackgroundPath     string `json:"background_path"`
+	BackgroundScope    string `json:"background_scope"`
+	BackgroundStrength int    `json:"background_strength"`
+	BackgroundBlur     int    `json:"background_blur"`
+
 	// ThemeMode elige entre seguir al sistema operativo o forzar claro/oscuro.
 	// La paleta es fija (theme.Palette); el modo solo decide que variante se pinta.
 	ThemeMode string `json:"theme_mode"`
@@ -130,10 +137,13 @@ func Default() Settings {
 		AutoCommitIdleMin: 2,
 		TerminalPanelPct:  60,
 		// Por defecto se sigue el tema del sistema; la paleta se elige aparte.
-		ThemeMode:    "system",
-		CardSize:     "cozy",
-		SidebarWidth: 252,
-		RightWidth:   300,
+		ThemeMode: "system",
+		// Sin fondo por defecto; al elegir una imagen se activa.
+		BackgroundScope:    "none",
+		BackgroundStrength: 45,
+		CardSize:           "cozy",
+		SidebarWidth:       252,
+		RightWidth:         300,
 		// Por defecto todos los eventos se anuncian con voz. Los avisos de
 		// terminal comparten frase con el build, pero el preset se puede
 		// apagar por separado desde Opciones si se duplican.
@@ -216,6 +226,10 @@ func Load() Settings {
 	}
 	s.VibeDisabled = NormalizeVibeDisabled(s.VibeDisabled)
 	s.AccentColor = NormalizeAccentColor(s.AccentColor)
+	s.BackgroundPath = strings.TrimSpace(s.BackgroundPath)
+	s.BackgroundScope = NormalizeBackgroundScope(s.BackgroundScope)
+	s.BackgroundStrength = ClampBackgroundStrength(s.BackgroundStrength)
+	s.BackgroundBlur = ClampBackgroundBlur(s.BackgroundBlur)
 	s.ThemeMode = NormalizeThemeMode(s.ThemeMode)
 	s.CardSize = NormalizeCardSize(s.CardSize)
 	s.CardHidden = NormalizeCardHidden(s.CardHidden)
@@ -235,6 +249,43 @@ func NormalizeAccentColor(s string) string {
 		return ""
 	}
 	return s
+}
+
+// BackgroundScopes son los alcances del fondo de la ventana.
+var BackgroundScopes = []string{"none", "window", "center", "sides"}
+
+// NormalizeBackgroundScope devuelve un alcance valido; cualquier otro valor
+// cae en "none" para que un fichero antiguo no muestre un fondo inesperado.
+func NormalizeBackgroundScope(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	for _, v := range BackgroundScopes {
+		if s == v {
+			return s
+		}
+	}
+	return "none"
+}
+
+// ClampBackgroundStrength acota la intensidad del fondo a 0..100.
+func ClampBackgroundStrength(v int) int {
+	if v < 0 {
+		return 0
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+// ClampBackgroundBlur acota el desenfoque a 0..24 px.
+func ClampBackgroundBlur(v int) int {
+	if v < 0 {
+		return 0
+	}
+	if v > 24 {
+		return 24
+	}
+	return v
 }
 
 // ThemeModes son los modos de tema admitidos.

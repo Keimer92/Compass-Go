@@ -121,6 +121,11 @@ export interface Settings {
   vibe_disabled: string[]
   // Acento global #rrggbb; vacío = naranja de fábrica.
   accent_color: string
+  // Fondo de la ventana: ruta copiada a Compass, alcance e intensidad.
+  background_path: string
+  background_scope: 'none' | 'window' | 'center' | 'sides'
+  background_strength: number
+  background_blur: number
   // Modo de tema (system/light/dark) y personalización de la interfaz.
   theme_mode: ThemeMode
   card_hidden: string[]
@@ -396,6 +401,19 @@ export const kitD1GenerateKey = (instance: string) =>
 export const kitD1GenerateAllKeys = () => call<KitD1Key[]>(M('KitD1GenerateAllKeys'))
 export const kitD1SetPath = (path: string) => call<KitD1Info>(M('KitD1SetPath'), path)
 export const kitD1PickPath = () => call<KitD1Info>(M('KitD1PickPath'))
+
+// Fondo de la ventana: imagen copiada a la carpeta de Compass.
+export interface BackgroundInfo {
+  src: string
+  path: string
+  scope: 'none' | 'window' | 'center' | 'sides'
+  strength: number
+  blur: number
+  error?: string
+}
+export const backgroundImage = () => call<BackgroundInfo>(M('BackgroundImage'))
+export const pickBackground = () => call<BackgroundInfo>(M('PickBackground'))
+export const resetBackground = () => call<BackgroundInfo>(M('ResetBackground'))
 
 // Ojos de los paneles laterales: imagen embebida o archivo elegido por panel.
 export interface EyeImageInfo {

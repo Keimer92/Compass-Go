@@ -1,10 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    backgroundImage,
     getModules,
     getSettings,
+    pickBackground,
+    resetBackground,
     setSettings,
     onWorkspaceChanged,
+    type BackgroundInfo,
     type ModuleInfo,
     type Settings,
     type ThemeMode,
@@ -14,11 +18,13 @@
   let {
     onClose,
     onPreview,
+    onbackground,
     mode,
     onmode,
   }: {
     onClose: () => void
     onPreview: (patch: Partial<Settings>) => void
+    onbackground: (info: BackgroundInfo) => void
     mode: ThemeMode
     onmode: (mode: ThemeMode) => void
   } = $props()
@@ -39,6 +45,11 @@
   let accents = $state<Record<string, string>>({})
   let size = $state<Settings['card_size']>('cozy')
   let accentColor = $state('')
+  let bg = $state<BackgroundInfo | null>(null)
+  let bgScope = $state<Settings['background_scope']>('none')
+  let bgStrength = $state(45)
+  let bgBlur = $state(0)
+  let bgBusy = $state(false)
   let sidebarWidth = $state(252)
   let rightWidth = $state(300)
   let busy = $state(false)
@@ -75,13 +86,21 @@
 
   onMount(async () => {
     try {
-      const [mods, saved] = await Promise.all([getModules(), getSettings()])
+      const [mods, saved, bgInfo] = await Promise.all([
+        getModules(),
+        getSettings(),
+        backgroundImage(),
+      ])
       modules = mods
       hidden = [...(saved.card_hidden ?? [])]
       order = [...(saved.card_order ?? [])]
       accents = { ...(saved.card_accents ?? {}) }
       size = saved.card_size
       accentColor = saved.accent_color ?? ''
+      bg = bgInfo
+      bgScope = saved.background_scope ?? 'none'
+      bgStrength = saved.background_strength ?? 45
+      bgBlur = saved.background_blur ?? 0
       sidebarWidth = saved.sidebar_width
       rightWidth = saved.right_width
     } catch (e) {
@@ -101,6 +120,56 @@
   function setAccentColor(value: string) {
     accentColor = value
     preview({ accent_color: value })
+  }
+
+  function setBgScope(scope: Settings['background_scope']) {
+    bgScope = scope
+    preview({ background_scope: scope })
+  }
+
+  function setBgStrength(value: number) {
+    bgStrength = Math.round(value)
+    preview({ background_strength: bgStrength })
+  }
+
+  function setBgBlur(value: number) {
+    bgBlur = Math.round(value)
+    preview({ background_blur: bgBlur })
+  }
+
+  async function chooseBackground() {
+    if (bgBusy) return
+    bgBusy = true
+    try {
+      const info = await pickBackground()
+      bg = info
+      onbackground(info)
+      bgScope = info.scope
+      bgStrength = info.strength
+      bgBlur = info.blur
+      preview({
+        background_path: info.path,
+        background_scope: info.scope,
+        background_strength: info.strength,
+        background_blur: info.blur,
+      })
+    } finally {
+      bgBusy = false
+    }
+  }
+
+  async function clearBackground() {
+    if (bgBusy) return
+    bgBusy = true
+    try {
+      const info = await resetBackground()
+      bg = info
+      onbackground(info)
+      bgScope = 'none'
+      preview({ background_path: '', background_scope: 'none' })
+    } finally {
+      bgBusy = false
+    }
   }
 
   function setSize(next: Settings['card_size']) {
@@ -197,6 +266,10 @@
         card_accents: accents,
         card_size: size,
         accent_color: accentColor,
+        background_path: bg?.path ?? '',
+        background_scope: bgScope,
+        background_strength: bgStrength,
+        background_blur: bgBlur,
         sidebar_width: sidebarWidth,
         right_width: rightWidth,
       })
@@ -246,6 +319,45 @@
         {/each}
       </div>
       <p class="iface-hint">Tiñe botones, bordes de foco, pestañas activas y realces. Se previsualiza al instante.</p>
+    </section>
+
+    <section class="iface-sec">
+      <h3 class="iface-title">Fondo de la ventana</h3>
+      <div class="bg-row">
+        <div
+          class="bg-thumb"
+          class:empty={!bg?.src}
+          style={bg?.src ? `background-image:url("${bg.src}")` : ''}
+        ></div>
+        <div class="bg-actions">
+          <button class="bg-pick" onclick={chooseBackground} disabled={bgBusy}>
+            {bgBusy ? 'Leyendo…' : bg?.src ? 'Cambiar imagen' : 'Elegir imagen'}
+          </button>
+          {#if bg?.src}
+            <button class="bg-clear" onclick={clearBackground} disabled={bgBusy}>Quitar</button>
+          {/if}
+        </div>
+      </div>
+      {#if bg?.error}<p class="iface-error">{bg.error}</p>{/if}
+      <div class="bg-scope" role="group" aria-label="Alcance del fondo">
+        {#each [['window', 'Toda'], ['center', 'Centro'], ['sides', 'Laterales'], ['none', 'Sin fondo']] as [id, label]}
+          <button class="mode-btn" class:active={bgScope === id}
+                  onclick={() => setBgScope(id as Settings['background_scope'])}>
+            {label}
+          </button>
+        {/each}
+      </div>
+      <label class="iface-slider">
+        <span>Intensidad <b>{bgStrength}%</b></span>
+        <input type="range" min="0" max="100" step="1" value={bgStrength}
+               oninput={(e) => setBgStrength(+e.currentTarget.value)} />
+      </label>
+      <label class="iface-slider">
+        <span>Desenfoque <b>{bgBlur}px</b></span>
+        <input type="range" min="0" max="24" step="1" value={bgBlur}
+               oninput={(e) => setBgBlur(+e.currentTarget.value)} />
+      </label>
+      <p class="iface-hint">La imagen se copia a la carpeta de Compass: puedes mover o borrar el original.</p>
     </section>
 
     <section class="iface-sec">
@@ -330,6 +442,17 @@
   .iface-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.5; }
   .iface-reset { padding: 3px 9px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 10px; }
   .iface-reset:hover { color: var(--text); border-color: var(--accent); }
+  .bg-row { display: flex; align-items: center; gap: 11px; }
+  .bg-thumb { width: 104px; height: 62px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 9px; background-color: var(--surface-3); background-size: cover; background-position: center; }
+  .bg-thumb.empty { background-image: linear-gradient(135deg, color-mix(in srgb, var(--border) 50%, transparent), transparent 70%); }
+  .bg-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .bg-pick, .bg-clear { padding: 7px 11px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+  .bg-pick { border: 1px solid color-mix(in srgb, var(--accent-solid) 45%, var(--border)); background: color-mix(in srgb, var(--accent-solid) 12%, transparent); color: var(--accent); }
+  .bg-pick:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-solid) 20%, transparent); }
+  .bg-clear { border: 1px solid var(--border); background: transparent; color: var(--muted); }
+  .bg-clear:hover:not(:disabled) { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); }
+  .bg-pick:disabled, .bg-clear:disabled { opacity: .5; cursor: progress; }
+  .bg-scope { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-3); }
   .accent-ribbon { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .accent-chip { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 4px 7px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, background .14s ease, transform .12s ease, color .14s ease; }
   .accent-chip:hover { border-color: color-mix(in srgb, var(--chip) 55%, var(--border)); transform: translateY(-1px); color: var(--text); }

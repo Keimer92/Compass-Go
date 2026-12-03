@@ -6,7 +6,7 @@
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
     closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground, themePreview,
-    getSettings, setSettings,
+    getSettings, setSettings, backgroundImage,
     subcards, onWorkspaceChanged, pickProject as pickProjectDialog, listTerminals,
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
     getVibeTools, setReleasePortable, projectRepos, projectKits, onAutoCommit, onGitChanged,
@@ -33,7 +33,7 @@
   import { warmExplorer, warmLog } from './lib/panelCache'
   import { pushToast } from './lib/toast.svelte'
   import { initTaskProgress } from './lib/gitTaskStore.svelte'
-  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, ThemeColors, ThemeMode, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo, AndroidDevice } from './lib/bridge'
+  import type { ProjectInfo, ProjectRepo, ProjectKitInfo, MenuItemInfo, WorkspaceInfo, ThemeInfo, ThemeColors, ThemeMode, Settings, AutoCommitState, Subcard, TerminalInfo, CleanupTarget, CleanupPurgeResult, SoundCatalog, SoundEventInfo, VibeToolInfo, AndroidDevice, BackgroundInfo } from './lib/bridge'
 
   interface Tab {
     key: number
@@ -166,6 +166,7 @@
   let versionOpen = $state(false)
   let lastError = $state('')
   let theme = $state<ThemeInfo | null>(null)
+  let background = $state<BackgroundInfo | null>(null)
   let themeMode = $state<ThemeMode>('system')
   let prefersDark = $state(true)
   let schemeQuery: MediaQueryList | null = null
@@ -187,6 +188,11 @@
     sound_presets: {},
     terminal_panel_pct: 60,
     vibe_disabled: [],
+    accent_color: '',
+    background_path: '',
+    background_scope: 'none',
+    background_strength: 45,
+    background_blur: 0,
     theme_mode: 'system',
     card_hidden: [],
     card_order: [],
@@ -315,6 +321,45 @@
     for (const entry of terms.values()) {
       entry.term.options.theme = terminalTheme(t, mode)
     }
+    applyBackground(t)
+  }
+
+  function hexToRgba(hex: string, alpha: number): string {
+    const v = hex.replace('#', '')
+    if (v.length !== 6) return hex
+    const r = parseInt(v.slice(0, 2), 16)
+    const g = parseInt(v.slice(2, 4), 16)
+    const b = parseInt(v.slice(4, 6), 16)
+    return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`
+  }
+
+  // El fondo vive en una capa fija detrás de todo. La intensidad decide cuanto
+  // se ve la imagen y cuanto dejan pasar las superficies; el alcance elige que
+  // columnas se vuelven translucidas (el resto se queda opaco por CSS).
+  function applyBackground(t: ThemeColors) {
+    const root = document.documentElement
+    const css = root.style
+    css.setProperty('--bg-solid', t.bg)
+    css.setProperty('--panel-solid', t.panel)
+    css.setProperty('--sidebar-solid', t.sidebar)
+
+    const scope = settings.background_scope
+    const src = background?.src ?? ''
+    const active = src !== '' && scope !== 'none'
+    root.dataset.bgScope = active ? scope : 'none'
+    if (!active) {
+      css.setProperty('--app-bg-image', 'none')
+      css.setProperty('--app-bg-opacity', '0')
+      css.setProperty('--app-bg-blur', '0px')
+      return
+    }
+    const s = Math.min(1, Math.max(0, settings.background_strength / 100))
+    css.setProperty('--app-bg-image', `url("${src}")`)
+    css.setProperty('--app-bg-opacity', s.toFixed(2))
+    css.setProperty('--app-bg-blur', `${settings.background_blur}px`)
+    css.setProperty('--bg', hexToRgba(t.bg, 1 - 0.55 * s))
+    css.setProperty('--panel', hexToRgba(t.panel, 1 - 0.35 * s))
+    css.setProperty('--sidebar', hexToRgba(t.sidebar, 1 - 0.42 * s))
   }
 
   // Colores efectivos: la paleta unica en la variante que toca.
@@ -687,6 +732,7 @@
       applyTheme(mode === 'light' ? loaded.light : loaded.dark, mode)
       settings = await getSettings()
       applyInterfaceSettings(settings)
+      background = await backgroundImage()
     } catch (e) {
       lastError = 'ERROR cargando tema: ' + (e as Error).message
     }
@@ -1054,6 +1100,7 @@
     try {
       settings = await getSettings()
       applyInterfaceSettings(settings)
+      background = await backgroundImage()
       // Guardar o cancelar debe dejar el acento que hay en disco.
       accentSeq++
       theme = await getTheme()
@@ -1386,6 +1433,7 @@
 </script>
 
 <div class="app">
+  <div class="app-bg" aria-hidden="true"></div>
   <aside class="sidebar">
     <EyeImage {mood} panel="left" />
     {#if workspace.projects.length}
@@ -1677,7 +1725,8 @@
 
 {#if ifaceOpen}
   <InterfacePanel onClose={closeInterface} onPreview={previewInterface}
-                  mode={themeMode} onmode={pickThemeMode} />
+                  mode={themeMode} onmode={pickThemeMode}
+                  onbackground={(info) => (background = info)} />
 {/if}
 
 {#if androidOpen}
