@@ -715,19 +715,20 @@ siguiente versión.
   `git status --porcelain -z` **más tamaño y mtime de cada archivo cambiado**,
   de modo que volver a guardar un archivo ya modificado también reinicia el
   reloj (con solo los códigos, la segunda edición pasaba desapercibida). Si la
-  firma no cambia durante `settings.AutoCommitIdleMin` minutos (5 por defecto,
+  firma no cambia durante `settings.AutoCommitIdleMin` minutos (2 por defecto,
   ajustable en Git → Ajustes, rango 1–240), genera el mensaje (OpenRouter; si
   no hay API key, un `chore: auto-commit <fecha>`) y commitea. Nunca
   hace push. Se salta árboles con conflictos (`isConflict`), reinicia el reloj
   con cada cambio nuevo y emite el evento `git:auto` para que la UI se
   refresque. El
   umbral se relee en cada pasada, así que cambiarlo en Git → Ajustes aplica sin
-  reiniciar el botón. El estado **persiste por proyecto** en
-  `settings.AutoCommitProjects`: al arrancar, `resumeAuto()` rearma los
-  vigilantes de los proyectos que siguen en el workspace, así que reiniciar
-  Compass ya no apaga el botón. Sacar un proyecto del workspace lo apaga
-  (`stopAuto`) para que no commitee en segundo plano. API:
-  `Bridge.SetAutoCommit(bool)` y `Bridge.AutoCommitStatus()`.
+  reiniciar el botón. El modo Auto viene **activado por defecto** en todo
+  proyecto git del workspace: `resumeAuto()` arma los vigilantes al arrancar y
+  al cambiar de proyecto, y solo guarda la excepción cuando el usuario apaga el
+  botón (`settings.AutoCommitDisabled`). Sacar un proyecto del workspace lo
+  apaga (`stopAuto`) para que no commitee en segundo plano, sin borrar su
+  preferencia. API: `Bridge.SetAutoCommit(bool)` y
+  `Bridge.AutoCommitStatus()`.
 - **Proveedor de mensajes de commit**: solo OpenRouter (`internal/webui/openrouter.go`).
   El CLI local de GitHub Copilot se retiró como proveedor; la configuración
   `commit_provider`/`copilot_model` de ficheros antiguos se ignora y desaparece

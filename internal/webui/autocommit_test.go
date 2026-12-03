@@ -101,21 +101,22 @@ func TestSetAutoCommitToggle(t *testing.T) {
 	dir := initRepo(t)
 	b := NewBridge(dir)
 
-	if b.AutoCommitStatus().Enabled {
-		t.Fatal("Auto empieza apagado")
-	}
-	if err := b.SetAutoCommit(true); err != nil {
-		t.Fatalf("activar Auto: %v", err)
-	}
-	st := b.AutoCommitStatus()
-	if !st.Enabled || st.IdleMin != 2 {
-		t.Fatalf("estado inesperado: %+v", st)
+	// Todo proyecto git arranca con Auto encendido.
+	if !b.AutoCommitStatus().Enabled {
+		t.Fatal("Auto debe venir activado por defecto")
 	}
 	if err := b.SetAutoCommit(false); err != nil {
 		t.Fatalf("desactivar Auto: %v", err)
 	}
 	if b.AutoCommitStatus().Enabled {
 		t.Fatal("Auto debe quedar apagado")
+	}
+	if err := b.SetAutoCommit(true); err != nil {
+		t.Fatalf("volver a activar Auto: %v", err)
+	}
+	st := b.AutoCommitStatus()
+	if !st.Enabled || st.IdleMin != 2 {
+		t.Fatalf("estado inesperado: %+v", st)
 	}
 }
 
@@ -178,8 +179,9 @@ func TestAutoCommitCommitsAfterIdle(t *testing.T) {
 	t.Fatal("no se creo el commit automatico")
 }
 
-// El toggle vive en la card de cada proyecto: activar A no debe activar B,
-// y un directorio fuera del workspace no puede enrolarse.
+// El toggle vive en la card de cada proyecto: A y B arrancan encendidos por
+// defecto, pero apagar A no debe apagar B, y un directorio fuera del workspace
+// no puede enrolarse.
 func TestSetAutoCommitForIsPerProject(t *testing.T) {
 	dirA := initRepo(t)
 	dirB := initRepo(t)
@@ -189,25 +191,23 @@ func TestSetAutoCommitForIsPerProject(t *testing.T) {
 		{Path: dirA},
 		{Path: dirB},
 	}
+	b.resumeAuto()
 	b.mu.Unlock()
 
-	if err := b.SetAutoCommitFor(dirA, true); err != nil {
-		t.Fatalf("activar A: %v", err)
-	}
-	if !b.AutoCommitStatusFor(dirA).Enabled || b.AutoCommitStatusFor(dirB).Enabled {
-		t.Fatal("activar A no debe activar B")
-	}
-	if err := b.SetAutoCommitFor(dirB, true); err != nil {
-		t.Fatalf("activar B: %v", err)
-	}
 	if !b.AutoCommitStatusFor(dirA).Enabled || !b.AutoCommitStatusFor(dirB).Enabled {
-		t.Fatal("A y B deben quedar activos de forma independiente")
+		t.Fatal("A y B deben arrancar con Auto activado")
 	}
 	if err := b.SetAutoCommitFor(dirA, false); err != nil {
 		t.Fatalf("desactivar A: %v", err)
 	}
 	if b.AutoCommitStatusFor(dirA).Enabled || !b.AutoCommitStatusFor(dirB).Enabled {
 		t.Fatal("desactivar A no debe tocar B")
+	}
+	if err := b.SetAutoCommitFor(dirA, true); err != nil {
+		t.Fatalf("reactivar A: %v", err)
+	}
+	if !b.AutoCommitStatusFor(dirA).Enabled {
+		t.Fatal("A debe volver a quedar activo")
 	}
 	outside := filepath.Join(t.TempDir(), "ajeno")
 	if err := os.MkdirAll(outside, 0o755); err != nil {

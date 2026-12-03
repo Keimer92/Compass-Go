@@ -13,13 +13,15 @@ import (
 
 // Auto-commit por inactividad.
 //
-// El boton "Auto" de cada tarjeta de proyecto activa un vigilante que mira
-// `git status --porcelain` cada autoTickEvery. La deteccion normal es
-// instantanea (watch.go escucha el sistema de archivos); este sondeo es la red
-// de seguridad por si se pierde un evento. Mientras la firma del
-// estado no cambie, corre un reloj; cuando pasan los minutos configurados en
-// Opciones (settings.AutoCommitIdleMin, 2 por defecto) sin ningun cambio nuevo,
-// genera el mensaje (OpenRouter si hay API key; si no, un mensaje generico) y
+// El boton "Auto" de cada tarjeta de proyecto enciende un vigilante que mira
+// `git status --porcelain` cada autoTickEvery. Viene ENCENDIDO por defecto en
+// todo proyecto git del workspace; el usuario solo guarda las excepciones que
+// apaga (settings.AutoCommitDisabled). La deteccion normal es instantanea
+// (watch.go escucha el sistema de archivos); este sondeo es la red de
+// seguridad por si se pierde un evento. Mientras la firma del estado no
+// cambie, corre un reloj; cuando pasan los minutos configurados en Opciones
+// (settings.AutoCommitIdleMin, 2 por defecto) sin ningun cambio nuevo, genera
+// el mensaje (OpenRouter si hay API key; si no, un mensaje generico) y
 // commitea. Nunca hace push: subir sigue siendo manual.
 const autoTickEvery = 15 * time.Second
 
@@ -67,8 +69,8 @@ func (b *Bridge) SetAutoCommit(enabled bool) error {
 //
 // Al activarlo se siembra la firma actual, para que el reloj empiece a contar
 // desde ese momento: cambios viejos no se commitean de golpe al pulsar Auto.
-// El estado se persiste por proyecto: al reiniciar Compass el vigilante se
-// rearma solo (resumeAuto), que es lo que el usuario espera del boton.
+// El boton viene activado por defecto; apagarlo guarda una excepcion por
+// proyecto en settings.AutoCommitDisabled para que el reinicio la respete.
 func (b *Bridge) SetAutoCommitFor(dir string, enabled bool) error {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
@@ -138,25 +140,23 @@ func (b *Bridge) armAuto(dir string) {
 	b.autoOnce.Do(func() { go b.autoLoop() })
 }
 
-// resumeAuto rearma los vigilantes guardados en settings. Se llama al arrancar
-// y al cambiar de proyecto: sin esto, reiniciar Compass apagaba el modo Auto
-// aunque el usuario lo hubiera dejado activado.
+// resumeAuto arma el vigilante de todos los proyectos git del workspace salvo
+// los que el usuario apago explicitamente. Se llama al arrancar y al cambiar
+// de proyecto: el modo Auto viene activado por defecto y debe sobrevivir a los
+// reinicios sin que el usuario tenga que encenderlo proyecto por proyecto.
 //
-// Solo se rearman proyectos que siguen en el workspace: quitar un proyecto de
-// la barra lateral no debe dejar un commit automatico corriendo en segundo
+// Solo se consideran proyectos que siguen en el workspace: quitar un proyecto
+// de la barra lateral no debe dejar un commit automatico corriendo en segundo
 // plano para siempre. El llamador debe tener tomado b.mu.
 func (b *Bridge) resumeAuto() {
-	want := map[string]bool{}
-	for _, dir := range settings.Load().AutoCommitProjects {
+	disabled := map[string]bool{}
+	for _, dir := range settings.Load().AutoCommitDisabled {
 		if strings.TrimSpace(dir) != "" {
-			want[commitKey(dir)] = true
+			disabled[commitKey(dir)] = true
 		}
 	}
-	if len(want) == 0 {
-		return
-	}
 	for _, p := range b.ws.Projects {
-		if p == nil || !want[commitKey(p.Path)] {
+		if p == nil || disabled[commitKey(p.Path)] {
 			continue
 		}
 		if st, err := os.Stat(p.Path); err != nil || !st.IsDir() {
@@ -169,30 +169,32 @@ func (b *Bridge) resumeAuto() {
 	}
 }
 
-// persistAuto guarda o quita dir de la lista de proyectos con Auto activado.
+// persistAuto guarda la excepcion: apagar Auto anade dir a la lista de
+// proyectos desactivados; encenderlo lo quita. El resto del workspace sigue
+// con Auto activado por defecto.
 func persistAuto(dir string, enabled bool) {
 	key := commitKey(dir)
 	s := settings.Load()
-	next := make([]string, 0, len(s.AutoCommitProjects)+1)
-	for _, p := range s.AutoCommitProjects {
+	next := make([]string, 0, len(s.AutoCommitDisabled)+1)
+	for _, p := range s.AutoCommitDisabled {
 		if commitKey(p) != key {
 			next = append(next, p)
 		}
 	}
-	if enabled {
+	if !enabled {
 		next = append(next, dir)
 	}
-	s.AutoCommitProjects = next
+	s.AutoCommitDisabled = next
 	settings.Save(s)
 }
 
-// stopAuto apaga el vigilante de dir y lo olvida en settings. Se usa cuando el
-// proyecto sale del workspace: nadie debe commitear en segundo plano.
+// stopAuto apaga el vigilante de dir cuando el proyecto sale del workspace:
+// nadie debe commitear en segundo plano. No toca la preferencia guardada, para
+// que un proyecto reabierto conserve la eleccion del usuario.
 func (b *Bridge) stopAuto(dir string) {
 	b.autoMu.Lock()
 	delete(b.autoRuns, commitKey(dir))
 	b.autoMu.Unlock()
-	persistAuto(dir, false)
 }
 
 // AutoCommitStatus devuelve el estado del vigilante del proyecto activo.

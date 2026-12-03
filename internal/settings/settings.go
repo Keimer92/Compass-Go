@@ -56,9 +56,11 @@ type Settings struct {
 	// antes de que el boton "Auto" del panel Git commitee. 0 o negativo se
 	// normaliza al valor por defecto (2).
 	AutoCommitIdleMin int `json:"auto_commit_idle_min"`
-	// AutoCommitProjects guarda las carpetas con el boton "Auto" activado,
-	// para que al reiniciar Compass el vigilante se rearme solo en ellas.
-	AutoCommitProjects []string `json:"auto_commit_projects"`
+	// AutoCommitDisabled guarda las carpetas donde el usuario apago el boton
+	// "Auto". El commit automatico viene activado por defecto en todo proyecto
+	// git del workspace; esta lista es la excepcion explicita que sobrevive a
+	// los reinicios.
+	AutoCommitDisabled []string `json:"auto_commit_disabled"`
 	// SoundPresets elige el preset de sonido de cada evento (build, commit,
 	// terminal). Las claves son ids de evento y los valores ids de preset; el
 	// paquete sound normaliza ambos y rellena los que falten.
@@ -189,12 +191,12 @@ func Load() Settings {
 	if s.TerminalPanelPct > 80 {
 		s.TerminalPanelPct = 80
 	}
-	// Rutas vacias o repetidas en la lista de proyectos con Auto: se limpian
-	// para que el arranque no intente vigilar entradas invalidas.
-	if len(s.AutoCommitProjects) > 0 {
+	// Rutas vacias o repetidas en la lista de proyectos con Auto apagado: se
+	// limpian para que el arranque no compare entradas invalidas.
+	if len(s.AutoCommitDisabled) > 0 {
 		seen := map[string]bool{}
-		clean := make([]string, 0, len(s.AutoCommitProjects))
-		for _, p := range s.AutoCommitProjects {
+		clean := make([]string, 0, len(s.AutoCommitDisabled))
+		for _, p := range s.AutoCommitDisabled {
 			p = strings.TrimSpace(p)
 			if p == "" || seen[strings.ToLower(p)] {
 				continue
@@ -202,7 +204,7 @@ func Load() Settings {
 			seen[strings.ToLower(p)] = true
 			clean = append(clean, p)
 		}
-		s.AutoCommitProjects = clean
+		s.AutoCommitDisabled = clean
 	}
 	s.VibeDisabled = NormalizeVibeDisabled(s.VibeDisabled)
 	s.ThemeMode = NormalizeThemeMode(s.ThemeMode)

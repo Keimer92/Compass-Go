@@ -258,6 +258,21 @@ func cardAvailable(item menu.MenuItem, ctx *project.ProjectContext) bool {
 	return tasks.Available(taskFor(item, ctx.ProjectType), ctx.ProjectType)
 }
 
+// menuItemInfo arma el DTO de una card con la etiqueta resuelta para un tipo
+// de proyecto. Lo comparten el menu real y el catalogo de personalizacion.
+func menuItemInfo(i int, item menu.MenuItem, label, desc, platform string) MenuItemInfo {
+	return MenuItemInfo{
+		ID:          fmt.Sprintf("%d", i),
+		Key:         item.ColorKey(),
+		Label:       label,
+		Description: desc,
+		Icon:        item.Icon(),
+		Color:       item.ColorKey(),
+		Section:     item.Section(),
+		Platform:    platform,
+	}
+}
+
 // buildMenu arma las cards disponibles en el orden canonico, sin preferencias.
 func buildMenu(ctx *project.ProjectContext) []MenuItemInfo {
 	out := []MenuItemInfo{}
@@ -268,16 +283,44 @@ func buildMenu(ctx *project.ProjectContext) []MenuItemInfo {
 		if !cardAvailable(item, ctx) {
 			continue
 		}
-		out = append(out, MenuItemInfo{
-			ID:          fmt.Sprintf("%d", i),
-			Key:         item.ColorKey(),
-			Label:       item.Label(ctx.ProjectType),
-			Description: item.Description(ctx.ProjectType),
-			Icon:        item.Icon(),
-			Color:       item.ColorKey(),
-			Section:     item.Section(),
-			Platform:    item.Platform(ctx.ProjectType),
-		})
+		out = append(out, menuItemInfo(i, item,
+			item.Label(ctx.ProjectType),
+			item.Description(ctx.ProjectType),
+			item.Platform(ctx.ProjectType),
+		))
+	}
+	return out
+}
+
+// buildModuleCatalog devuelve todas las cards configurables cuando no hay un
+// proyecto activo. Sin esto, abrir Interfaz antes de abrir un proyecto dejaba
+// la lista de modulos vacia y no habia donde elegir acentos. La etiqueta se
+// resuelve con el primer tipo de proyecto que la defina; las preferencias
+// (acento, orden, ocultar) se guardan por clave y se aplican al abrir uno.
+func buildModuleCatalog() []MenuItemInfo {
+	types := []project.ProjectType{
+		project.TypeFlutter,
+		project.TypeKotlin,
+		project.TypeGoWails,
+		project.TypeGo,
+		project.TypePython,
+	}
+	out := []MenuItemInfo{}
+	for i, item := range allMenuItems {
+		if hiddenMenuItems[item] {
+			continue
+		}
+		label, desc, platform := "", "", ""
+		for _, pt := range types {
+			if l := item.Label(pt); l != "" {
+				label, desc, platform = l, item.Description(pt), item.Platform(pt)
+				break
+			}
+		}
+		if label == "" {
+			continue
+		}
+		out = append(out, menuItemInfo(i, item, label, desc, platform))
 	}
 	return out
 }
@@ -328,19 +371,22 @@ type ModuleInfo struct {
 
 // GetModules devuelve todas las cards disponibles en el proyecto activo para
 // que la UI de personalizacion pueda ocultarlas, reordenarlas y darles acento.
+// Sin proyecto activo devuelve el catalogo completo: la personalizacion es
+// global por clave y debe poder prepararse antes de abrir nada.
 func (b *Bridge) GetModules() []ModuleInfo {
 	b.mu.Lock()
 	ctx := b.ctx
 	b.mu.Unlock()
-	if ctx == nil {
-		return []ModuleInfo{}
-	}
 	s := settings.Load()
 	hidden := make(map[string]bool, len(s.CardHidden))
 	for _, k := range s.CardHidden {
 		hidden[strings.ToLower(k)] = true
 	}
-	items := applyModulePrefs(buildMenu(ctx), s, true)
+	base := buildMenu(ctx)
+	if ctx == nil {
+		base = buildModuleCatalog()
+	}
+	items := applyModulePrefs(base, s, true)
 	out := make([]ModuleInfo, 0, len(items))
 	for _, it := range items {
 		out = append(out, ModuleInfo{

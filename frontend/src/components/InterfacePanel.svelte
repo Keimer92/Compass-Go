@@ -4,6 +4,7 @@
     getModules,
     getSettings,
     setSettings,
+    onWorkspaceChanged,
     type ModuleInfo,
     type Settings,
     type ThemeMode,
@@ -50,6 +51,17 @@
     return out
   })
 
+  // El catalogo depende del proyecto activo (o del catalogo completo si no
+  // hay ninguno): se recarga al cambiar de proyecto para que los acentos y la
+  // lista de modulos no queden obsoletos con el modal abierto.
+  async function loadModules() {
+    try {
+      modules = await getModules()
+    } catch (e) {
+      error = (e as Error).message
+    }
+  }
+
   onMount(async () => {
     try {
       const [mods, saved] = await Promise.all([getModules(), getSettings()])
@@ -63,6 +75,11 @@
     } catch (e) {
       error = (e as Error).message
     }
+  })
+
+  onMount(() => {
+    const off = onWorkspaceChanged(() => { void loadModules() })
+    return typeof off === 'function' ? off : undefined
   })
 
   function preview(patch: Partial<Settings>) {
@@ -217,10 +234,10 @@
 
     <section class="iface-sec">
       <div class="iface-head">
-        <h3 class="iface-title">Módulos</h3>
+        <h3 class="iface-title">Módulos y acentos</h3>
         <button class="iface-reset" onclick={resetModules}>Restablecer</button>
       </div>
-      <p class="iface-hint">Arrastra para reordenar, Alt+↑/↓ con el teclado. El color tiñe el acento de la card.</p>
+      <p class="iface-hint">Arrastra para reordenar, Alt+↑/↓ con el teclado. Pulsa la muestra de color para cambiar el acento de la card.</p>
       <ul class="mod-list">
         {#each ordered as m (m.key)}
           <li class="mod-row" class:hidden={hidden.includes(m.key)}
@@ -239,6 +256,7 @@
             </span>
             <label class="mod-color" title="Color de acento">
               <input type="color" value={accents[m.key] ?? '#f2842c'}
+                     aria-label={`Color de acento de ${m.label}`}
                      oninput={(e) => setAccent(m.key, e.currentTarget.value)} />
               {#if accents[m.key]}
                 <button type="button" class="mod-clear" onclick={() => clearAccent(m.key)} title="Quitar color">×</button>
@@ -285,7 +303,8 @@
   .mod-label { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mod-desc { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mod-color { position: relative; display: grid; place-items: center; flex-shrink: 0; }
-  .mod-color input { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+  .mod-color input { width: 24px; height: 24px; padding: 0; border: 1px solid var(--border-strong); border-radius: 7px; background: none; cursor: pointer; transition: box-shadow .14s ease, border-color .14s ease, transform .12s ease; }
+  .mod-color input:hover, .mod-color input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); outline: none; transform: scale(1.06); }
   .mod-color input::-webkit-color-swatch-wrapper { padding: 2px; }
   .mod-color input::-webkit-color-swatch { border: none; border-radius: 4px; }
   .mod-clear { position: absolute; top: -6px; right: -6px; width: 14px; height: 14px; padding: 0; border: none; border-radius: 50%; background: var(--surface-1); color: var(--muted); font-size: 10px; line-height: 1; box-shadow: var(--shadow-1); }
