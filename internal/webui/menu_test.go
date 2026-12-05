@@ -316,3 +316,24 @@ func TestGetModulesWithoutProjectReturnsCatalog(t *testing.T) {
 		t.Fatal("GetModules sin proyecto deberia devolver el catalogo completo")
 	}
 }
+
+// La personalizacion es universal: el catalogo de Interfaz no se limita a las
+// cards del proyecto activo, asi que ocultar una card vale para todos.
+func TestGetModulesIsUniversalAcrossProjects(t *testing.T) {
+	dir := initRepo(t)
+	b := NewBridge(dir)
+
+	inMenu := map[string]bool{}
+	for _, it := range b.GetMenu() {
+		inMenu[it.Key] = true
+	}
+	var extra int
+	for _, m := range b.GetModules() {
+		if !inMenu[m.Key] {
+			extra++
+		}
+	}
+	if extra == 0 {
+		t.Fatal("GetModules deberia incluir cards de otros tipos de proyecto, no solo las del activo")
+	}
+}

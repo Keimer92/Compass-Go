@@ -585,11 +585,16 @@ siguiente versión.
   `%LOCALAPPDATA%/compass/backgrounds/wallpaper.<ext>` (`internal/webui/background.go`),
   se pinta en `.app-bg` (capa fija `z-index:-1`, `filter: blur()`) y el alcance
   `window|center|sides|none` vuelve opacas las columnas que no participan con
-  `html[data-bg-scope]` y los tokens `*-solid`. El **orden y la visibilidad se aplican en
-  el backend** (`applyModulePrefs` en `internal/webui/menu.go`) usando
+  `html[data-bg-scope]` y los tokens `*-solid`. El **orden y la visibilidad son
+  universales**: `GetModules` devuelve el catálogo completo (todos los tipos de
+  proyecto, no solo el activo) para poder ocultar cualquier card una sola vez, y
+  `applyModulePrefs` en `internal/webui/menu.go` los aplica a `GetMenu` usando
   `MenuItem.ColorKey()` como clave estable —nunca el `ID` numérico, que sigue
-  mandando en `RunTask`/`Subcards`—, así que `GetMenu` ya devuelve el menú
-  filtrado y ordenado. Las claves nuevas desconocidas se añaden al final, sin
+  mandando en `RunTask`/`Subcards`—, así que el cambio vale para todos los
+  proyectos. Al cerrar Interfaz (guardar o cancelar) `App.svelte` vuelve a
+  pedir `GetMenu`, porque el filtrado vive en el backend. La muestra de color
+  de cada fila pinta el tono real que usa la card (`cardColor` en `App.svelte`),
+  no un naranja fijo. Las claves nuevas desconocidas se añaden al final, sin
   migración. Los anchos de ambos paneles se cambian **solo** desde este modal:
   no hay asas de arrastre en la barra lateral ni en el panel derecho, así que la
   única fuente de verdad es `sidebar_width`/`right_width` en settings.

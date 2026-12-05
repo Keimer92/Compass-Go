@@ -19,12 +19,14 @@
     onClose,
     onPreview,
     onbackground,
+    cardColor,
     mode,
     onmode,
   }: {
     onClose: () => void
     onPreview: (patch: Partial<Settings>) => void
     onbackground: (info: BackgroundInfo) => void
+    cardColor: (key: string) => string
     mode: ThemeMode
     onmode: (mode: ThemeMode) => void
   } = $props()
@@ -390,7 +392,7 @@
         <h3 class="iface-title">Módulos y acentos</h3>
         <button class="iface-reset" onclick={resetModules}>Restablecer</button>
       </div>
-      <p class="iface-hint">Arrastra para reordenar, Alt+↑/↓ con el teclado. Pulsa la muestra de color para cambiar el acento de la card.</p>
+      <p class="iface-hint">Arrastra para reordenar, Alt+↑/↓ con el teclado. El color muestra el tono que usa la card; pulsa la muestra para cambiarlo. Se aplica a todos los proyectos.</p>
       <ul class="mod-list">
         {#each ordered as m (m.key)}
           <li class="mod-row" class:hidden={hidden.includes(m.key)}
@@ -402,13 +404,13 @@
               tabindex="0"
               onkeydown={(e) => onKeydown(e, m.key)}>
             <span class="mod-grip" aria-hidden="true">⋮⋮</span>
-            <span class="mod-icon" style="color:{accents[m.key] ?? 'var(--accent)'}">{@html svg(m.icon, 16)}</span>
+            <span class="mod-icon" style="color:{cardColor(m.key)}">{@html svg(m.icon, 16)}</span>
             <span class="mod-text">
               <span class="mod-label">{m.label}</span>
               <span class="mod-desc">{m.description}</span>
             </span>
             <label class="mod-color" title="Color de acento">
-              <input type="color" value={accents[m.key] ?? '#f2842c'}
+              <input type="color" value={cardColor(m.key)}
                      aria-label={`Color de acento de ${m.label}`}
                      oninput={(e) => setAccent(m.key, e.currentTarget.value)} />
               {#if accents[m.key]}

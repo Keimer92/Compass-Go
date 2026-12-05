@@ -359,6 +359,30 @@ func applyModulePrefs(items []MenuItemInfo, s settings.Settings, includeHidden b
 	return out
 }
 
+// mergeModules une dos listas por clave conservando el orden de base y
+// agregando al final las claves que solo esten en extra.
+func mergeModules(base, extra []MenuItemInfo) []MenuItemInfo {
+	seen := make(map[string]bool, len(base)+len(extra))
+	out := make([]MenuItemInfo, 0, len(base)+len(extra))
+	for _, it := range base {
+		k := strings.ToLower(it.Key)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, it)
+	}
+	for _, it := range extra {
+		k := strings.ToLower(it.Key)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, it)
+	}
+	return out
+}
+
 // ModuleInfo es una card del catalogo de interfaz, incluida su visibilidad.
 type ModuleInfo struct {
 	Key         string `json:"key"`
@@ -369,10 +393,10 @@ type ModuleInfo struct {
 	Hidden      bool   `json:"hidden"`
 }
 
-// GetModules devuelve todas las cards disponibles en el proyecto activo para
-// que la UI de personalizacion pueda ocultarlas, reordenarlas y darles acento.
-// Sin proyecto activo devuelve el catalogo completo: la personalizacion es
-// global por clave y debe poder prepararse antes de abrir nada.
+// GetModules devuelve el catalogo completo de cards para que la UI de
+// personalizacion pueda ocultarlas, reordenarlas y darles acento. La
+// personalizacion es global por clave: la lista no se limita a las cards del
+// proyecto activo, asi que ocultar una card vale para todos los proyectos.
 func (b *Bridge) GetModules() []ModuleInfo {
 	b.mu.Lock()
 	ctx := b.ctx
@@ -382,9 +406,11 @@ func (b *Bridge) GetModules() []ModuleInfo {
 	for _, k := range s.CardHidden {
 		hidden[strings.ToLower(k)] = true
 	}
-	base := buildMenu(ctx)
-	if ctx == nil {
-		base = buildModuleCatalog()
+	// Catalogo completo + lo que el proyecto activo aporte de mas (por si
+	// algun tipo define una card que el catalogo generico no conoce).
+	base := buildModuleCatalog()
+	if ctx != nil {
+		base = mergeModules(base, buildMenu(ctx))
 	}
 	items := applyModulePrefs(base, s, true)
 	out := make([]ModuleInfo, 0, len(items))

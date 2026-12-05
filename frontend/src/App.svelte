@@ -532,13 +532,18 @@
     await openTask(item)
   }
 
-  const cardAccent = (item: MenuItemInfo) => {
+  // Color efectivo de una card: el acento propio si existe (ajustado para
+  // leerse sobre el fondo) o el tono de fabrica de esa clave. Lo comparten el
+  // render de las cards y el selector de color del panel Interfaz.
+  const cardColor = (key: string) => {
     const colors = shownColors()
-    const base = colors?.cards?.[item.color] ?? colors?.accent ?? '#f2842c'
-    const custom = settings.card_accents?.[item.key]
+    const base = colors?.cards?.[key] ?? colors?.accent ?? '#f2842c'
+    const custom = settings.card_accents?.[key]
     if (!custom) return base
     return ensureContrast(custom, colors?.bg ?? '#171b29', 3.2)
   }
+
+  const cardAccent = (item: MenuItemInfo) => cardColor(item.key)
 
   function b64ToBytes(b64: string): Uint8Array {
     const bin = atob(b64)
@@ -773,6 +778,19 @@
     const seq = ++menuSeq
     const m = await getMenu()
     if (seq === menuSeq) menu = m
+  }
+
+  // El ocultar/ordenar las cards lo resuelve el backend (GetMenu), asi que la
+  // vista previa del modal tiene que volver a pedir el menu para que el cambio
+  // se vea al instante, sin esperar a cambiar de proyecto.
+  async function reloadMenu() {
+    const seq = ++menuSeq
+    try {
+      const m = await getMenu()
+      if (seq === menuSeq) menu = m
+    } catch {
+      /* se mantiene el menu actual */
+    }
   }
 
   // Boton "+" de la barra lateral: selector nativo de carpetas. El backend
@@ -1142,6 +1160,8 @@
       // Guardar o cancelar debe dejar el acento que hay en disco.
       accentSeq++
       theme = await getTheme()
+      // Revertir la vista previa de ocultar/ordenar: se relee del disco.
+      await reloadMenu()
     } catch {
       /* se mantiene la vista actual */
     }
@@ -1763,6 +1783,7 @@
 
 {#if ifaceOpen}
   <InterfacePanel onClose={closeInterface} onPreview={previewInterface}
+                  cardColor={cardColor}
                   mode={themeMode} onmode={pickThemeMode}
                   onbackground={(info) => {
                     background = info
