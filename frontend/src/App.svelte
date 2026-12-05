@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
+  import { flip } from 'svelte/animate'
+  import { cubicOut } from 'svelte/easing'
   import { Terminal } from '@xterm/xterm'
   import { FitAddon } from '@xterm/addon-fit'
   import {
@@ -1444,36 +1446,72 @@
   }
 
   // ── Reordenar pestañas arrastrando ────────────────────────────────────────
+  // Arrastre de pestañas con puntero (no DnD nativo): el resto se reordena en
+  // vivo y `animate:flip` interpola las posiciones, como en un navegador.
+  // dragKey marca la pestaña que se mueve; suppressClick evita activarla al
+  // soltar después de un arrastre.
   let dragKey = $state<number | null>(null)
-  let dropKey = $state<number | null>(null)
+  let tabsEl: HTMLDivElement | null = null
+  let dragStartX = 0
+  let dragMoved = false
+  let suppressClick = false
 
-  function tabDragStart(e: DragEvent, key: number) {
+  function tabPointerDown(e: PointerEvent, key: number) {
+    if (e.button !== 0) return
+    if ((e.target as HTMLElement).closest('.term-close')) return
+    suppressClick = false
     dragKey = key
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = 'move'
-      // Sin datos, algunos motores no llegan a iniciar el arrastre.
-      e.dataTransfer.setData('text/plain', String(key))
+    dragStartX = e.clientX
+    dragMoved = false
+    window.addEventListener('pointermove', tabPointerMove)
+    window.addEventListener('pointerup', tabPointerUp)
+    window.addEventListener('pointercancel', tabPointerUp)
+  }
+
+  function tabPointerMove(e: PointerEvent) {
+    if (dragKey === null) return
+    if (!dragMoved) {
+      if (Math.abs(e.clientX - dragStartX) < 4) return
+      dragMoved = true
     }
+    const el = tabsEl?.querySelector<HTMLElement>(`[data-key="${dragKey}"]`)
+    if (!el || !tabsEl) return
+    // offsetLeft/offsetWidth ignoran la transformación de flip en curso, así
+    // que se decide con la posición de layout, no con la animada.
+    const relX = e.clientX - tabsEl.getBoundingClientRect().left + tabsEl.scrollLeft
+    const left = el.offsetLeft
+    const right = left + el.offsetWidth
+    if (relX < left) stepTab(-1)
+    else if (relX > right) stepTab(1)
   }
 
-  function tabDragOver(e: DragEvent, key: number) {
-    if (dragKey === null || dragKey === key) return
-    e.preventDefault()
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
-    dropKey = key
+  function stepTab(dir: -1 | 1) {
+    if (dragKey === null) return
+    const order = visibleTabs.map((t) => t.key)
+    const from = order.indexOf(dragKey)
+    const to = from + dir
+    if (from < 0 || to < 0 || to >= order.length) return
+    reorderTabs(dragKey, order[to])
   }
 
-  function tabDrop(e: DragEvent, key: number) {
-    e.preventDefault()
-    const from = dragKey
+  function tabPointerUp() {
+    window.removeEventListener('pointermove', tabPointerMove)
+    window.removeEventListener('pointerup', tabPointerUp)
+    window.removeEventListener('pointercancel', tabPointerUp)
+    // Tras un arrastre el click que sigue no debe activar la pestaña. Se
+    // limpia en el próximo pointerdown para no tragarse un click legítimo si
+    // el arrastre terminó fuera de cualquier pestaña (no habría click).
+    if (dragMoved) suppressClick = true
+    dragMoved = false
     dragKey = null
-    dropKey = null
-    if (from !== null && from !== key) reorderTabs(from, key)
   }
 
-  function tabDragEnd() {
-    dragKey = null
-    dropKey = null
+  function tabClick(key: number) {
+    if (suppressClick) {
+      suppressClick = false
+      return
+    }
+    activate(key)
   }
 
   // Mueve la pestaña arrastrada al hueco de la destino. Solo se reordenan las
@@ -1631,24 +1669,21 @@
 
         <div class="terminal-panel">
           {#if visibleTabs.length}
-            <div class="term-tabs">
+            <div class="term-tabs" bind:this={tabsEl}>
               {#each visibleTabs as tab (tab.key)}
                 <div
                   class="term-tab"
                   class:active={tab.key === activeKey}
                   class:dragging={dragKey === tab.key}
-                  class:drop-target={dropKey === tab.key && dragKey !== tab.key}
                   role="tab"
                   tabindex="0"
-                  draggable="true"
+                  data-key={tab.key}
                   title={`${tab.project} · arrastra para reordenar`}
                   aria-selected={tab.key === activeKey}
-                  onclick={() => activate(tab.key)}
+                  onclick={() => tabClick(tab.key)}
                   onkeydown={(e) => e.key === 'Enter' && activate(tab.key)}
-                  ondragstart={(e) => tabDragStart(e, tab.key)}
-                  ondragover={(e) => tabDragOver(e, tab.key)}
-                  ondrop={(e) => tabDrop(e, tab.key)}
-                  ondragend={tabDragEnd}
+                  onpointerdown={(e) => tabPointerDown(e, tab.key)}
+                  animate:flip={{ duration: 190, easing: cubicOut }}
                 >
                   <span class="term-dot" class:dead={tab.exited}></span>
                   <span class="term-label">{tab.label}</span>

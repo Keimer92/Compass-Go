@@ -1848,6 +1848,14 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   tareas (builds, tests) **no** llevan la marca: conservan la salida y el aviso
   «─ proceso terminado ─». Las sesiones restauradas de una CLI que ya había
   muerto se descartan en vez de reaparecer muertas.
+- **Pestañas con arrastre fluido**: el reordenamiento usa punteros
+  (`tabPointerDown`/`tabPointerMove` en `App.svelte`), no el DnD nativo. Al
+  mover el cursor más allá del borde de la pestaña se reordena en vivo y
+  `animate:flip` (`svelte/animate`) interpola la posición del resto, como en un
+  navegador. La pestaña arrastrada se eleva con `scale` (propiedad individual,
+  compone con el `transform` de flip) y `suppressClick` evita activarla al
+  soltar. El contenedor `.term-tabs` es `position: relative` para que
+  `offsetLeft` sirva de referencia sin verse afectado por la animación.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

@@ -110,14 +110,13 @@ html[data-bg-scope='sides'] .main { background: var(--bg-solid); }
 .cards-area.dragging { cursor: row-resize; user-select: none; }
 .cards-area.dragging .terminal-panel { pointer-events: none; }
 .terminal-panel { flex: 0 0 var(--term-pct, 60%); min-width: 0; min-height: 220px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid color-mix(in srgb, var(--border) 75%, transparent); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow-1); }
-.term-tabs { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; background: color-mix(in srgb, var(--border) 40%, var(--panel)); overflow-x: auto; }
-.term-tab { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 11px; white-space: nowrap; cursor: pointer; border: 1px solid transparent; transition: color .14s ease, background .14s ease; }
+.term-tabs { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; background: color-mix(in srgb, var(--border) 40%, var(--panel)); overflow-x: auto; user-select: none; }
+.term-tab { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 11px; white-space: nowrap; cursor: pointer; border: 1px solid transparent; will-change: transform; transition: color .14s ease, background .14s ease, border-color .14s ease, box-shadow .14s ease, scale .14s ease, opacity .14s ease; }
 .term-tab:hover { color: var(--text); }
 .term-tab.active { background: var(--accent-solid); color: var(--on-accent); border-color: transparent; }
-/* Arrastre: la pestaña que se mueve se atenúa y la destino muestra una guía
-   vertical en el borde por el que va a entrar. */
-.term-tab.dragging { opacity: .45; }
-.term-tab.drop-target { border-left-color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
+/* Arrastre: la pestaña se eleva (scale compone con el transform de flip) y
+   las demás se deslizan a su sitio con animate:flip. */
+.term-tab.dragging { cursor: grabbing; opacity: .94; scale: 1.05; z-index: 3; box-shadow: 0 6px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .1); }
 .term-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-solid); }
 .term-tab.active .term-dot { background: var(--on-accent); }
 .term-dot.dead { background: var(--muted); }
