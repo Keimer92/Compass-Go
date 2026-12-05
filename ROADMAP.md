@@ -42,7 +42,7 @@ Las casillas se marcan al completar el trabajo.
 - **Alcance**: persistir el orden por proyecto usando el id de sesión del
   backend; aplicarlo en `restoreTerminals`.
 - **Criterio**: mover pestañas, reiniciar y comprobar que el orden se conserva.
-- **Estado**: pendiente.
+- **Estado**: hecho.
 
 ## Fase 2 — Flujo diario
 

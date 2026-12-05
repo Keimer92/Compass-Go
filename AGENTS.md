@@ -1870,6 +1870,11 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   cierra. Las decoraciones usan `variant.warning` y `variant.accentSolid` en
   formato `#rrggbb` (el addon no acepta `color-mix`). Al cambiar de pestaña con
   el buscador abierto, un `$effect` repite la búsqueda en la terminal nueva.
+- **Orden de pestañas persistente**: `reorderTabs` guarda el orden visible del
+  proyecto en `localStorage` (`compass.tabOrder`) usando el id de sesión del PTY
+  (`TerminalInfo.id`, estable entre reinicios). Al restaurar,
+  `applyStoredTabOrder` reordena en su sitio las pestañas de cada proyecto; las
+  nuevas o sin id caen al final.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

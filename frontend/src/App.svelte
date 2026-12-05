@@ -762,6 +762,9 @@
       }
     }
 
+    // Reponer el orden en que el usuario dejó las pestañas de cada proyecto.
+    applyStoredTabOrder()
+
     const first = tabForProject(projectPath)
     if (first) await activate(first.key)
   }
@@ -1541,6 +1544,30 @@
 
   // Mueve la pestaña arrastrada al hueco de la destino. Solo se reordenan las
   // del proyecto visible; las de otros proyectos conservan su sitio.
+  // Orden de pestañas por proyecto, guardado en localStorage con el id de
+  // sesión del PTY (estable entre reinicios). Las pestañas sin id (recién
+  // abiertas, aún sin arrancar) se guardan con una clave temporal y las nuevas
+  // caen al final al restaurar.
+  const TAB_ORDER_KEY = 'compass.tabOrder'
+  function loadTabOrder(): Record<string, string[]> {
+    try {
+      const raw = localStorage.getItem(TAB_ORDER_KEY)
+      return raw ? (JSON.parse(raw) as Record<string, string[]>) : {}
+    } catch {
+      return {}
+    }
+  }
+  function saveTabOrder(path: string, ids: string[]) {
+    if (!path) return
+    try {
+      const all = loadTabOrder()
+      all[path] = ids
+      localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(all))
+    } catch {
+      /* sin persistencia: el orden sigue en memoria */
+    }
+  }
+
   function reorderTabs(fromKey: number, toKey: number) {
     const order = visibleTabs.map((t) => t.key)
     const from = order.indexOf(fromKey)
@@ -1548,8 +1575,31 @@
     if (from < 0 || to < 0) return
     order.splice(to, 0, order.splice(from, 1)[0])
     const byKey = new Map(tabs.map((t) => [t.key, t]))
-    let i = 0
     tabs = tabs.map((t) => (order.includes(t.key) ? byKey.get(order[i++])! : t))
+    // Se persiste el orden visible del proyecto activo usando el id del PTY.
+    saveTabOrder(
+      projectPath,
+      order.map((k) => byKey.get(k)?.ptyId ?? `k${k}`)
+    )
+  }
+
+  // Reordena en su sitio las pestañas de cada proyecto según el orden guardado.
+  function applyStoredTabOrder() {
+    const all = loadTabOrder()
+    for (const path of Object.keys(all)) {
+      const ids = all[path] ?? []
+      if (!ids.length) continue
+      const idx = new Map(ids.map((id, i) => [id, i]))
+      const current = tabs.filter((t) => t.project === path)
+      if (current.length < 2) continue
+      const sorted = [...current].sort((a, b) => {
+        const ia = a.ptyId ? idx.get(a.ptyId) ?? Infinity : Infinity
+        const ib = b.ptyId ? idx.get(b.ptyId) ?? Infinity : Infinity
+        return ia - ib
+      })
+      let n = 0
+      tabs = tabs.map((t) => (t.project === path ? sorted[n++] : t))
+    }
   }
 
   // Renombrado en línea de una pestaña. El nombre vive en la pestaña de la
