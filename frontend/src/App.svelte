@@ -862,7 +862,7 @@
       fontFamily: 'Cascadia Mono, Consolas, monospace',
       fontSize: 13,
       cursorBlink: true,
-      theme: variant ? terminalTheme(variant, effectiveMode) : { background: '#212636', foreground: '#e8ecf6' },
+      theme: variant ? terminalTheme(variant, effectiveMode) : { background: 'rgba(0, 0, 0, 0)', foreground: '#e8ecf6' },
       allowProposedApi: true,
       scrollback: 5000,
     })

@@ -134,6 +134,12 @@ html[data-bg-scope='sides'] .main { background: var(--bg-solid); }
 .term-host.hidden { visibility: hidden; pointer-events: none; }
 /* Sin scroll horizontal: si el calculo de columnas se quedara corto por un
    pixel, no debe aparecer una barra inferior que robe una fila. */
+/* El terminal es translucido como el resto de la ventana: xterm pinta su
+   propio fondo en el viewport/screen, asi que se neutraliza para que se vea
+   la superficie del panel y la imagen de fondo. */
+.term-host .xterm,
+.term-host .xterm-viewport,
+.term-host .xterm-screen { background: transparent !important; }
 .term-host .xterm-viewport { overflow-x: hidden; }
 /* Neutraliza letter-spacing (-0.01em en body) y text-rendering (optimizeLegibility
    en :root) dentro del renderer DOM de xterm: alteran el ancho real de los glifos

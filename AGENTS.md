@@ -617,7 +617,10 @@ siguiente versión.
   el efecto real detrás del modal. `applyTheme` en `App.svelte` repinta las variables al arrancar
   y al cambiar de modo; los derivados usan `color-mix`, por lo que siguen la
   paleta sin recalcularse. Los componentes deben leer estos tokens en vez de hex
-  fijos; xterm recibe su paleta ANSI completa desde `lib/theme.ts`.
+  fijos; xterm recibe su paleta ANSI completa desde `lib/theme.ts`. El fondo del
+  terminal es **transparente** (`rgba(0,0,0,0)` y `.xterm*` sin fondo): el color
+  lo pone `.terminal-panel` con `--panel`, así que la imagen de fondo de la
+  ventana se ve también a través de la terminal.
 - **Rama `main` por defecto**: los repos que crea Compass (GUI `GitInitRepo` y
   CLI `createRepo`) nacen en `main`, sin depender del `init.defaultBranch` del
   equipo. Un repo que ya existía con `master` se respeta: solo se renombra a

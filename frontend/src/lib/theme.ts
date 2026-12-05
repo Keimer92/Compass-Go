@@ -17,7 +17,9 @@ export function hexToRgba(hex: string, alpha: number): string {
 // seguía usando los colores por defecto de xterm y no casaba con la UI.
 export function terminalTheme(t: ThemeColors, mode: 'light' | 'dark'): ITheme {
   return {
-    background: t.panel,
+    // Transparente para que se vea la superficie del panel (y, si hay fondo
+    // de ventana, la imagen) en vez de un rectangulo opaco encima.
+    background: 'rgba(0, 0, 0, 0)',
     foreground: t.text,
     cursor: t.accent,
     cursorAccent: t.panel,
