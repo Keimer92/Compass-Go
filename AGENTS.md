@@ -1855,7 +1855,16 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   navegador. La pestaña arrastrada se eleva con `scale` (propiedad individual,
   compone con el `transform` de flip) y `suppressClick` evita activarla al
   soltar. El contenedor `.term-tabs` es `position: relative` para que
-  `offsetLeft` sirva de referencia sin verse afectado por la animación.
+  `offsetLeft` sirva de referencia sin verse afectado por la animación. Un
+  doble clic en la etiqueta la renombra en línea (`startRename`, Enter/blur
+  confirma, Esc cancela); el nombre vive en la sesión.
+- **Paleta de comandos** (`frontend/src/components/CommandPalette.svelte`):
+  `Ctrl+Shift+P` (y `Ctrl+K` salvo con el foco en `.xterm`, para no robar el
+  binding del shell) abre un buscador difuso de proyectos, cards, pestañas,
+  CLIs de Vibe Coding, paneles, modales y modos de tema. Los comandos se
+  construyen en `App.svelte` (`paletteCommands`) con `run()` diferido un tick
+  para que el diálogo se cierre antes de lanzar la acción. La búsqueda puntúa
+  subsecuencias con rachas y prioriza el título.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

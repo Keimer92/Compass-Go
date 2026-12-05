@@ -25,6 +25,8 @@
   import GitSettings from './components/GitSettings.svelte'
   import KitD1Panel from './components/KitD1Panel.svelte'
   import InterfacePanel from './components/InterfacePanel.svelte'
+  import CommandPalette from './components/CommandPalette.svelte'
+  import type { PaletteCommand } from './lib/palette'
   import AndroidPanel from './components/AndroidPanel.svelte'
   import Version from './components/Version.svelte'
   import ToastHost from './components/ToastHost.svelte'
@@ -114,6 +116,9 @@
   let menuSeq = 0
   let tabs = $state<Tab[]>([])
   let activeKey = $state<number | null>(null)
+  // Renombrado en línea de una pestaña: clave en edición y borrador.
+  let renamingKey = $state<number | null>(null)
+  let renameDraft = $state('')
   // Estado del ojo del panel derecho: reposo, trabajando (hay una tarea
   // corriendo) y destellos de exito/error al terminar un proceso. El destello
   // manda sobre el resto; el movimiento elegido a clic se conserva.
@@ -171,6 +176,9 @@
   // La card "Version" abre un modal GUI (lista de archivos + versión nueva) en
   // vez de una pestaña ConPTY con un prompt de texto.
   let versionOpen = $state(false)
+  // Paleta de comandos (Ctrl+Shift+P): buscador único de proyectos, cards,
+  // pestañas, paneles y acciones.
+  let paletteOpen = $state(false)
   let lastError = $state('')
   let theme = $state<ThemeInfo | null>(null)
   let background = $state<BackgroundInfo | null>(null)
@@ -1526,7 +1534,154 @@
     let i = 0
     tabs = tabs.map((t) => (order.includes(t.key) ? byKey.get(order[i++])! : t))
   }
+
+  // Renombrado en línea de una pestaña. El nombre vive en la pestaña de la
+  // sesión; al cerrar y reabrir la terminal vuelve a la etiqueta de la tarea.
+  function startRename(tab: Tab) {
+    renamingKey = tab.key
+    renameDraft = tab.label
+  }
+
+  // Enfoca y selecciona el texto al entrar en modo renombrado.
+  function autofocus(node: HTMLInputElement) {
+    node.focus()
+    node.select()
+  }
+
+  function commitRename() {
+    if (renamingKey === null) return
+    const key = renamingKey
+    const label = renameDraft.trim()
+    renamingKey = null
+    if (label) tabs = tabs.map((t) => (t.key === key ? { ...t, label } : t))
+  }
+
+  function cancelRename() {
+    renamingKey = null
+  }
+
+  // Comandos de la paleta: se recalculan cuando cambian proyectos, cards,
+  // pestañas o el modo de tema. `run` se ejecuta tras cerrar el diálogo.
+  const paletteCommands = $derived.by(() => {
+    const cmds: PaletteCommand[] = []
+
+    workspace.projects.forEach((p, i) => {
+      cmds.push({
+        id: `project:${p.path}`,
+        group: 'Proyectos',
+        title: p.name,
+        subtitle: p.type,
+        icon: 'project',
+        hint: i === workspace.active ? 'Activo' : 'Cambiar',
+        run: () => {
+          if (i !== workspace.active) void pickProject(i)
+        },
+      })
+    })
+
+    for (const item of menu) {
+      cmds.push({
+        id: `card:${item.id}`,
+        group: 'Cards',
+        title: item.label,
+        subtitle: item.description,
+        icon: item.icon,
+        hint: item.platform,
+        run: () => void openTask(item),
+      })
+    }
+
+    for (const t of visibleTabs) {
+      cmds.push({
+        id: `tab:${t.key}`,
+        group: 'Pestañas',
+        title: t.label,
+        subtitle: t.project,
+        icon: 'terminal',
+        hint: t.key === activeKey ? 'Activa' : 'Ir',
+        run: () => void activate(t.key),
+      })
+    }
+
+    for (const tool of vibeSide) {
+      cmds.push({
+        id: `vibe:${tool.key}`,
+        group: 'Vibe Coding',
+        title: tool.title,
+        subtitle: 'Abrir en el proyecto activo',
+        icon: 'vibe',
+        run: () => void launchVibe(tool),
+      })
+    }
+
+    const panels: [typeof rightTab, string, string][] = [
+      ['explorer', 'Explorador', 'folder'],
+      ['git', 'Git', 'git'],
+      ['log', 'Historial', 'version'],
+    ]
+    for (const [id, title, icon] of panels) {
+      cmds.push({
+        id: `panel:${id}`,
+        group: 'Paneles',
+        title,
+        subtitle: 'Panel derecho',
+        icon,
+        run: () => {
+          rightTab = id
+        },
+      })
+    }
+
+    const actions: { id: string; title: string; icon: string; run: () => void }[] = [
+      { id: 'iface', title: 'Interfaz', icon: 'environment', run: () => (ifaceOpen = true) },
+      { id: 'options', title: 'Opciones', icon: 'environment', run: () => void openOptions() },
+      { id: 'gitcfg', title: 'Ajustes de Git', icon: 'git', run: () => (gitSettingsOpen = true) },
+      { id: 'android', title: 'Android', icon: 'android', run: () => (androidOpen = true) },
+      { id: 'kitd1', title: 'Kit D1', icon: 'compass', run: () => (kitD1Open = true) },
+      { id: 'version', title: 'Versionado y changelog', icon: 'version', run: () => (versionOpen = true) },
+    ]
+    for (const a of actions) {
+      cmds.push({ id: `action:${a.id}`, group: 'Acciones', title: a.title, icon: a.icon, run: a.run })
+    }
+
+    const themes: [ThemeMode, string][] = [
+      ['system', 'Tema: seguir al sistema'],
+      ['light', 'Tema: claro'],
+      ['dark', 'Tema: oscuro'],
+    ]
+    for (const [mode, title] of themes) {
+      cmds.push({
+        id: `theme:${mode}`,
+        group: 'Tema',
+        title,
+        icon: 'compass',
+        hint: themeMode === mode ? 'Activo' : undefined,
+        run: () => void pickThemeMode(mode),
+      })
+    }
+
+    return cmds
+  })
+
+  // Atajo global. Ctrl+Shift+P funciona siempre; Ctrl+K se deja al shell
+  // cuando el foco está dentro de una terminal para no romper su binding.
+  function focusInTerminal(): boolean {
+    const el = document.activeElement as HTMLElement | null
+    return !!el?.closest('.xterm')
+  }
+
+  function globalKeydown(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey)) return
+    const key = e.key.toLowerCase()
+    const openPalette =
+      (e.shiftKey && key === 'p') || (!e.shiftKey && key === 'k' && !focusInTerminal())
+    if (!openPalette) return
+    e.preventDefault()
+    paletteOpen = !paletteOpen
+  }
 </script>
+
+<svelte:window onkeydown={globalKeydown} />
 
 <div class="app">
   <div class="app-bg" aria-hidden="true"></div>
@@ -1683,10 +1838,34 @@
                   onclick={() => tabClick(tab.key)}
                   onkeydown={(e) => e.key === 'Enter' && activate(tab.key)}
                   onpointerdown={(e) => tabPointerDown(e, tab.key)}
+                  ondblclick={(e) => {
+                    e.stopPropagation()
+                    startRename(tab)
+                  }}
                   animate:flip={{ duration: 190, easing: cubicOut }}
                 >
                   <span class="term-dot" class:dead={tab.exited}></span>
-                  <span class="term-label">{tab.label}</span>
+                  {#if renamingKey === tab.key}
+                    <input
+                      class="term-rename"
+                      use:autofocus
+                      bind:value={renameDraft}
+                      onkeydown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          commitRename()
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault()
+                          cancelRename()
+                        }
+                      }}
+                      onblur={commitRename}
+                      onclick={(e) => e.stopPropagation()}
+                      onpointerdown={(e) => e.stopPropagation()}
+                    />
+                  {:else}
+                    <span class="term-label">{tab.label}</span>
+                  {/if}
                   <button
                     class="term-close"
                     title="Cerrar pestaña"
@@ -2016,4 +2195,8 @@
       </div>
     </div>
   </div>
+{/if}
+
+{#if paletteOpen}
+  <CommandPalette open={paletteOpen} commands={paletteCommands} onClose={() => (paletteOpen = false)} />
 {/if}

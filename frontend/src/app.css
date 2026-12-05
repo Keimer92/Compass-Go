@@ -114,6 +114,8 @@ html[data-bg-scope='sides'] .main { background: var(--bg-solid); }
 .term-tab { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 12px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font-size: 11px; white-space: nowrap; cursor: pointer; border: 1px solid transparent; will-change: transform; transition: color .14s ease, background .14s ease, border-color .14s ease, box-shadow .14s ease, scale .14s ease, opacity .14s ease; }
 .term-tab:hover { color: var(--text); }
 .term-tab.active { background: var(--accent-solid); color: var(--on-accent); border-color: transparent; }
+/* Renombrado en línea: input compacto que no altera el alto de la pestaña. */
+.term-rename { width: 96px; padding: 1px 4px; border: 1px solid var(--accent); border-radius: 5px; background: color-mix(in srgb, var(--bg) 65%, transparent); color: inherit; font: inherit; font-size: 11px; outline: none; }
 /* Arrastre: la pestaña se eleva (scale compone con el transform de flip) y
    las demás se deslizan a su sitio con animate:flip. */
 .term-tab.dragging { cursor: grabbing; opacity: .94; scale: 1.05; z-index: 3; box-shadow: 0 6px 16px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .1); }
