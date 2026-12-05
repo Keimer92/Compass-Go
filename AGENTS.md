@@ -1875,6 +1875,10 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   (`TerminalInfo.id`, estable entre reinicios). Al restaurar,
   `applyStoredTabOrder` reordena en su sitio las pestañas de cada proyecto; las
   nuevas o sin id caen al final.
+- **Aviso en segundo plano**: `NotifyAttention` (`internal/webui/attention.go`)
+  usa `Window.Flash(true)` para hacer parpadear el icono en la barra de tareas
+  cuando la ventana no tiene foco; si ya está enfocada no hace nada. Se llama al
+  terminar una tarea (éxito o error) y al resolverse un commit automático.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

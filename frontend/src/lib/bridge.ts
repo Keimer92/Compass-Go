@@ -100,6 +100,8 @@ export const setThemeMode = (mode: ThemeMode) => call<ThemeInfo>(M('SetThemeMode
 export const themePreview = (accent: string) => call<ThemeInfo>(M('ThemePreview'), accent)
 // Pinta el fondo nativo de la ventana al cambiar de modo.
 export const setWindowBackground = (hex: string) => call<void>(M('SetWindowBackground'), hex)
+// Hace parpadear el icono en la barra de tareas si la ventana no tiene foco.
+export const notifyAttention = () => call<void>(M('NotifyAttention'))
 
 export interface Settings {
   open_output_dir: boolean

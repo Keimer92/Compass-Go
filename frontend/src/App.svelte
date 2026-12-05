@@ -8,7 +8,7 @@
   import {
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
-    closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground, themePreview,
+    closeTerminal, focusWindow, getDebug, getTheme, setThemeMode, setWindowBackground, themePreview, notifyAttention,
     getSettings, setSettings, backgroundImage,
     subcards, onWorkspaceChanged, pickProject as pickProjectDialog, listTerminals,
     listCleanupCandidates, purgeCleanupCandidates, getSoundCatalog, previewSound,
@@ -625,11 +625,13 @@
           // Las terminales manuales no son tareas: no merecen un toast.
           if (tab && tab.label !== 'Terminal') {
             pushToast({ kind: 'success', title: tab.label, detail: 'Tarea completada sin errores' })
+            void notifyAttention()
           }
         } else if (d.code > 0) {
           flashMood('error')
           if (tab && tab.label !== 'Terminal') {
             pushToast({ kind: 'error', title: tab.label, detail: `Terminó con código ${d.code}` })
+            void notifyAttention()
           }
         }
       }
@@ -674,6 +676,7 @@
         title: d.ok ? 'Commit automático' : 'Commit automático fallido',
         detail: d.ok ? d.message : (d.error || 'No se pudo commitear')
       })
+      void notifyAttention()
     })
     onGitChanged((d) => {
       if (!samePath(d.dir, projectPath)) return

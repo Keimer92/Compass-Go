@@ -48,11 +48,12 @@ Las casillas se marcan al completar el trabajo.
 
 ### 2.1 Aviso con la app en segundo plano
 - **Objetivo**: enterarse del fin de un build o commit sin mirar la ventana.
-- **Alcance**: notificación nativa de Windows cuando la ventana no está
-  enfocada; respetar los presets de sonido ya existentes.
-- **Criterio**: con Compass minimizado, terminar un build muestra la
-  notificación una sola vez.
-- **Estado**: pendiente.
+- **Alcance**: si la ventana no tiene el foco, `NotifyAttention` hace parpadear
+  el icono en la barra de tareas (Wails `Flash`) hasta que se activa; se dispara
+  al terminar una tarea o un commit, junto al sonido existente.
+- **Criterio**: con Compass minimizado, terminar un build hace parpadear el
+  icono y cesa al volver a la ventana.
+- **Estado**: hecho.
 
 ### 2.2 Split de terminal
 - **Objetivo**: dos terminales lado a lado en el mismo panel.
