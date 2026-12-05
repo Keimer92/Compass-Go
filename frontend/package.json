@@ -17,6 +17,7 @@
   "dependencies": {
     "@wailsio/runtime": "^3.0.0",
     "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "^0.16.0",
     "@xterm/xterm": "^5.5.0"
   }
 }

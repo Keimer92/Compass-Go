@@ -34,7 +34,7 @@ Las casillas se marcan al completar el trabajo.
   (`Ctrl+F`), resaltado de coincidencias, Enter/Shift+Enter para siguiente y
   anterior, Esc para cerrar.
 - **Criterio**: buscar en un build largo resalta y navega sin romper el scroll.
-- **Estado**: pendiente.
+- **Estado**: hecho.
 
 ### 1.4 Recordar orden de pestañas
 - **Objetivo**: al reabrir Compass, las pestañas restauradas mantienen el orden

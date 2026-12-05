@@ -4,6 +4,7 @@
   import { cubicOut } from 'svelte/easing'
   import { Terminal } from '@xterm/xterm'
   import { FitAddon } from '@xterm/addon-fit'
+  import { SearchAddon } from '@xterm/addon-search'
   import {
     getWorkspace, selectProject, removeProject, getMenu, runTask,
     onPtyData, onPtyExit, openTerminal, writeTerminal, resizeTerminal, taskScript,
@@ -119,6 +120,11 @@
   // Renombrado en línea de una pestaña: clave en edición y borrador.
   let renamingKey = $state<number | null>(null)
   let renameDraft = $state('')
+  // Buscador dentro de la terminal (Ctrl+F).
+  let searchOpen = $state(false)
+  let searchQuery = $state('')
+  let searchInfo = $state<{ index: number; count: number }>({ index: -1, count: 0 })
+  let searchInputEl: HTMLInputElement | null = null
   // Estado del ojo del panel derecho: reposo, trabajando (hay una tarea
   // corriendo) y destellos de exito/error al terminar un proceso. El destello
   // manda sobre el resto; el movimiento elegido a clic se conserva.
@@ -254,7 +260,7 @@
   // antiguo, y las nuevas se crean con este prefijo para no colisionar con
   // ellas aunque `seq` se reinicie.
   const sessionTag = Math.random().toString(36).slice(2, 8)
-  const terms = new Map<number, { term: Terminal; fit: FitAddon }>()
+  const terms = new Map<number, { term: Terminal; fit: FitAddon; search: SearchAddon }>()
   const mounted = new Set<number>()
   // Ultimo tamano enviado a cada ConPTY. Al cambiar de proyecto se evita
   // reenviar el mismo resize: un SIGWINCH innecesario hace que las TUI
@@ -878,7 +884,13 @@
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
-    terms.set(key, { term, fit })
+    const search = new SearchAddon()
+    term.loadAddon(search)
+    search.onDidChangeResults((e) => {
+      // Solo la pestaña visible manda sobre el contador del buscador.
+      if (activeKey === key) searchInfo = { index: e.resultIndex, count: e.resultCount }
+    })
+    terms.set(key, { term, fit, search })
     term.onScroll(() => {
       // Solo se memoriza lo que hace el usuario en la pestana visible: el
       // reajuste interno de xterm al mostrar un host oculto (o al activar una
@@ -899,6 +911,11 @@
       if (e.type !== 'keydown') return true
       const mod = e.ctrlKey || e.metaKey
       const k = e.key.toLowerCase()
+      // Ctrl+F abre el buscador de la terminal visible.
+      if (mod && !e.shiftKey && k === 'f') {
+        openSearch()
+        return false
+      }
       if (mod && k === 'c') {
         const sel = term.getSelection()
         if (sel) {
@@ -1560,6 +1577,57 @@
     renamingKey = null
   }
 
+  // Colores de las coincidencias: `#rrggbb` obligatorio para el addon, así que
+  // se toman de la paleta activa (warning para coincidencias, acento para la
+  // activa) en vez de literales.
+  function searchDecorations() {
+    return {
+      matchBackground: variant?.warning ?? '#f2b544',
+      matchBorder: variant?.warning ?? '#f2b544',
+      matchOverviewRuler: variant?.warning ?? '#f2b544',
+      activeMatchBackground: variant?.accentSolid ?? '#f2842c',
+      activeMatchBorder: variant?.accentSolid ?? '#f2842c',
+      activeMatchColorOverviewRuler: variant?.accentSolid ?? '#f2842c',
+    }
+  }
+
+  function openSearch() {
+    if (activeKey === null) return
+    searchOpen = true
+    tick().then(() => searchInputEl?.focus())
+  }
+
+  function closeSearch() {
+    searchOpen = false
+    searchInfo = { index: -1, count: 0 }
+    const entry = activeKey !== null ? terms.get(activeKey) : null
+    entry?.search.clearDecorations()
+    entry?.term.focus()
+  }
+
+  function runSearch(dir: 1 | -1) {
+    if (activeKey === null) return
+    const entry = terms.get(activeKey)
+    if (!entry) return
+    if (!searchQuery) {
+      entry.search.clearDecorations()
+      searchInfo = { index: -1, count: 0 }
+      return
+    }
+    const opts = { decorations: searchDecorations(), incremental: dir === 1 }
+    if (dir === 1) entry.search.findNext(searchQuery, opts)
+    else entry.search.findPrevious(searchQuery, opts)
+  }
+
+  // Al cambiar de pestaña con el buscador abierto, se busca en la nueva.
+  $effect(() => {
+    const key = activeKey
+    if (!searchOpen || key === null) return
+    void tick().then(() => {
+      if (activeKey === key) runSearch(1)
+    })
+  })
+
   // Comandos de la paleta: se recalculan cuando cambian proyectos, cards,
   // pestañas o el modo de tema. `run` se ejecuta tras cerrar el diálogo.
   const paletteCommands = $derived.by(() => {
@@ -1633,6 +1701,7 @@
     }
 
     const actions: { id: string; title: string; icon: string; run: () => void }[] = [
+      { id: 'search', title: 'Buscar en la terminal', icon: 'debug', run: openSearch },
       { id: 'iface', title: 'Interfaz', icon: 'environment', run: () => (ifaceOpen = true) },
       { id: 'options', title: 'Opciones', icon: 'environment', run: () => void openOptions() },
       { id: 'gitcfg', title: 'Ajustes de Git', icon: 'git', run: () => (gitSettingsOpen = true) },
@@ -1878,6 +1947,42 @@
             </div>
           {/if}
           <div class="term-stage" bind:this={termStageEl}>
+            {#if searchOpen && activeKey !== null}
+              <div class="term-search" onpointerdown={(e) => e.stopPropagation()}>
+                <input
+                  bind:this={searchInputEl}
+                  bind:value={searchQuery}
+                  class="term-search-input"
+                  type="text"
+                  placeholder="Buscar en la terminal"
+                  aria-label="Buscar en la terminal"
+                  spellcheck="false"
+                  oninput={() => runSearch(1)}
+                  onkeydown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      runSearch(e.shiftKey ? -1 : 1)
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault()
+                      closeSearch()
+                    }
+                  }}
+                />
+                <span class="term-search-count" aria-live="polite">
+                  {searchQuery
+                    ? searchInfo.count
+                      ? `${searchInfo.index + 1}/${searchInfo.count}`
+                      : '0'
+                    : ''}
+                </span>
+                <button class="term-search-btn" title="Anterior (Shift+Enter)" aria-label="Anterior"
+                        onclick={() => runSearch(-1)}>↑</button>
+                <button class="term-search-btn" title="Siguiente (Enter)" aria-label="Siguiente"
+                        onclick={() => runSearch(1)}>↓</button>
+                <button class="term-search-btn" title="Cerrar (Esc)" aria-label="Cerrar búsqueda"
+                        onclick={closeSearch}>×</button>
+              </div>
+            {/if}
             {#each tabs as tab (tab.key)}
               <div class="term-host" class:hidden={tab.key !== activeKey} id={`term-${tab.key}`}></div>
             {/each}

@@ -1865,6 +1865,11 @@ dev.bat              # Vite (HMR de UI) + backend con R = recompilar/reiniciar
   construyen en `App.svelte` (`paletteCommands`) con `run()` diferido un tick
   para que el diálogo se cierre antes de lanzar la acción. La búsqueda puntúa
   subsecuencias con rachas y prioriza el título.
+- **Buscar en la terminal** (`@xterm/addon-search`): `Ctrl+F` abre una barra
+  flotante en `.term-stage`; Enter/Shift+Enter recorren coincidencias y Esc
+  cierra. Las decoraciones usan `variant.warning` y `variant.accentSolid` en
+  formato `#rrggbb` (el addon no acepta `color-mix`). Al cambiar de pestaña con
+  el buscador abierto, un `$effect` repite la búsqueda en la terminal nueva.
 - **Hosts de terminal keyed y siempre medibles**: el `{#each tabs}` que pinta
   los `.term-host` usa clave `(tab.key)`. Sin clave, Svelte reutilizaba los
   nodos al cerrar una pestaña y el DOM de xterm se quedaba en el host de otra

@@ -125,6 +125,13 @@ html[data-bg-scope='sides'] .main { background: var(--bg-solid); }
 .term-close { background: none; border: none; color: inherit; font-size: 14px; line-height: 1; padding: 0 2px; opacity: .6; cursor: pointer; }
 .term-close:hover { opacity: 1; }
 .term-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+/* Buscador flotante (Ctrl+F): cristal sobre la terminal, sin tapar el borde. */
+.term-search { position: absolute; top: 8px; right: 10px; z-index: 5; display: flex; align-items: center; gap: 3px; padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--text) 12%, var(--border)); border-radius: 9px; background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(12px) saturate(140%); box-shadow: var(--shadow-2); }
+.term-search-input { width: 180px; padding: 2px 4px; border: none; background: transparent; color: var(--text); font: inherit; font-size: 12px; outline: none; }
+.term-search-input::placeholder { color: var(--muted); }
+.term-search-count { min-width: 34px; text-align: right; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.term-search-btn { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: color .12s ease, background .12s ease; }
+.term-search-btn:hover { color: var(--text); background: color-mix(in srgb, var(--accent-solid) 14%, transparent); }
 /* El margen va en `inset`, no en `padding`: FitAddon mide el alto del host y,
    con box-sizing:border-box, el padding no se descuenta, así que calculaba una
    fila de más y la última línea quedaba cortada por el borde inferior. */
